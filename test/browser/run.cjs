@@ -250,8 +250,7 @@ test('présenter : un cadre par écran, au clavier', async t => {
   await t.page.keyboard.press('ArrowRight');
   assert.match(await t.page.locator('.bp-present-count').innerText(), /2 \/ 3/);
   await t.page.keyboard.press('Escape');
-  await t.page.waitForTimeout(100);
-  assert.equal(await t.page.locator('.bp-present').isVisible(), false, 'la barre de présentation part avec elle');
+  await t.only('.bp-present:visible', 0); // la barre de présentation part avec elle
   assert.equal(await t.page.locator('.bp-top').isVisible(), true);
 });
 // Pose une activité par la fenêtre, comme une personne.
