@@ -16,7 +16,7 @@ export function near(app) {
   const all = [app.me, ...app.live.peers, ...app.store.list().map(whoOf)].filter(p => p?.name).map(({ name, email }) => ({ name, ...(email ? { email } : {}) }));
   return [...new Map(all.reverse().map(p => [p.name.toLowerCase(), p])).values()].reverse();
 }
-export async function fromTables(app) {
+export async function peopleOf(app) {
   const { cards } = app;
   const out = [];
   for (const table of [...cards.tables.values()].filter(x => kindOf(x, cards.tuesday) === 'person').slice(0, 3)) {
@@ -46,5 +46,5 @@ export function assign(app, anchor) {
   fill();
   openPanel(anchor, t('do.assign'), [input, box, h('div', { class: 'bp-row' }, GfsLink.hosted && button({ text: t('insert.directory'), icon: 'person', run: directory }), list.some(whoOf) && button({ text: t('who.nobody'), icon: 'close', run: () => set(undefined) }))]);
   input.focus();
-  fromTables(app).then(more => { if (!more.length || !box.isConnected) return; people = [...new Map([...more, ...people].map(p => [p.name.toLowerCase(), p])).values()]; people.sort((a, b) => a.name.localeCompare(b.name)); fill(); refit(); });
+  peopleOf(app).then(more => { if (!more.length || !box.isConnected) return; people = [...new Map([...more, ...people].map(p => [p.name.toLowerCase(), p])).values()]; people.sort((a, b) => a.name.localeCompare(b.name)); fill(); refit(); });
 }

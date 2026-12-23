@@ -6,7 +6,7 @@ import { cornerOf } from './overlay.js';
 import { ago, button, initials, say } from './widgets.js';
 import { cites, fold, mark, partsOf, plain, typing, waiting } from '../core/mentions.js';
 import { colorFor } from '../core/palette.js';
-import { fromTables, near } from './who.js';
+import { peopleOf, near } from './who.js';
 import { closeFloating, openPanel, refit } from './menu.js';
 
 export class Comments {
@@ -103,7 +103,7 @@ export class Comments {
       const hits = at ? people.filter(p => fold(p.name).split(/\s+/).some(w => w.startsWith(q)) || fold(p.name).startsWith(q)).slice(0, 6) : [];
       const typed = at?.query.trim();
       const free = typed && !/\s\S+\s/.test(`${typed} `) && !hits.some(p => fold(p.name) === fold(typed));
-      if (at && !asked) { asked = true; fromTables(app).then(more => { this.known = more; people = [...new Map([...more, ...people].map(p => [fold(p.name), p])).values()].filter(p => fold(p.name) !== fold(app.me.name)); if (list.isConnected && document.activeElement === area) fill(); }).catch(error => console.warn(`[board] personnes à citer : ${error.message}`)); }
+      if (at && !asked) { asked = true; peopleOf(app).then(more => { this.known = more; people = [...new Map([...more, ...people].map(p => [fold(p.name), p])).values()].filter(p => fold(p.name) !== fold(app.me.name)); if (list.isConnected && document.activeElement === area) fill(); }).catch(error => console.warn(`[board] personnes à citer : ${error.message}`)); }
       if (!hits.length && !free) { close(); return; }
       on = 0;
       const row = (name, ...inside) => h('button', { type: 'button', role: 'option', tabindex: -1, class: 'bp-menu-item', on: { pointerdown: e => e.preventDefault(), click: () => cite(name) } }, inside);

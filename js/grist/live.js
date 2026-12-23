@@ -4,7 +4,7 @@ import { TABLES } from '../core/rows.js';
 import { colorFor } from '../core/palette.js';
 import { newKey } from '../core/model.js';
 
-export const PACE = Object.freeze({ busy: 220, crowd: 15, say: 400, alone: 3000, beat: 15000, gone: 40000, sweep: 120000, background: 10000 });
+export const PACE = Object.freeze({ busy: 220, crowd: 15, say: 400, alone: 3000, beat: 15000, gone: 40000, sweep: 120000, background: 10000, ask: 20000 });
 const parse = text => { try { return JSON.parse(text) || {}; } catch (error) { return {}; } };
 
 // Les personnes présentes d'après les lignes : une ligne vit tant que son numéro `Seq` bouge. `memory` : Map client -> { seq, at } (à notre horloge : celles des autres postes ne comptent pas).
@@ -23,8 +23,8 @@ export function peersOf(rows, boardId, me, memory, now) {
 }
 
 export class Live {
-  constructor({ port, sync, me, state, onPeers, onIdentity, onDenied }) {
-    Object.assign(this, { port, sync, me, state, onPeers, onIdentity, onDenied });
+  constructor({ port, sync, me, state, onPeers, onIdentity, onDenied, onGranted = () => {}, mayAsk = () => true }) {
+    Object.assign(this, { port, sync, me, state, onPeers, onIdentity, onDenied, onGranted, mayAsk });
     this.client = newKey();
     this.peers = [];
     this.rev = 0;
@@ -40,21 +40,37 @@ export class Live {
     this.memory = new Map();
     this.seen = new Map();
     this.sent = '';
+    this.shut = false;
     this.wroteAt = 0;
     this.pulledAt = Date.now();
+    await this.#enter(run);
+    this.#next(run, 200);
+  }
+  // Pose notre ligne. Grist l'accepte de qui écrit dans ce tableau et la refuse à qui le lit seulement : c'est aussi ce qui dit nos droits, avant le premier geste.
+  async #enter(run) {
+    this.askedAt = Date.now();
     try {
-      const [id] = await this.port.apply([['AddRecord', TABLES.live, null, { Board: boardId, Client: this.client, Seq: 0, SeenAt: Math.floor(Date.now() / 1000), State: '{}', ...(this.me.name && (this.port.hosted || this.port.demo) ? { Name: this.me.name, Email: this.me.email ?? '' } : {}) }]]);
+      const [id] = await this.port.apply([['AddRecord', TABLES.live, null, { Board: this.board, Client: this.client, Seq: 0, SeenAt: Math.floor(Date.now() / 1000), State: '{}', ...(this.me.name && (this.port.hosted || this.port.demo) ? { Name: this.me.name, Email: this.me.email ?? '' } : {}) }]]);
       if (run !== this.run) { this.port.apply([['RemoveRecord', TABLES.live, id]]).catch(() => {}); return; }
       this.row = id;
+      this.shut = false;
+      this.onGranted();
       await this.#hello(id);
-    } catch (error) { this.row = null; this.onDenied(error); }
-    this.#next(run, 200);
+    } catch (error) { if (run === this.run) { this.row = null; this.onDenied(error); } }
+  }
+  // Grist vient de refuser une écriture dans ce tableau : on se tait, et l'on redemande de temps en temps. Un droit rendu se voit ainsi sans rien recharger.
+  refused() { this.shut = true; this.askedAt = Date.now(); }
+  async #ask(now) {
+    if (now - this.askedAt < PACE.ask || !this.mayAsk()) return;
+    if (this.row === null) { await this.#enter(this.run); return; }
+    this.askedAt = now;
+    try { await this.port.apply([this.#line(now)]); this.shut = false; this.onGranted(); } catch (error) { if (!this.onDenied(error)) this.row = null; } // la ligne a été retirée entre-temps : une neuve au prochain essai
   }
   // Notre ligne relue une fois : hors de GFS, Grist y a écrit le nom de la personne. Les lignes abandonnées (un onglet fermé sans prévenir) se retirent au passage.
   async #hello(id) {
     const rows = await this.port.rows(TABLES.live);
     const mine = rows.find(r => r.id === id);
-    if (mine?.Name || mine?.Email) this.onIdentity({ name: mine.Name || mine.Email, email: mine.Email || '' });
+    if (mine?.Name || mine?.Email) this.onIdentity({ name: mine.Name || mine.Email, email: mine.Email || '', access: mine.Access || null });
     else await this.port.apply([['UpdateRecord', TABLES.live, id, { Name: this.me.name }]]);
     const limit = Date.now() / 1000 - PACE.sweep / 1000;
     const stale = rows.filter(r => r.id !== id && (r.SeenAt || 0) < limit).map(r => r.id);
@@ -75,10 +91,10 @@ export class Live {
     this.onPeers(peers);
     const pause = Math.max(PACE.background, this.sync.cost * 20);
     if (news || now - this.pulledAt > pause) { this.pulledAt = now; await this.sync.pull(); }
-    await this.#say(now);
+    if (this.shut || this.row === null) { await this.#ask(now); return; }
+    try { await this.#say(now); } catch (error) { if (this.onDenied(error)) this.refused(); }
   }
   async #say(now) {
-    if (this.row === null) return;
     const text = JSON.stringify({ ...this.state(), r: this.rev });
     const due = now - this.wroteAt > PACE.beat;
     if (!due && (!this.peers.length || text === this.sent)) return;
