@@ -9,7 +9,7 @@ const read = go => (go && typeof go === 'object' && typeof go.to === 'string' &&
 // Le lien d'un élément : le sien, à défaut celui de la pile qui le contient (une boucle de piles s'arrête d'elle-même).
 export function goOf(el, get) {
   const seen = new Set();
-  for (let now = el; now && !seen.has(now.key); now = now.style.in ? get(now.style.in) : null) { seen.add(now.key); const go = read(now.style.go); if (go) return go; }
+  for (let now = el; now && !seen.has(now.key); now = now.style.pile ? get(now.style.pile) : null) { seen.add(now.key); const go = read(now.style.go); if (go) return go; }
   return null;
 }
 // Le chemin suivi pendant une lecture : `go` rend l'écran à montrer, 'gone' si l'écran visé n'existe plus, null s'il n'y a rien à faire.

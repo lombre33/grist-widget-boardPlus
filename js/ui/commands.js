@@ -1,5 +1,6 @@
 // Ce que la personne fait à la sélection : un geste = une étape d'annulation. Chaque commande vérifie elle-même qu'elle peut écrire.
 import { align, boxOf, distribute, frameOf, intersects, lineEnds, tidy } from '../core/geometry.js';
+import { below } from '../core/branch.js';
 import { canon, cloneAll, isLocked, newKey, normalize } from '../core/model.js';
 import { extentOf } from '../core/svg.js';
 import { descendants } from '../core/stack.js';
@@ -33,11 +34,13 @@ export class Commands {
       if (!el || isLocked(el)) continue;
       out.add(key);
       if (el.type === 'stack') for (const k of descendants(key, all)) out.add(k);
+      if (this.store.folded(el)) for (const k of this.#tucked(el)) out.add(k); // ce que l'élément replié cache le suit
       if (el.type === 'frame') for (const o of all) if (!isLocked(o) && o.type !== 'line' && frameOf(o, frames)?.key === key) out.add(o.key);
     }
     return out;
   }
   endpoint = (line, end) => { const [a, b] = lineEnds(line, k => this.store.get(k)); const p = (end === 'from' ? a : b).p; return [p.x, p.y]; };
+  #tucked(el) { const { hidden, kin } = this.store; return el.type === 'frame' ? this.store.list().filter(o => o.style.in === el.key).map(o => o.key) : [...below(kin, el.key)].filter(k => hidden.has(k)); }
   #withContents(list) {
     const keys = new Set(list.map(el => el.key));
     for (const k of this.moving(keys)) keys.add(k);
@@ -61,7 +64,7 @@ export class Commands {
   }
   // Retirer une pile retire ce qu'elle range.
   remove() {
-    const keys = [...new Set(this.free.flatMap(el => (el.type === 'stack' ? [...descendants(el.key, this.store.list())] : [el.key])))];
+    const keys = [...new Set(this.free.flatMap(el => [el.key, ...(el.type === 'stack' ? descendants(el.key, this.store.list()) : []), ...(this.store.folded(el) ? this.#tucked(el) : [])]))];
     if (!this.#can() || !keys.length) return;
     this.store.remove(keys);
     this.app.select([]);
@@ -108,13 +111,13 @@ export class Commands {
     if (!all || !this.store.list().some(el => intersects({ x: c.x - w / 2, y: c.y - h / 2 - 28, w, h: h + 28 }, boxOf(el)))) return c;
     return { x: all.x + all.w + 120 + w / 2, y: all.y + h / 2 };
   }
-  addTemplate(id) {
+  addTemplate(id, at = null) {
     const { app } = this;
     if (!this.#can()) return;
     const list = fromTemplate(id, app.t);
     const map = new Map(list.map(el => [el.key, el]));
     const u = extentOf(list, k => map.get(k));
-    this.drop(list, this.room(u.w, u.h));
+    this.drop(list, at ?? this.room(u.w, u.h));
     app.fit(app.selected());
     app.stage.focus({ preventScroll: true });
   }
@@ -157,7 +160,9 @@ export class Commands {
     return { x: all.x + all.w + 120 + u.w / 2, y: all.y + u.h / 2 };
   }
   // Pose une liste d'éléments au milieu de l'écran (ou autour de `at`), et la choisit.
-  drop(list, at = null) {
+  // `next` : l'endroit choisi avant d'ouvrir une fenêtre, pour le prochain ajout.
+  drop(list, at = this.next ?? null) {
+    this.next = null;
     if (!list.length || !this.#can()) return [];
     const map = new Map(list.map(el => [el.key, el]));
     const u = extentOf(list, k => map.get(k));
@@ -186,7 +191,7 @@ export class Commands {
     const card = ['card', 'image', 'frame', 'text', 'activity', 'ui', 'icon', 'stack'].includes(el.type);
     const base = card ? { type: 'note', w: 180 * scale, h: 180 * scale, color: this.app.options.noteColor, style: {} } : { type: el.type, w: el.w, h: el.h, color: el.color, style: { ...el.style, locked: undefined } };
     const box = { ...base, x: el.x + el.w / 2 - base.w / 2 + dx * (el.w / 2 + base.w / 2 + gap), y: el.y + el.h / 2 - base.h / 2 + dy * (el.h / 2 + base.h / 2 + gap) };
-    const busy = b => this.store.list().some(o => o.type !== 'frame' && o.type !== 'line' && Math.abs(boxOf(o).x - b.x) < b.w * 0.6 && Math.abs(boxOf(o).y - b.y) < b.h * 0.6);
+    const busy = b => this.store.seen().some(o => o.type !== 'frame' && o.type !== 'line' && Math.abs(boxOf(o).x - b.x) < b.w * 0.6 && Math.abs(boxOf(o).y - b.y) < b.h * 0.6);
     for (let i = 0; busy(box) && i < 20; i++) { if (dx) box.y += base.h + 24 * scale; else box.x += base.w + 24 * scale; }
     const opposite = { n: 's', s: 'n', e: 'w', w: 'e' }[side];
     let made = null;

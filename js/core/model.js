@@ -85,7 +85,7 @@ function followers(list, keys, uses) {
   for (const el of list) if (el.style.master) count.set(el.style.master, (count.get(el.style.master) ?? 0) + 1);
   return style => {
     const s = { ...style };
-    if (s.in) s.in = keys.get(s.in);
+    for (const k of ['in', 'pile']) if (s[k]) s[k] = keys.get(s[k]);
     if (s.go?.to && keys.has(s.go.to)) s.go = { ...s.go, to: keys.get(s.go.to) };
     if (s.unit) s.unit = fresh(`unit ${s.unit}`);
     if (s.master) {

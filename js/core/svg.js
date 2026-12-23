@@ -1,4 +1,5 @@
 // Le tableau (ou une sélection) en un fichier SVG autonome, en clair : mêmes tracés et même coupe des lignes qu'à l'écran. Tout texte est échappé, aucune adresse externe.
+import { shownText } from './branch.js';
 import { INK, PALETTE } from './palette.js';
 import { boxOf, capPath, linePath, penPath, textBox, union } from './geometry.js';
 import { LINE, inFont, sizeOf, wrap } from './textfit.js';
@@ -23,7 +24,7 @@ function textLines(text, box, { size, bold, italic, strike, color, align = 'left
   const spans = lines.map((l, i) => (l ? `<tspan x="${n(x)}" y="${n(top + (i + 0.5) * size * leading + size * 0.35)}">${esc(l)}</tspan>` : '')).join('');
   return `<text font-size="${size}"${font ? ` font-family="${esc(fontStack(font))}"` : ''} fill="${color}" text-anchor="${{ left: 'start', center: 'middle', right: 'end' }[align]}"${bold ? ' font-weight="700"' : ''}${italic ? ' font-style="italic"' : ''}${strike ? ' text-decoration="line-through"' : ''}>${spans}</text>`;
 }
-const styleText = (el, measure, extra) => { const box = textBox(el); return textLines(el.text, box, { size: sizeOf(el, box, measure), bold: el.style.bold, italic: el.style.italic, strike: el.style.strike, align: el.style.align, leading: leadingOf(el), font: el.style.font, ...extra, color: inkOf(el) ?? extra?.color ?? INK }, inFont(measure, el)); };
+const styleText = (el, measure, extra) => { const box = textBox(el); return textLines(shownText(el.text), box, { size: sizeOf(el, box, measure), bold: el.style.bold, italic: el.style.italic, strike: el.style.strike, align: el.style.align, leading: leadingOf(el), font: el.style.font, ...extra, color: inkOf(el) ?? extra?.color ?? INK }, inFont(measure, el)); };
 // Un remplissage : le dégradé de l'élément s'il en a un (déclaré une fois dans <defs>), sinon la couleur donnée.
 function paintOf(el, c, plain) {
   const g = gradientOf(el);

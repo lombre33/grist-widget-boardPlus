@@ -5,10 +5,10 @@ import { textBox, union } from './geometry.js';
 import { LINE, wrap } from './textfit.js';
 
 const [SIBLINGS, LEVELS, FAMILIES] = [16, 80, 80];
-const CYCLE = ['green', 'orange', 'purple', 'pink', 'red', 'yellow'];
+export const CYCLE = ['green', 'orange', 'purple', 'pink', 'red', 'yellow'];
 
 // La taille d'une forme d'après son texte : la mesure de l'écran, 240 px de large au plus.
-function sized(el, measure, max) {
+export function sized(el, measure, max) {
   const { size, bold } = el.style;
   const pad = textBox({ ...el, w: 400, h: 400 });
   const lines = wrap(el.text, max, size, measure, bold);

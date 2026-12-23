@@ -165,7 +165,7 @@ export class Studio {
     const scope = this.scope ? store.get(this.scope) : null;
     const inside = store.list().filter(el => (scope ? el.key !== scope.key && inFrame(scope, el, k => store.get(k)) : el.type !== 'frame')).reverse();
     const keys = new Set(inside.map(el => el.key));
-    const kids = parent => inside.filter(el => (keys.has(el.style.in) ? el.style.in : null) === parent);
+    const kids = parent => inside.filter(el => (keys.has(el.style.pile) ? el.style.pile : null) === parent);
     const rows = [];
     const walk = (parent, depth) => { const level = kids(parent); level.forEach((el, i) => { rows.push(this.layer(el, depth, level[i - 1], level[i + 1])); if (el.type === 'stack' && depth < 8) walk(el.key, depth + 1); }); };
     walk(null, 0);

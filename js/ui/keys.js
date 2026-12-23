@@ -42,7 +42,7 @@ export class Keys {
     const c = app.commands;
     const k = e.key.toLowerCase();
     if (ARROWS[e.key]) { const el = app.selected()[0]; if (app.sel.size !== 1 || el.type === 'line') return false; c.sprout(el, { ArrowLeft: 'w', ArrowRight: 'e', ArrowUp: 'n', ArrowDown: 's' }[e.key]); return true; }
-    const map = { z: () => (e.shiftKey ? c.redo() : c.undo()), y: () => c.redo(), d: () => c.duplicate(), a: () => { app.select(app.store.list().filter(el => !isLocked(el)).map(el => el.key)); app.stage.focus({ preventScroll: true }); }, g: () => (e.shiftKey ? c.ungroup() : c.group()),
+    const map = { z: () => (e.shiftKey ? c.redo() : c.undo()), y: () => c.redo(), d: () => c.duplicate(), a: () => { app.select(app.store.seen().filter(el => !isLocked(el)).map(el => el.key)); app.stage.focus({ preventScroll: true }); }, g: () => (e.shiftKey ? c.ungroup() : c.group()),
       '=': () => app.camera.zoomAt(app.camera.z * 1.25), '+': () => app.camera.zoomAt(app.camera.z * 1.25), '-': () => app.camera.zoomAt(app.camera.z / 1.25), 0: () => app.camera.zoomAt(1), b: () => app.toggleText('bold'), i: () => app.toggleText('italic'), l: () => (e.shiftKey ? c.lock(!app.selected().every(isLocked)) : null), f: () => app.search(), k: () => app.search() };
     if (!map[k]) return false;
     map[k]();
@@ -60,13 +60,19 @@ export class Keys {
       return true;
     }
     if (k === 'delete' || k === 'backspace') { c.remove(); return true; }
+    const one = app.sel.size === 1 ? app.selected()[0] : null;
+    if (e.key === 'Tab' && !e.shiftKey && one && !['line', 'frame', 'pen'].includes(one.type) && app.canEdit()) { app.map.child(one); return true; }
+    if (k === 'enter' && one && !e.shiftKey && app.map.isTopic(one) && app.canEdit()) { app.map.sibling(one); return true; }
+    if (k === 'f2' && one) { app.editor.start(one.key); return true; }
+    if ((k === '-' || k === '+') && app.sel.size) { for (const el of app.selected()) app.map.toggle(el, k === '-'); return true; }
     if (k === 'enter') { const node = e.target.closest?.('.bp-node'); if (node && !app.sel.has(node.dataset.key)) app.pick(node.dataset.key); const el = app.selected()[0]; if (app.sel.size !== 1) return false; if (el.type === 'card') app.openCard(el); else if (el.type === 'activity') app.activities.edit(el); else app.editor.start(el.key); return true; }
     if (k === ']' || k === '[') { c.stack(k === ']'); return true; }
     if (k === '?') { app.help(); return true; }
     if (k === 'i') { app.insert(); return true; }
-    if (k === 'd') { app.openStudio(!app.studioOpen); return true; }
+    if (k === 's' && !e.altKey) { app.openStudio(!app.studioOpen); return true; }
     if (k === 'a' && e.shiftKey) { app.design.run('makeStack'); return true; }
     if (k === 'q' && !e.altKey) { app.activities.create(); return true; }
+    if (!e.altKey && !e.shiftKey && app.adding.key(k)) return true;
     if (TOOL_KEYS[k] && !e.altKey) { app.setTool(TOOL_KEYS[k]); return true; }
     return false;
   }

@@ -2,6 +2,8 @@
 import { h } from '../../kit/js/dom.js';
 import { GfsLink } from '../../kit/js/gfs-link.js';
 import { Activities } from './activity.js';
+import { Adding } from './adding.js';
+import { Mapping } from './mapping.js';
 import { Pages } from './pages.js';
 import { VideoPlayer } from './video.js';
 import { Camera } from './camera.js';
@@ -52,6 +54,8 @@ export function buildLayout(app, root) {
   app.stage.append(layer, app.hint);
   app.commands = new Commands(app);
   app.design = new DesignEntry(app);
+  app.map = new Mapping(app);
+  app.adding = new Adding(app);
   app.editor = new Editor(app);
   app.files = new Files(app);
   app.pointer = new Pointer(app, app.stage);

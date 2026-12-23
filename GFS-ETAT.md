@@ -1,13 +1,14 @@
 # GFS-ETAT : Board+
 
-Mis à jour le 2026-12-23, pour la 0.8.0 (kit 0.51.0).
+Mis à jour le 2026-12-23, pour la 0.9.0 (kit 0.51.0).
 
 ## Consignes
 - aucune reçue : `consignes/board/` n'existe pas encore. Suivies d'elles-mêmes, comme règles de la suite : barre, `fermer`, « toujours enregistré », marque blanche, « jamais d'impasse », pages rangées par GFS, nom et adresse dits dans la raison d'identité.
 
 ## Changements qui touchent GFS
-- 0.8.0 (demande de fusion, pas encore publiée) · `gfs.json` : première **extension**, `design` (« Design et maquettes »), code dans `extensions/design/`, un point d'entrée `bouton` `tool-studio`, aucune bibliothèque. Sans elle, ses fonctions sont grisées avec la raison ; dans GFS leur clic appelle l'installation, app seule une fenêtre explique. Un tableau qui en contient s'ouvre, se modifie et s'exporte sans elle
-- 0.8.0 (idem) · `modeles/modeles.json` : douze modèles de plus, avec `"extensions": ["design"]` ; table facultative `Board_Brand`, propre au document et non à un fichier : à ne pas mettre dans `partage.liees`
+- 0.9.0 (demande de fusion, pas encore publiée) · `gfs.json` : première **extension**, `design` (« Design et maquettes »), code dans `extensions/design/`, un point d'entrée `bouton` `tool-studio`, aucune bibliothèque. Sans elle, ses fonctions sont grisées avec la raison ; dans GFS leur clic appelle l'installation, app seule une fenêtre explique. Un tableau qui en contient s'ouvre, se modifie et s'exporte sans elle
+- 0.9.0 (idem) · `modeles/modeles.json` : douze modèles de plus, avec `"extensions": ["design"]` ; table facultative `Board_Brand`, propre au document et non à un fichier : à ne pas mettre dans `partage.liees`
+- 2026-12-23 · 0.8.0 · sujets et cadres qui se replient, cases à cocher, « Ajouter » au clic droit, raccourcis ; tout tient dans `Style` (`fold`, `in`, `tall`, `mind`) et `Text` : ni table, ni colonne, ni droit, ni adresse de plus
 - 2026-12-23 · 0.7.0 · à plusieurs : `Board_Live` relue toutes les 0,25 s environ (0,4 s avant) et une écriture au plus toutes les 0,25 s pendant un geste ; seul, rien ne change. `Style` d'un élément porte `_t`, la suite des dernières écritures ; aucune colonne ni table nouvelle
 - 2026-12-23 · 0.6.0 · politique de sécurité : `frame-src https:` pour l'aperçu d'un lien, **exception à S3 accordée par le porteur** le 23/12 (carte « Le site lui-même, sans script »)
 - 2026-12-23 · 0.6.0 · Board+ écrit dans `Calendrier_Events` (titre, début, fin, `Agenda`) quand une personne change des notes en événements, et corrige une ligne depuis sa carte ; aucune table nouvelle
@@ -32,9 +33,9 @@ Rejoué dans une copie jetable de GFS (`82f6d4a`, grist-static, 700 × 400, vrai
 - règles · S3 · noter l'exception de Board+ (`frame-src https:`, cadres `sandbox` vide, au clic).
 - kit · 0.51.0 · `js/gfs-link.js` · `context()` laisse de côté `lecteurs` (absent de `FIXED`) : l'app ne peut pas savoir quels sites GFS joue. L'ajouter, avec l'événement `lecteurs`. D'ici là, Board+ se fie à sa propre déclaration.
 - catalogue · 0.4.0 · `gfs.json` · inscrire Board+ : `{ id: 'board', dossier: 'apps/board/', site: 'grist-widget-boardPlus/', manifeste: 'manifestes/board.json' }`, avec `gfs.json` tel quel ; il passe `validateManifest`.
-- catalogue · 0.8.0 · `gfs.json` · inscrire avec l'extension `design` : tant que Board+ n'est pas au catalogue avec cette version, le design et les maquettes restent grisés partout.
+- catalogue · 0.9.0 · `gfs.json` · inscrire avec l'extension `design` : tant que Board+ n'est pas au catalogue avec cette version, le design et les maquettes restent grisés partout.
 - `actions.importer` · 0.4.0 · Board+ déclare `.md` (un plan devient une carte mentale) comme Publipostage+ (un document) : laisser choisir l'app à l'import.
-- modeles · 0.2.0 · `modeles/modeles.json` · copier les modèles (vingt depuis la 0.8.0) (`node outils/modeles.mjs --app board` les accepte).
+- modeles · 0.2.0 · `modeles/modeles.json` · copier les modèles (vingt depuis la 0.9.0) (`node outils/modeles.mjs --app board` les accepte).
 - `actions.importer` · une extension a 8 signes au plus (`EXTENSION_RE`), `.excalidraw` en a 10 : la porter à 12, Board+ déclarera alors ce format à part.
 - corbeille · « Supprimer définitivement » laisse les lignes liées (`partage.liees`) dans le document : les retirer avec le fichier, ou prévenir l'app.
 - autres apps · déclarer `tableau` parmi les types qu'elles acceptent dans `choose`, pour citer un tableau depuis un document ou un projet.

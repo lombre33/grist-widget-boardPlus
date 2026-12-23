@@ -120,20 +120,20 @@ export class Gestures {
     if (why) { say(why); return; }
     const chosen = this.app.selected().filter(el => !isLocked(el) && el.type !== 'line');
     const keys = new Set(chosen.map(el => el.key));
-    const list = chosen.filter(el => !keys.has(el.style.in)); // une pile emporte déjà ce qu'elle contient
+    const list = chosen.filter(el => !keys.has(el.style.pile)); // une pile emporte déjà ce qu'elle contient
     if (!list.length) return;
     const { dir, x, y } = stackAround(list);
-    const parents = new Set(list.map(el => el.style.in));
+    const parents = new Set(list.map(el => el.style.pile));
     const parent = parents.size === 1 ? [...parents][0] : undefined;
-    const stack = normalize({ type: 'stack', x: round(x), y: round(y), w: 100, h: 100, z: Math.min(...list.map(el => el.z)) - 0.5, by: this.app.me.name, style: { dir, gap: STACK.gap, pad: STACK.pad, ...(parent ? { in: parent } : {}) } });
-    this.store.run(() => { this.store.add(stack); this.store.update(list.map(el => ({ key: el.key, group: '', style: { in: stack.key } }))); });
+    const stack = normalize({ type: 'stack', x: round(x), y: round(y), w: 100, h: 100, z: Math.min(...list.map(el => el.z)) - 0.5, by: this.app.me.name, style: { dir, gap: STACK.gap, pad: STACK.pad, ...(parent ? { pile: parent } : {}) } });
+    this.store.run(() => { this.store.add(stack); this.store.update(list.map(el => ({ key: el.key, group: '', style: { pile: stack.key } }))); });
     this.app.select([stack.key]);
   }
   unstack(key) {
     if (!this.app.canEdit()) return;
     const kids = childrenOf(key, this.store.list());
-    const { in: parent } = this.store.get(key).style;
-    this.store.run(() => { this.store.update(kids.map(el => ({ key: el.key, style: { in: parent } }))); this.store.remove([key]); });
+    const { pile: parent } = this.store.get(key).style;
+    this.store.run(() => { this.store.update(kids.map(el => ({ key: el.key, style: { pile: parent } }))); this.store.remove([key]); });
     this.app.select(kids.map(el => el.key));
   }
 

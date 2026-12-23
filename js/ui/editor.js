@@ -2,6 +2,7 @@
 import { canHoldText, isLocked, TEXT_MAX } from '../core/model.js';
 import { measure } from './render.js';
 import { linePath } from '../core/geometry.js';
+import { isTidy, rootOf } from '../core/branch.js';
 import { follow } from '../core/textmerge.js';
 import { h } from '../../kit/js/dom.js';
 import { textHeight } from '../core/textfit.js';
@@ -26,6 +27,10 @@ export class Editor {
     }
     this.field = field;
     this.before = el.text;
+    // Un sujet de carte mentale suit la taille de son texte, et sa carte se range à la fin, sauf si la personne les a arrangés elle-même.
+    this.fits = app.map.fits(el);
+    const root = app.map.isTopic(el) && rootOf(app.store.kin, key);
+    this.neat = Boolean(root) && isTidy(app.store.kin, root, o => app.store.folded(o));
     field.textContent = el.text;
     field.contentEditable = 'plaintext-only';
     if (field.contentEditable !== 'plaintext-only') field.contentEditable = 'true';
@@ -81,7 +86,10 @@ export class Editor {
     getSelection().addRange(range);
   }
   // Un texte libre grandit avec ce qu'on écrit.
-  #height(el, text) { return el.type === 'text' ? { h: textHeight({ ...el, text }, measure) } : {}; }
+  #height(el, text) {
+    if (this.fits) return this.app.map.resized(el, text);
+    return el.type === 'text' ? { h: textHeight({ ...el, text }, measure) } : {};
+  }
   #paste = event => {
     event.preventDefault();
     event.stopPropagation();
@@ -92,10 +100,11 @@ export class Editor {
   #keydown = event => {
     event.stopPropagation();
     const single = ['frame', 'line', 'card'].includes(this.app.store.get(this.key)?.type);
-    if (event.key === 'Escape' || (event.key === 'Enter' && !event.isComposing && (single || event.ctrlKey || event.metaKey))) { event.preventDefault(); this.stop(); this.app.stage.focus({ preventScroll: true }); return; }
+    if (event.key === 'Escape' || (event.key === 'Enter' && !event.isComposing && (single || event.ctrlKey || event.metaKey || (!event.shiftKey && this.app.map.isTopic(this.app.store.get(this.key)))))) { event.preventDefault(); this.stop(); this.app.stage.focus({ preventScroll: true }); return; }
     if (event.key === 'Tab') { // Tab : une note de plus à droite, pour écrire à la suite
       event.preventDefault();
       const el = this.app.store.get(this.key);
+      if (this.app.map.isTopic(el)) { const { key } = this; this.stop(); const now = this.app.store.get(key); if (now) this.app.map.child(now); return; }
       this.stop();
       if (el?.type === 'note') this.app.addNote({ x: el.x + el.w * 1.5 + 20, y: el.y + el.h / 2 }, el);
     }
@@ -109,6 +118,7 @@ export class Editor {
     app.renderer.editing = null;
     const el = app.store.get(key);
     if (el?.type === 'text' && !el.text.trim()) { app.store.remove([key]); app.select([]); }
+    else if (el && !el.text.trim() && !this.before && app.map.isTopic(el) && !app.store.kin.kids.has(key)) { const parent = app.store.kin.parents.get(key)?.[0]; app.store.remove([key]); app.select(parent ? [parent] : []); if (this.neat && parent) app.map.tidy(parent); } else if (el && this.neat && el.text !== this.before) app.map.tidy(key);
     app.store.end();
     if (app.store.has(key)) app.renderer.draw(key);
     app.renderer.order();

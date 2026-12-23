@@ -9,7 +9,7 @@ function joins(el, list) {
   if (el.style.locked) return false;
   if (!el.style.unit) return true;
   const unit = list.filter(o => o.style.unit === el.style.unit);
-  const roots = unit.filter(o => !unit.some(p => p.key === o.style.in));
+  const roots = unit.filter(o => !unit.some(p => p.key === o.style.pile));
   return roots.length === 1 && roots[0].key === el.key;
 }
 // before : Map clé -> élément d'avant (null : il n'existait pas), ce que le geste a touché. els : Map des éléments d'après. Rend une Map clé -> élément (null : à retirer) à appliquer en plus.
@@ -22,21 +22,21 @@ export function settle(before, els, { textHeight = null } = {}) {
   if (textHeight) for (const [key] of restyled) { const el = live.get(key); const h = textHeight(el); if (Math.abs(h - el.h) > 0.5) put({ ...el, h }); }
 
   let special = false;
-  for (const el of live.values()) if (el.type === 'stack' || el.style.master || el.style.in) { special = true; break; }
+  for (const el of live.values()) if (el.type === 'stack' || el.style.master || el.style.pile) { special = true; break; }
   if (special) {
     const list = [...live.values()];
     for (const [key, was] of before) {
       const el = live.get(key);
       if (!el || el.type === 'line' || el.type === 'frame') continue;
-      const parent = el.style.in;
+      const parent = el.style.pile;
       const parentMoved = parent && before.has(parent);
-      if (parent && !live.has(parent)) { put({ ...el, style: canon({ ...el.style, in: undefined }) }); continue; }
+      if (parent && !live.has(parent)) { put({ ...el, style: canon({ ...el.style, pile: undefined }) }); continue; }
       // Déplacé ou posé par la personne, sans sa pile : il entre dans la pile où il est lâché, ou sort de la sienne.
       if ((was && was.x === el.x && was.y === el.y) || parentMoved || (!was && parent)) continue;
       const host = joins(el, list) ? stackUnder(el, list)?.key : parent;
       if (host && host !== parent && el.style.use && [live.get(host).style.master, live.get(host).style.use].includes(el.style.use)) continue; // une copie n'entre jamais dans son propre composant
       if (host && before.has(host)) continue; // la pile a bougé (ou est née) avec lui : rien n'a changé entre eux
-      if (host !== parent) put({ ...el, z: host ? Math.max(el.z, live.get(host).z + 0.5) : el.z, style: canon({ ...el.style, in: host }) });
+      if (host !== parent) put({ ...el, z: host ? Math.max(el.z, live.get(host).z + 0.5) : el.z, style: canon({ ...el.style, pile: host }) });
     }
     const past = key => (before.has(key) ? before.get(key) : els.get(key) ?? null);
     layoutStacks(live, put, past);

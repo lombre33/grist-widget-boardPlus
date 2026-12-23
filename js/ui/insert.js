@@ -14,8 +14,9 @@ const SOURCES = [['file', 'document'], ['task', 'task'], ['event', 'event'], ['p
 const LIMIT = 200;
 export class InsertWindow {
   constructor(app) { this.app = app; this.source = 'file'; this.tableOf = {}; }
-  open(source = this.source) {
+  open(source = this.source, at = null) {
     const { app } = this;
+    this.at = at;
     if (app.readOnly) { say(app.t('state.readOnlyWhy')); return; }
     if (!this.win) { this.win = ModalBase.create({ id: 'bp-insert', titleId: 'bp-insert-title', size: 'lg', boxClass: 'bp-insert-box' }); Object.assign(this, this.win.addButtons()); this.cancel.addEventListener('click', () => this.win.hide()); this.ok.addEventListener('click', () => this.place()); }
     this.win.title.textContent = app.t('tool.insert');
@@ -34,7 +35,7 @@ export class InsertWindow {
     this.side.querySelector('[aria-selected="true"]').focus();
     this.count();
     if (source === 'file') this.files();
-    else if (source === 'image') this.main.replaceChildren(empty('image', t('insert.image'), t('insert.imageWhy'), button({ text: t('insert.pickImage'), icon: 'import', kind: 'primary', run: () => { this.win.hide(); this.app.files.pick('image'); } })));
+    else if (source === 'image') this.main.replaceChildren(empty('image', t('insert.image'), t('insert.imageWhy'), button({ text: t('insert.pickImage'), icon: 'import', kind: 'primary', run: () => { this.win.hide(); this.app.files.pick('image', this.at); } })));
     else if (source === 'link') this.link();
     else if (source === 'activity') this.main.replaceChildren(empty('rapport', t('insert.activity'), t('insert.activityWhy'), button({ text: t('activity.prepare'), icon: 'plus', kind: 'primary', run: () => { this.win.hide(); this.app.activities.create(); } })));
     else this.rows();
@@ -50,7 +51,7 @@ export class InsertWindow {
   }
   drop(cards) {
     const cols = Math.ceil(Math.sqrt(cards.length));
-    const placed = this.app.commands.drop(cards.map((c, i) => normalize({ type: 'card', w: 260, h: 124, by: this.app.me.name, ...c, x: (i % cols) * 284, y: Math.floor(i / cols) * 148 })));
+    const placed = this.app.commands.drop(cards.map((c, i) => normalize({ type: 'card', w: 260, h: 124, by: this.app.me.name, ...c, x: (i % cols) * 284, y: Math.floor(i / cols) * 148 })), this.at ?? undefined);
     this.win.hide();
     this.app.cards.refresh(true);
     return placed;
@@ -132,7 +133,7 @@ export class InsertWindow {
     if (!items.length) return;
     if (!this.by) { this.drop(items.map(({ link }) => ({ link }))); return; }
     const list = layGroups(this.group(items.map(({ row, link }) => ({ row, card: { link } }))), { none: this.app.t('insert.by.none'), by: this.app.me.name });
-    this.app.commands.drop(list, this.app.commands.beside(list));
+    this.app.commands.drop(list, this.at ?? this.app.commands.beside(list));
     this.win.hide();
     this.app.cards.refresh(true);
   }

@@ -1,6 +1,7 @@
 // La V2 (design simple et maquettes), fonction par fonction et croisée avec ce que la V1 savait déjà : annuler, fusionner à plusieurs, dupliquer, grouper, relier, exporter, importer.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { foldFrame } from '../js/core/branch.js';
 import { readFileSync } from 'node:fs';
 import { merge, normalize, cloneAll } from '../js/core/model.js';
 import { Store } from '../js/core/store.js';
@@ -88,7 +89,7 @@ test('à deux : l’un change l’ombre, l’autre le dégradé, les deux resten
   assert.deepEqual(merge(base, mine, theirs).style, { fill: 'gradient', paint2: '#ffffff', shadow: 'soft' });
 });
 test('les nouveaux types passent par la table sans rien perdre, et sans réécriture en boucle', () => {
-  const list = [sheet('s', 0, { style: { margin: 20, paint: '#ffffff' } }), el('p', 'stack', 10, 10, 100, 100, { style: { gap: 4 } }), el('i', 'icon', 20, 20, 30, 30, { style: { icon: 'home', in: 'p' } }), el('u', 'ui', 20, 60, 100, 40, { text: 'A | B\n* C', style: { ui: 'table', go: { to: 's', fx: 'fade' } }, link: { kind: 'data', table: 'Tasks', cols: ['Title'] } })];
+  const list = [sheet('s', 0, { style: { margin: 20, paint: '#ffffff' } }), el('p', 'stack', 10, 10, 100, 100, { style: { gap: 4 } }), el('i', 'icon', 20, 20, 30, 30, { style: { icon: 'home', pile: 'p' } }), el('u', 'ui', 20, 60, 100, 40, { text: 'A | B\n* C', style: { ui: 'table', go: { to: 's', fx: 'fade' } }, link: { kind: 'data', table: 'Tasks', cols: ['Title'] } })];
   const back = list.map(e => fromRow({ id: 1, ...toRow(e) }));
   assert.deepEqual(back, list);
   const base = new Map(back.map((e, i) => [e.key, { rowId: i + 1, el: e }]));
@@ -96,7 +97,7 @@ test('les nouveaux types passent par la table sans rien perdre, et sans réécri
 });
 
 // ---------- piles ----------
-const pile = (style = {}) => [el('p', 'stack', 0, 0, 10, 10, { z: 0, style }), el('a', 'shape', 0, 0, 100, 40, { z: 1, style: { in: 'p' } }), el('b', 'shape', 0, 50, 60, 20, { z: 2, style: { in: 'p' } })];
+const pile = (style = {}) => [el('p', 'stack', 0, 0, 10, 10, { z: 0, style }), el('a', 'shape', 0, 0, 100, 40, { z: 1, style: { pile: 'p' } }), el('b', 'shape', 0, 50, 60, 20, { z: 2, style: { pile: 'p' } })];
 const laid = style => { const s = store(pile()); s.set('p', { style: { gap: 10, pad: 10, ...style } }); return s; };
 test('pile : elle range en colonne, en ligne, au centre, et prend la taille de ce qu’elle contient', () => {
   const col = laid({});
@@ -115,24 +116,24 @@ test('pile : grandir un enfant pousse les suivants, dans la même étape d’ann
 test('pile : glisser dedans fait entrer, au bon rang ; glisser dehors fait sortir', () => {
   const s = laid({});
   s.add(el('c', 'note', 500, 500, 50, 50));
-  assert.equal(s.get('c').style.in, undefined);
+  assert.equal(s.get('c').style.pile, undefined);
   s.set('c', { x: 20, y: 25 });
-  assert.equal(s.get('c').style.in, 'p'); assert.ok(s.get('c').z > s.get('p').z);
+  assert.equal(s.get('c').style.pile, 'p'); assert.ok(s.get('c').z > s.get('p').z);
   assert.deepEqual(childrenOf('p', s.list()).sort((x, y) => x.y - y.y).map(e => e.key).length, 3);
   s.set('a', { x: 900, y: 900 });
-  assert.equal(s.get('a').style.in, undefined);
+  assert.equal(s.get('a').style.pile, undefined);
   assert.ok(!childrenOf('p', s.list()).some(e => e.key === 'a'));
 });
 test('pile : un texte dedans grandit avec ce qu’on écrit et pousse le reste', () => {
-  const s = store([el('p', 'stack', 0, 0, 10, 10, { style: { gap: 10, pad: 10 } }), el('t', 'text', 10, 10, 100, 34, { z: 1, text: 'un', style: { in: 'p', size: 20 } }), el('b', 'shape', 10, 60, 60, 20, { z: 2, style: { in: 'p' } })]);
+  const s = store([el('p', 'stack', 0, 0, 10, 10, { style: { gap: 10, pad: 10 } }), el('t', 'text', 10, 10, 100, 34, { z: 1, text: 'un', style: { pile: 'p', size: 20 } }), el('b', 'shape', 10, 60, 60, 20, { z: 2, style: { pile: 'p' } })]);
   s.set('t', { text: 'une phrase nettement plus longue que la largeur de sa boîte' });
   assert.ok(s.get('t').h > 60); near(s.get('b').y, 10 + s.get('t').h + 10);
 });
 test('piles l’une dans l’autre, et deux piles en boucle : rien ne tourne sans fin', () => {
-  const s = store([el('o', 'stack', 0, 0, 10, 10), el('p', 'stack', 0, 0, 10, 10, { style: { in: 'o' } }), el('a', 'shape', 0, 0, 100, 40, { style: { in: 'p' } })]);
+  const s = store([el('o', 'stack', 0, 0, 10, 10), el('p', 'stack', 0, 0, 10, 10, { style: { pile: 'o' } }), el('a', 'shape', 0, 0, 100, 40, { style: { pile: 'p' } })]);
   s.set('a', { w: 200 });
   assert.equal(s.get('p').w, 232); assert.equal(s.get('o').w, 264); assert.equal(descendants('o', s.list()).size, 3);
-  const loop = store([el('o', 'stack', 0, 0, 10, 10, { style: { in: 'p' } }), el('p', 'stack', 0, 0, 10, 10, { style: { in: 'o' } })]);
+  const loop = store([el('o', 'stack', 0, 0, 10, 10, { style: { pile: 'p' } }), el('p', 'stack', 0, 0, 10, 10, { style: { pile: 'o' } })]);
   loop.set('o', { x: 5 }); assert.ok(loop.get('o'));
 });
 test('pile, connecteur et copie : la copie range les siens, le connecteur suit, l’original ne bouge pas', () => {
@@ -147,7 +148,7 @@ test('pile, connecteur et copie : la copie range les siens, le connecteur suit, 
   assert.ok(copy.some(e => e.key === line.from) && copy.some(e => e.key === line.to));
   assert.equal(JSON.stringify(s.list().filter(e => 'pabl'.includes(e.key))), before);
 });
-test('retirer une pile libère ses enfants restants', () => { const s = laid({}); s.remove(['p']); s.set('a', { text: 'x' }); assert.equal(s.get('a').style.in, undefined); });
+test('retirer une pile libère ses enfants restants', () => { const s = laid({}); s.remove(['p']); s.set('a', { text: 'x' }); assert.equal(s.get('a').style.pile, undefined); });
 
 // ---------- composants ----------
 function withCopy() {
@@ -200,7 +201,7 @@ test('composant dans une pile : une copie qui grandit pousse ses voisines', () =
   s.add(el('p', 'stack', 290, -10, 200, 200, { z: -1, style: { gap: 10, pad: 10 } }));
   s.add(el('n', 'shape', 300, 120, 50, 20, { z: 20 }));
   s.set(a, { x: 305, y: -25 });
-  assert.equal(s.get(a).style.in, 'p');
+  assert.equal(s.get(a).style.pile, 'p');
   const y = s.get('n').y;
   s.set('a', { h: 100 });
   assert.equal(s.get(a).h, 100); assert.equal(s.get('n').y, y + 60);
@@ -246,7 +247,7 @@ test('prototype : le chemin, le retour, un écran supprimé', () => {
   assert.equal(w.go({ to: 'back' }, screens), 's1'); assert.equal(w.canBack, false);
 });
 test('prototype : le clic sur le contenu d’une pile suit le lien de la pile ; un lien abîmé ne fait rien', () => {
-  const list = new Map([el('p', 'stack', 0, 0, 10, 10, { style: { go: { to: 's1' }, in: 'q' } }), el('q', 'stack', 0, 0, 10, 10, { style: { in: 'p' } }), el('a', 'text', 0, 0, 10, 10, { style: { in: 'p' } }), el('b', 'text', 0, 0, 10, 10, { style: { go: 'javascript:1' } })].map(e => [e.key, e]));
+  const list = new Map([el('p', 'stack', 0, 0, 10, 10, { style: { go: { to: 's1' }, pile: 'q' } }), el('q', 'stack', 0, 0, 10, 10, { style: { pile: 'p' } }), el('a', 'text', 0, 0, 10, 10, { style: { pile: 'p' } }), el('b', 'text', 0, 0, 10, 10, { style: { go: 'javascript:1' } })].map(e => [e.key, e]));
   assert.deepEqual(goOf(list.get('a'), k => list.get(k)), { to: 's1', fx: 'none' });
   assert.equal(goOf(list.get('b'), k => list.get(k)), null);
 });
@@ -301,7 +302,7 @@ test('modèles de design et de maquette : tout est dans son cadre, les liens vis
     const list = fromTemplate(id, t);
     const keys = new Set(list.map(e => e.key));
     assert.ok(list.some(isSheet), id);
-    for (const e of list) { const to = e.style.go?.to; if (to && to !== 'back') assert.ok(keys.has(to), id); if (e.style.in) assert.ok(keys.has(e.style.in), id); }
+    for (const e of list) { const to = e.style.go?.to; if (to && to !== 'back') assert.ok(keys.has(to), id); if (e.style.pile) assert.ok(keys.has(e.style.pile), id); }
     if (kind === 'screen') assert.ok(screensOf(list).length > 1);
     assert.ok(!/NaN|undefined/.test(svg(list)), id);
     const ex = toExcalidraw(list, { get: k => list.find(e => e.key === k), imageOf: () => null, textOf: e => e.text });
@@ -321,6 +322,17 @@ test('composant : une copie lâchée sur son propre modèle n’y entre pas (ell
   s.addAll(cloneAll(masterParts('M', s.list()), { uses }));
   assert.equal(s.size, 6);
   const root = s.list().find(e => e.type === 'stack' && e.style.use);
-  assert.equal(root.style.in, undefined);
+  assert.equal(root.style.pile, undefined);
   s.set('a', { text: 'x' }); assert.equal(s.size, 6); assert.equal(s.list().filter(e => e.text === 'x').length, 2);
+});
+test('pile × cadre replié : la pile garde ses enfants, avant, pendant et après, et dans une copie', () => {
+  const s = store([el('f', 'frame', 0, 0, 600, 400), el('p', 'stack', 50, 50, 10, 10), el('a', 'shape', 60, 60, 100, 40, { z: 1, style: { pile: 'p' } })]);
+  s.update(foldFrame(s.get('f'), s.list(), true));
+  assert.deepEqual([s.get('a').style.pile, s.get('a').style.in, s.get('p').style.in], ['p', 'f', 'f']);
+  assert.ok(s.hidden.has('a') && s.hidden.has('p'));
+  const copies = cloneAll(s.list());
+  const [frame, stack, child] = ['frame', 'stack', 'shape'].map(type => copies.find(o => o.type === type));
+  assert.deepEqual([child.style.pile, child.style.in], [stack.key, frame.key]);
+  s.update(foldFrame(s.get('f'), s.list(), false));
+  assert.deepEqual([s.get('a').style.pile, s.get('a').style.in, s.hidden.size], ['p', undefined, 0]);
 });

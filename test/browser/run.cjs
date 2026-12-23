@@ -1,5 +1,5 @@
 // L'app dans Chromium, à la vraie souris et au vrai clavier, sur la démonstration en mémoire. `node test/browser/run.cjs [mot]` ne joue que les essais dont le nom contient le mot (« a|b » : l'un ou l'autre).
-// SHOTS=1 garde des captures dans test/browser/captures/.
+// SHOTS=1 garde des captures dans test/browser/captures/ ; SCALE=2 les double.
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
@@ -13,7 +13,7 @@ const test = (name, options, fn) => tests.push({ name, options: fn ? options : {
 
 // L'app expose son état aux essais seulement ici : la page est servie telle quelle, on retrouve l'objet par la page de test.
 async function open(browser, base, { width = 1280, height = 760, theme = 'light', lang = 'fr-FR', hash = '', gfs = null } = {}) {
-  const context = await browser.newContext({ viewport: { width, height }, locale: lang, colorScheme: theme, acceptDownloads: true });
+  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: Number(process.env.SCALE) || 1, locale: lang, colorScheme: theme, acceptDownloads: true });
   await context.route('https://docs.getgrist.com/**', r => r.fulfill({ contentType: 'text/javascript', body: '' }));
   const page = await context.newPage();
   const errors = [];
@@ -491,6 +491,7 @@ require('./design.cjs')(test);
 require('./cartes.cjs')(test);
 require('./videos.cjs')(test);
 require('./fiches.cjs')(test);
+require('./plier.cjs')(test);
 
 (async () => {
   const server = await serve();

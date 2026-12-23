@@ -15,7 +15,7 @@ const icon = (name, x, y, size, paint) => el('icon', x, y, size, size, { style: 
 const ui = (kind, x, y, text, more = {}, size = {}) => el('ui', x, y, size.w ?? UI_KINDS[kind].w, size.h ?? UI_KINDS[kind].h, { text, style: { ui: kind, ...more } });
 const lay = list => { const els = new Map(list.map((e, i) => [e.key, { ...e, z: i + 1 }])); layoutStacks(els, e => els.set(e.key, e)); return [...els.values()]; };
 // Des enfants rangés dans une pile.
-const pile = (x, y, style, kids) => { const box = el('stack', x, y, 100, 100, { style }); let at = 0; return [box, ...kids.map(k => { const put = { ...k, x: x + at, y: y + at, style: { ...k.style, in: box.key } }; at += k.w + k.h; return put; })]; };
+const pile = (x, y, style, kids) => { const box = el('stack', x, y, 100, 100, { style }); let at = 0; return [box, ...kids.map(k => { const put = { ...k, x: x + at, y: y + at, style: { ...k.style, pile: box.key } }; at += k.w + k.h; return put; })]; };
 
 // Une ligne « a | b | c » ; ce qui manque est vide.
 const cells = line => { const list = line.split('|').map(x => x.trim()); return [0, 1, 2].map(i => list[i] ?? ''); };

@@ -1,4 +1,4 @@
-// La mise en page automatique : une pile (`type: 'stack'`) range ses enfants en ligne ou en colonne et suit leur taille. Un enfant porte `style.in`, la clé de sa pile ; son rang est sa place.
+// La mise en page automatique : une pile (`type: 'stack'`) range ses enfants en ligne ou en colonne et suit leur taille. Un enfant porte `style.pile`, la clé de sa pile ; son rang est sa place.
 import { boxOf, center } from './geometry.js';
 import { round } from './model.js';
 
@@ -6,7 +6,7 @@ export const STACK = Object.freeze({ dir: 'col', gap: 12, pad: 16, align: 'start
 const size = (v, fallback) => (typeof v === 'number' && v >= 0 && v < 5000 ? v : fallback);
 export const stackStyle = el => ({ dir: el.style.dir === 'row' ? 'row' : 'col', gap: size(el.style.gap, STACK.gap), pad: size(el.style.pad, STACK.pad), align: ['start', 'center', 'end', 'stretch'].includes(el.style.align) ? el.style.align : STACK.align });
 
-export const childrenOf = (key, list) => list.filter(el => el.style.in === key && el.type !== 'line' && el.key !== key);
+export const childrenOf = (key, list) => list.filter(el => el.style.pile === key && el.type !== 'line' && el.key !== key);
 // Une pile et tout ce qu'elle contient, à toute profondeur. Une boucle (deux piles l'une dans l'autre) s'arrête d'elle-même.
 export function descendants(key, list, seen = new Set([key])) {
   for (const el of childrenOf(key, list)) if (!seen.has(el.key)) { seen.add(el.key); if (el.type === 'stack') descendants(el.key, list, seen); }

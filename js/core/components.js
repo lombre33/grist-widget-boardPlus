@@ -4,7 +4,7 @@ import { canon, newKey, normalize, round, same } from './model.js';
 
 const FIELDS = ['text', 'color'];
 const STYLES = ['paint', 'paint2', 'ink', 'image', 'crop', 'go'];
-const OWN = ['master', 'use', 'unit', 'part', 'compName', 'in', 'locked'];
+const OWN = ['master', 'use', 'unit', 'part', 'compName', 'in', 'pile', 'fold', 'tall', 'locked'];
 
 export const masterParts = (id, list) => list.filter(el => el.style.master === id);
 export function componentsOf(list) {
@@ -29,8 +29,8 @@ function partFor(now, old, mine, { unit, dx, dy, keyOf, reset = false }) {
     for (const k of STYLES) if (!same(mine.style[k], (old ?? now).style[k])) { if (mine.style[k] === undefined) delete style[k]; else style[k] = mine.style[k]; }
     if (mine.style.locked) style.locked = true;
   }
-  const inside = now.style.in ? keyOf(now.style.in) : null;
-  Object.assign(style, { use: now.style.master, unit, part: now.style.part }, inside ? { in: inside } : mine?.style.in ? { in: mine.style.in } : {});
+  const inside = now.style.pile ? keyOf(now.style.pile) : null;
+  Object.assign(style, { use: now.style.master, unit, part: now.style.part }, inside ? { pile: inside } : mine?.style.pile ? { pile: mine.style.pile } : {});
   const out = { ...now, key: mine?.key ?? newKey(), x: round(now.x + dx), y: round(now.y + dy), z: mine?.z ?? now.z, group: mine?.group ?? '', by: mine?.by ?? now.by };
   if (now.type === 'line') {
     out.from = now.from ? keyOf(now.from) ?? '' : '';
@@ -79,7 +79,7 @@ export function adopt(keys, els, put) {
   for (const key of keys) {
     const el = els.get(key);
     if (!el || el.style.master || el.style.use || el.type === 'frame') continue;
-    const host = (el.style.in && els.get(el.style.in)?.style.master ? els.get(el.style.in) : null) ?? (el.group ? list.find(o => o.group === el.group && o.style.master) : null);
+    const host = (el.style.pile && els.get(el.style.pile)?.style.master ? els.get(el.style.pile) : null) ?? (el.group ? list.find(o => o.group === el.group && o.style.master) : null);
     if (host) put({ ...el, style: canon({ ...el.style, master: host.style.master, part: el.key, compName: host.style.compName }) });
   }
 }
