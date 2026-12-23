@@ -47,7 +47,7 @@ export class TaskWindow {
       if (status?.choices.length) { this.status ??= status.choices[0]; parts.push(field(status.label, select([{ value: '', label: '—' }, ...status.choices.map(c => ({ value: c, label: c }))], this.status, v => { this.status = v; }))); }
       const person = table.columns.find(c => c.id === this.cols.person && !c.isFormula);
       const people = person && this.people(person);
-      if (people?.length) parts.push(field(person.label, select([{ value: '', label: '—' }, ...people], '', v => { this.person = v === '' ? null : person.base.startsWith('Ref') ? Number(v) : v; })));
+      if (people?.length) parts.push(field(person.label, select([{ value: '', label: this.notes.some(n => n.style.who) ? t('tasks.asNotes') : '—' }, ...people], '', v => { this.person = v === '' ? null : person.base.startsWith('Ref') ? Number(v) : v; })));
     }
     const box = h('input', { type: 'checkbox', checked: this.convert, on: { change: () => { this.convert = box.checked; } } });
     parts.push(h('label', { class: 'bp-check' }, box, h('span', null, t('tasks.convert'))), h('ul', { class: 'bp-task-list' }, this.notes.slice(0, 8).map(n => h('li', null, n.text.replace(/\s+/g, ' ').slice(0, 90))), this.notes.length > 8 && h('li', null, '…')));
@@ -83,7 +83,7 @@ export class TaskWindow {
     try {
       if (!this.table && !(await this.makeTable())) return;
       const notes = this.notes.map(n => app.store.get(n.key)).filter(n => n?.text.trim());
-      const action = taskRows(notes, this.table, this.cols, { status: this.status || null, person: this.person });
+      const action = taskRows(notes, this.table, this.cols, { status: this.status || null, person: this.person, refs: app.cards.refs });
       if (!action) { say(t('tasks.noColumn'), { bad: true }); return; }
       const [ids] = await app.port.apply([action]);
       this.win.hide();

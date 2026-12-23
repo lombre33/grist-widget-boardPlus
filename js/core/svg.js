@@ -1,6 +1,6 @@
 // Le tableau (ou une sélection) en un fichier SVG autonome, en clair : mêmes tracés et même coupe des lignes qu'à l'écran. Tout texte est échappé, aucune adresse externe.
 import { shownText } from './branch.js';
-import { INK, PALETTE } from './palette.js';
+import { INK, PALETTE, colorFor, initials } from './palette.js';
 import { boxOf, capPath, linePath, penPath, textBox, union } from './geometry.js';
 import { LINE, inFont, sizeOf, wrap } from './textfit.js';
 import { SHADOWS, boxPath, clips, filtersOf, fontStack, gradientLine, gradientOf, hexOr, imagePlace, imageRadius, inkOf, isSheet, leadingOf, opacityOf, outline, shadowOf, sheetOf } from './design.js';
@@ -90,6 +90,12 @@ const DRAW = {
     return `<rect width="${el.w}" height="${el.h}" rx="8" fill="#ffffff" stroke="#c3cad6"/><text x="12" y="20" font-size="11" fill="#5f6b7e">${esc(card.kind)}</text>${poster}${textLines(title, box, { size: 14, bold: true, color: INK }, c.measure)}${poster ? '' : textLines(card.lines.join(' · '), { ...box, y: box.y + used + 4 }, { size: 12, color: '#5f6b7e' }, c.measure)}`;
   },
 };
+// La personne chargée de l'élément : ses initiales dans un rond, comme à l'écran.
+function whoMark(el) {
+  const name = el.style.who?.name;
+  if (typeof name !== 'string' || !name) return '';
+  return `<circle cx="6" cy="4" r="14" fill="${PALETTE[colorFor(name)].strong}" stroke="#ffffff" stroke-width="2"/><text x="6" y="8" font-size="11" font-weight="700" text-anchor="middle" fill="#ffffff">${esc(initials(name))}</text>`;
+}
 function drawLine(el, c) {
   const p = linePath(el, c.get);
   const width = el.style.width ?? 2;
@@ -121,7 +127,7 @@ export function toSvg(elements, { padding = 32, background = '#ffffff', frame = 
     const s = el.type === 'frame' ? null : SHADOWS[shadowOf(el)];
     const shade = s ? c.def(id => `<filter id="${id}" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="${s.dy}" stdDeviation="${s.blur}" flood-color="#101828" flood-opacity="${s.alpha}"/></filter>`) : null;
     const look = `${opacityOf(el) < 1 ? ` opacity="${opacityOf(el)}"` : ''}${shade ? ` filter="url(#${shade})"` : ''}`;
-    const drawn = `<g transform="translate(${n(el.x)} ${n(el.y)})${el.rot ? ` rotate(${n(el.rot)} ${n(el.w / 2)} ${n(el.h / 2)})` : ''}"${look}>${DRAW[el.type](el, c)}</g>`;
+    const drawn = `<g transform="translate(${n(el.x)} ${n(el.y)})${el.rot ? ` rotate(${n(el.rot)} ${n(el.w / 2)} ${n(el.h / 2)})` : ''}"${look}>${DRAW[el.type](el, c)}${whoMark(el)}</g>`;
     return clip ? `<g clip-path="url(#${clip})">${drawn}</g>` : drawn;
   }).join('\n');
   const back = background ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${background}"/>` : '';

@@ -47,5 +47,9 @@ Les choix pris en autonomie le 23/12/2026, avec leur raison. Chacun peut être r
 | Board+ n'écrit jamais dans les tables d'une autre app de la suite, dans GFS | Le courtier le refuse | Changer un événement demande d'ouvrir Calendar+ |
 | PDF écrit par l'app, en traduisant son propre SVG (`js/core/svg-pdf.js`), sans pdfmake | Un seul dessin à tenir pour l'écran exporté et le papier ; règle des dépendances ; un tableau pèse quelques Ko | Une balise nouvelle dans `svg.js` doit être apprise ; d'ici là, la page sort en image, jamais fausse |
 | Polices libres : une extension de GFS (`polices`), fichiers @fontsource 5.3.0 chez jsDelivr, empreintes de Publipostage+ | Règle d'Antoine sur les dépendances, mêmes versions | Alphabet latin seulement ; `connect-src` ouvre cette seule adresse |
+| Une version est une photographie des éléments en JSON, dans `Board_Versions` | Une ligne par version, relue seulement quand la fenêtre s'ouvre ; restaurer compare élément par élément et ne touche pas le reste | Les commentaires, votes, réponses et réglages du tableau ne reviennent pas en arrière |
+| Les versions ne suivent ni la copie ni le partage d'un tableau | Une version peut contenir ce que la personne a retiré avant de partager | Un tableau partagé repart sans son historique |
+| Une liste est du texte (« • », « 1. », « [ ] ») | Se copie, s'exporte et se lit dans Grist sans conversion | Une ligne longue ne se décale pas sous sa puce |
+| Une personne chargée est un nom et une adresse dans `Style.who` | Marche avec n'importe quelle table de personnes, l'annuaire de la suite ou un nom libre | Renommer la personne dans sa table ne change pas la pastille |
 
 Le format Excalidraw est lu et écrit ; son moteur n'est pas utilisé. tldraw est écarté (licence).

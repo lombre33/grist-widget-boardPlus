@@ -4,6 +4,7 @@ import { measure } from './render.js';
 import { linePath } from '../core/geometry.js';
 import { isTidy, rootOf } from '../core/branch.js';
 import { follow } from '../core/textmerge.js';
+import { enter, space } from '../core/listing.js';
 import { h } from '../../kit/js/dom.js';
 import { textHeight } from '../core/textfit.js';
 
@@ -101,6 +102,13 @@ export class Editor {
     event.stopPropagation();
     const single = ['frame', 'line', 'card'].includes(this.app.store.get(this.key)?.type);
     if (event.key === 'Escape' || (event.key === 'Enter' && !event.isComposing && (single || event.ctrlKey || event.metaKey || (!event.shiftKey && this.app.map.isTopic(this.app.store.get(this.key)))))) { event.preventDefault(); this.stop(); this.app.stage.focus({ preventScroll: true }); return; }
+    // Dans une liste, Entrée commence l'élément suivant ; « - » puis une espace fait une puce.
+    const listed = !single && !event.isComposing && !event.ctrlKey && !event.metaKey && { Enter: enter, ' ': space }[event.key];
+    if (listed) {
+      const [from, to] = this.#selection();
+      const next = (listed === enter || from === to) && listed(this.#value(), from, to);
+      if (next) { event.preventDefault(); this.field.textContent = next.text.endsWith('\n') ? `${next.text}\n` : next.text; this.#mark([next.at, next.at]); this.#input(); return; }
+    }
     if (event.key === 'Tab') { // Tab : une note de plus à droite, pour écrire à la suite
       event.preventDefault();
       const el = this.app.store.get(this.key);

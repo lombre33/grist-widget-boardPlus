@@ -20,6 +20,9 @@ Au premier tableau, Board+ demande votre accord avant de créer ses tables (`Boa
 - **Cocher** : une ligne qui commence par `[ ]` devient une case, à cocher d'un clic.
 - **Coller** : une liste donne une note par ligne, un tableau une grille de notes, une adresse une carte de lien, une image une image.
 - **Organiser** : grouper, aligner, répartir, ranger en grille, verrouiller, aimanter, annuler et rétablir.
+- **Trier et confier** : confier une note à une personne (sa pastille s'affiche, et la tâche créée depuis la note la reprend), trier la sélection en colonnes par couleur, auteur, personne ou votes.
+- **Garder des versions** : donner un nom à l'état du tableau, le revoir, le restaurer. L'état d'avant est gardé, et la restauration s'annule d'un geste.
+- **Écrire des listes** : à puces, numérotées ou à cocher ; Entrée continue la liste.
 - **À plusieurs** : écrire en même temps dans la même note, curseurs et sélections en direct, suivre une personne, appeler tout le monde à un endroit, réactions.
 - **Faire participer** : sondage, quiz chronométré avec points et classement, nuage de mots, échelle, question ouverte. Tout le monde répond en direct, y compris pendant une présentation ; les réponses écrites deviennent des notes.
 - **Animer** : tirage au sort d'une personne, vote à nombre de voix limité et résultats, minuteur commun, commentaires avec réponses.
@@ -63,7 +66,7 @@ Vingt-trois polices (Lato, Poppins, Playfair Display, Lora…), les mêmes sur t
 
 ## Ce qui est gardé, et où
 
-Tout est dans votre document Grist, dans sept tables : `Board_Boards`, `Board_Elements` (une ligne par élément), `Board_Images`, `Board_Comments`, `Board_Votes`, `Board_Live` (les présences, effacées au départ), `Board_Answers` (les réponses aux sondages et aux quiz, une ligne par personne et par manche). Une huitième, `Board_Brand` (vos couleurs et vos polices), n'est créée, avec votre accord, que si vous enregistrez une marque. Board+ n'envoie rien ailleurs. Les tables des autres apps sont lues, pas copiées, sauf ce que vous posez vous-même sur le tableau.
+Tout est dans votre document Grist, dans huit tables : `Board_Boards`, `Board_Elements` (une ligne par élément), `Board_Images`, `Board_Comments`, `Board_Votes`, `Board_Live` (les présences, effacées au départ), `Board_Answers` (les réponses aux sondages et aux quiz, une ligne par personne et par manche), `Board_Versions` (les versions gardées, une ligne chacune). Une huitième, `Board_Brand` (vos couleurs et vos polices), n'est créée, avec votre accord, que si vous enregistrez une marque. Board+ n'envoie rien ailleurs. Les tables des autres apps sont lues, pas copiées, sauf ce que vous posez vous-même sur le tableau.
 
 Dans le navigateur (`localStorage`), seulement des choix d'affichage, jamais le contenu d'un document : `boardplus_theme`, `boardplus_lang`, `boardplus_options` (couleurs et outils choisis en dernier, aimant, carte).
 

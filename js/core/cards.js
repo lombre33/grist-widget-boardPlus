@@ -106,13 +106,23 @@ export function cardLines(view) {
 }
 
 // Notes -> lignes à ajouter dans la table des tâches. values : { status, person } déjà au format de la cellule.
-export function taskRows(notes, table, cols, { status = null, person = null } = {}) {
+// La personne d'une note dans une colonne de la table : un texte, un choix qui existe, ou la ligne qui porte son nom ou son adresse. null : elle n'y a pas d'équivalent.
+export function personCell(who, column, refs) {
+  if (!who?.name) return null;
+  const wanted = [who.name, who.email].filter(Boolean).map(fold);
+  if (column.base === 'Ref' || column.base === 'RefList') return [...(refs?.get(column.refTable)?.get(column.visible) ?? [])].find(([, label]) => wanted.includes(fold(label)))?.[0] ?? null;
+  if (column.base === 'Choice' || column.base === 'ChoiceList') return column.choices.find(x => wanted.includes(fold(x))) ?? null;
+  return who.name;
+}
+export function taskRows(notes, table, cols, { status = null, person = null, refs = null } = {}) {
   const writable = id => { const c = table.columns.find(x => x.id === id); return c && !c.isFormula ? c : null; };
   const title = writable(cols.title);
   if (!title) return null;
   const values = { [title.id]: notes.map(n => n.text.replace(/\s+/g, ' ').trim()) };
   if (status && writable(cols.status)) values[cols.status] = notes.map(() => status);
-  if (person && writable(cols.person)) { const c = writable(cols.person); values[c.id] = notes.map(() => (c.base === 'RefList' || c.base === 'ChoiceList' ? ['L', person] : person)); }
+  const c = writable(cols.person);
+  const cells = c ? notes.map(n => person || personCell(n.style?.who, c, refs)) : [];
+  if (cells.some(Boolean)) values[c.id] = cells.map(p => (c.base === 'RefList' || c.base === 'ChoiceList' ? p && ['L', p] : p || (c.base === 'Ref' ? 0 : '')));
   return ['BulkAddRecord', table.id, notes.map(() => null), values];
 }
 // Un connecteur, un vote ou un commentaire suit la note devenue carte : la clé de l'élément ne change pas, seul ce qu'il est change.

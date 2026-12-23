@@ -494,6 +494,7 @@ require('./fiches.cjs')(test);
 require('./apps.cjs')(test);
 require('./plier.cjs')(test);
 require('./pdf.cjs')(test);
+require('./versions.cjs')(test);
 
 (async () => {
   const server = await serve();
