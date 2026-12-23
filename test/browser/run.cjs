@@ -495,6 +495,7 @@ require('./apps.cjs')(test);
 require('./plier.cjs')(test);
 require('./pdf.cjs')(test);
 require('./versions.cjs')(test);
+require('./calendrier.cjs')(test);
 
 (async () => {
   const server = await serve();
@@ -509,7 +510,7 @@ require('./versions.cjs')(test);
       t.page.setDefaultTimeout(5000);
       try { await x.fn(t); assert.deepEqual(t.errors, [], 'erreurs dans la page'); process.stdout.write(`ok   ${x.name}\n`); } catch (error) {
         failed.push(x.name);
-        process.stdout.write(`RATÉ ${x.name}\n     ${String(error.message).split('\n').slice(0, 6).join('\n     ')}\n${t.errors.slice(0, 2).join('\n').slice(0, 500)}\n`);
+        process.stdout.write(`RATÉ ${x.name}\n     ${String(error.stack).split('\n').slice(0, 6).join('\n     ')}\n${t.errors.slice(0, 2).join('\n').slice(0, 500)}\n`);
         fs.mkdirSync(shots, { recursive: true });
         await t.page.screenshot({ path: path.join(shots, 'rate.png') }).catch(() => {});
       }

@@ -14,6 +14,7 @@ export class Store {
   #open = null; // la transaction en cours : Map clé -> élément d'avant (null : il n'existait pas)
   #sorted = null;
   settle = null; // (before, els) -> Map clé -> élément : ce qui suit un geste (js/core/settle.js), dans la même étape
+  born = null; // (element) -> element : ce qu'un élément neuf reçoit de la séance en cours (js/core/session.js)
   #kin = null;
   #hidden = null;
   #peeks = new Map(); // plié ou déplié pour cet écran seulement (lecture seule, présentation)
@@ -64,11 +65,13 @@ export class Store {
   run(fn) { return this.#within(() => fn(this)); }
 
   add(raw) {
-    const el = normalize(raw);
+    const el = this.#fresh(normalize(raw));
     return this.#within(() => { this.#remember(el.key); this.#els.set(el.key, el); this.#emit([el.key]); return el; });
   }
-  addAll(list) {
-    const els = list.map(normalize);
+  #fresh(el) { return this.born?.(el) ?? el; }
+  // `back` : des éléments qui reviennent tels qu'ils étaient (une version restaurée, un geste repris).
+  addAll(list, { back = false } = {}) {
+    const els = list.map(raw => (back ? normalize(raw) : this.#fresh(normalize(raw))));
     this.#within(() => { for (const el of els) { this.#remember(el.key); this.#els.set(el.key, el); } this.#emit(els.map(el => el.key)); });
     return els;
   }

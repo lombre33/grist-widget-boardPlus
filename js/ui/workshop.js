@@ -2,7 +2,10 @@
 import { h } from '../../kit/js/dom.js';
 import { Dialogs } from '../../kit/js/dialogs.js';
 import { ModalBase } from '../../kit/js/modal-base.js';
+import { GfsLink } from '../../kit/js/gfs-link.js';
+import { newKey } from '../core/model.js';
 import { ownedBy, TABLES } from '../core/rows.js';
+import { born, veil, veils } from '../core/session.js';
 import { icon } from './icons.js';
 import { button, say } from './widgets.js';
 import { closeFloating, openMenu, openPanel } from './menu.js';
@@ -12,7 +15,13 @@ const now = () => Math.floor(Date.now() / 1000);
 const clock = s => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, '0')}`;
 
 export class Workshop {
-  constructor(app) { this.app = app; this.pill = null; setInterval(() => this.tick(), 500); }
+  constructor(app) {
+    this.app = app;
+    this.pill = null;
+    this.own = { id: null, keys: new Set() }; // ce que j'ai écrit pendant la séance privée en cours : gardé chez moi, jamais dans le document
+    app.store.born = el => this.born(el);
+    setInterval(() => this.tick(), 500);
+  }
   get settings() { return this.app.board?.settings ?? {}; }
   get voting() { return Boolean(this.settings.vote?.open) && this.app.mode === 'edit'; }
   get voter() { const { me, live } = this.app; return me.email || me.name || live.client; }
@@ -68,6 +77,28 @@ export class Workshop {
     win.show(win.buttons.ok);
   }
 
+  // ---------- écrire en privé, sans nom ----------
+  born(el) {
+    const { settings } = this;
+    const made = born(el, settings);
+    if (made.style.veil) { if (this.own.id !== made.style.veil) this.own = { id: made.style.veil, keys: new Set() }; this.own.keys.add(el.key); this.remember(); }
+    return made;
+  }
+  remember() { this.saving ??= setTimeout(() => { this.saving = null; Promise.resolve(GfsLink.storageSet('boardplus_mine', JSON.stringify({ id: this.own.id, keys: [...this.own.keys] }))).catch(() => {}); }, 300); }
+  // Page rechargée en pleine séance : on retrouve les siens.
+  async recall() {
+    const id = this.settings.private?.id;
+    if (!id || this.own.id === id) return;
+    this.own = { id, keys: new Set() };
+    try { const kept = JSON.parse(await GfsLink.storageGet('boardplus_mine')); if (kept?.id === id) for (const k of kept.keys) this.own.keys.add(k); } catch (error) { /* sans stockage, les siens restent cachés jusqu'à la fin de la séance */ }
+    if (this.own.keys.size) this.app.redrawTexts();
+  }
+  veils(el) { return veils(el, this.settings, this.own.keys); }
+  // Un élément tel que cette personne peut le lire.
+  shown(el) { return this.veils(el) ? veil(el) : el; }
+  async setPrivate(on) { this.app.select([]); await this.save({ private: on ? { id: newKey() } : null }); say(this.app.t(on ? 'private.on' : 'private.off')); }
+  async setAnonymous(on) { await this.save({ anonymous: on || null }); say(this.app.t(on ? 'private.noName' : 'private.names')); }
+
   // ---------- minuteur ----------
   startTimer(minutes) { return this.save({ timer: { end: now() + minutes * 60, total: minutes * 60 } }); }
   timerView() {
@@ -97,7 +128,9 @@ export class Workshop {
     const { t } = app;
     const reason = app.readOnly ? t('state.readOnlyWhy') : undefined;
     return [{ label: t('activity.add'), icon: 'rapport', key: 'Q', hint: t('activity.addHint'), reason, run: () => app.activities.create() }, null, { title: t('vote.title') }, this.voting ? { label: t('vote.end'), icon: 'check', reason, run: () => this.endVote() } : { label: t('vote.start'), icon: 'vote', reason, run: () => this.startVote() },
-      { label: t('vote.results'), icon: 'rapport', reason: app.sync.votes.length ? undefined : t('vote.none'), run: () => this.results() }, null, ...this.timerMenu(), null,
+      { label: t('vote.results'), icon: 'rapport', reason: app.sync.votes.length ? undefined : t('vote.none'), run: () => this.results() }, null,
+      { title: t('private.title') }, { label: t(this.settings.private ? 'private.reveal' : 'private.start'), icon: this.settings.private ? 'eye' : 'lock', hint: t(this.settings.private ? 'private.revealHint' : 'private.hint'), reason, run: () => this.setPrivate(!this.settings.private) },
+      { label: t('private.anonymous'), checked: Boolean(this.settings.anonymous), hint: t('private.anonymousHint'), reason, run: () => this.setAnonymous(!this.settings.anonymous) }, null, ...this.timerMenu(), null,
       { label: t('call.do'), icon: 'call', hint: t('call.hint'), reason: app.live.peers.length ? undefined : t('call.alone'), run: () => this.call() },
       { label: t('draw.do'), icon: 'dice', hint: t('draw.hint'), reason: reason ?? (app.live.peers.length ? undefined : t('call.alone')), run: () => app.activities.drawPerson() }];
   }
@@ -126,8 +159,9 @@ export class Workshop {
   // Le bandeau du vote, sous la barre du haut.
   banner() {
     const { t } = this.app;
-    if (!this.voting) return [];
+    const reason = this.app.readOnly ? t('state.readOnlyWhy') : null;
+    if (!this.voting) return this.settings.private && this.app.mode === 'edit' ? [icon('lock', 16), h('span', null, t('private.going')), button({ id: 'reveal', text: t('private.reveal'), reason, run: () => this.setPrivate(false) })] : [];
     const { max } = this.settings.vote;
-    return [icon('vote', 16), h('span', null, max ? t('vote.left', { n: Math.max(0, this.left) }) : t('vote.going')), button({ id: 'endvote', text: t('vote.end'), reason: this.app.readOnly ? t('state.readOnlyWhy') : null, run: () => this.endVote() })];
+    return [icon('vote', 16), h('span', null, max ? t('vote.left', { n: Math.max(0, this.left) }) : t('vote.going')), button({ id: 'endvote', text: t('vote.end'), reason, run: () => this.endVote() })];
   }
 }

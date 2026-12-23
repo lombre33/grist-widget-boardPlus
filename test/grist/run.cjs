@@ -107,6 +107,26 @@ const step = name => process.stdout.write(`ok   ${name}\n`);
     assert.deepEqual(events.map(r => [r.fields.Title, r.fields.Agenda, r.fields.Start]), [['Accueil', 1, Date.UTC(2027, 6, 1, 7) / 1000], ['Bilan', 1, Date.UTC(2027, 6, 1, 7, 30) / 1000]]);
     await until('les cartes d\'événement', async () => (await f.locator('.bp-node[data-type="card"]', { hasText: '1 juil. 2027' }).count()) === 2);
     step('des notes deviennent des événements, dans leur agenda et à la bonne heure');
+    // Le cadre « calendrier » : un double clic crée l'événement dans son agenda, le glisser change son jour et garde son heure.
+    await f.locator('.bp-stage').focus();
+    await page.keyboard.press('i');
+    await f.getByRole('tab', { name: 'Calendrier', exact: true }).click();
+    await f.locator('.bp-insert-main select').last().selectOption({ index: 1 });
+    await f.locator('.bp-insert-main .bp-btn-primary').click();
+    await f.locator('.bp-cal-day').first().waitFor();
+    await f.click('[data-id="cal-next"]');
+    const days = f.locator('.bp-cal-day:not(.bp-cal-out)');
+    const low = async i => { const b = await days.nth(i).boundingBox(); return [b.x + b.width / 2, b.y + b.height - 5]; };
+    await page.mouse.dblclick(...await low(9));
+    await page.keyboard.type('Chantier'); await page.keyboard.press('Enter');
+    const made = () => api.table(doc.id, 'Calendrier_Events').then(r => r.find(x => x.fields.Title === 'Chantier')?.fields);
+    const first = await until('l\'événement du calendrier', made);
+    assert.equal(first.Agenda, 1); assert.equal(first.End - first.Start, 3600);
+    await f.locator('.bp-cal-event', { hasText: 'Chantier' }).waitFor();
+    const chip = await f.locator('.bp-cal-event', { hasText: 'Chantier' }).boundingBox();
+    await page.mouse.move(chip.x + 10, chip.y + 4); await page.mouse.down(); await page.mouse.move(...await low(11), { steps: 5 }); await page.mouse.up();
+    assert.equal((await until('le nouveau jour', async () => { const x = await made(); return x.Start !== first.Start && x; })).Start - first.Start, 2 * 86400);
+    step('le calendrier sur le tableau crée et déplace un événement dans son agenda');
     // Une version gardée, tout effacé, puis restauré : les mêmes éléments, aux mêmes clés, dans Grist.
     const whole = async () => (await api.table(doc.id, 'Board_Elements')).map(r => `${r.fields.Key} ${r.fields.Text} ${r.fields.X}`).sort().join('|');
     const before = await whole();

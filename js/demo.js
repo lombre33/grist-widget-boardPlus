@@ -13,7 +13,7 @@ export function demoPort(options) {
   const own = Object.entries(SCHEMA).map(([id, cols]) => ({ id, columns: cols.map(c => [c.id, c.type]), rows: [] }));
   const tables = [...own,
     { id: 'Tasks', columns: [['Title', 'Text'], ['Status', 'Choice', choice], ['Assignee', 'Ref:People', { visible: 'Name' }], ['Due', 'Date']], rows: say('tasks').map((Title, i) => ({ Title, Status: choice.choices[i], Assignee: 1 + (i % 2), Due: day(3 + i * 4) })) },
-    { id: 'People', columns: [['Name', 'Text'], ['Role', 'Text'], ['Email', 'Text']], rows: say('people').map((Name, i) => ({ Name, Role: say('role'), Email: `person${i + 1}@example.org` })) },
+    { id: 'People', columns: [['Name', 'Text'], ['Role', 'Text'], ['Email', 'Text'], ['Manager', 'Ref:People', { visible: 'Name' }]], rows: say('people').map((Name, i) => ({ Name, Role: say('role')[i], Email: `person${i + 1}@example.org`, Manager: [0, 1, 1, 2, 2, 2][i] })) },
     { id: 'Events', columns: [['Title', 'Text'], ['Start', 'DateTime:Europe/Paris'], ['End', 'DateTime:Europe/Paris'], ['Place', 'Text']], rows: [{ Title: say('event'), Start: day(8) + 28800, End: day(8) + 39600, Place: say('place') }] }, ...suite()];
   const section = tables.find(t => t.id === '_grist_Views_section');
   section.rows[0].tableRef = tables.findIndex(t => t.id === 'Feedback') + 1;

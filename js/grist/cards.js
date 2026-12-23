@@ -11,7 +11,7 @@ export class CardData {
     this.tuesday = new Map();
     if (this.tables.has(TASKS_TABLE)) { try { this.tuesday = tuesdayMappings(await this.port.rows(TASKS_TABLE), model); } catch (error) { /* sans les projets de Tuesday, les colonnes se devinent */ } }
   }
-  used() { return [...new Set(this.store.list().filter(el => el.link?.kind === 'row' || el.link?.kind === 'data').map(el => el.link.table))]; }
+  used() { return [...new Set(this.store.list().filter(el => ['row', 'data', 'calendar'].includes(el.link?.kind)).map(el => el.link.table))]; }
   async read(table) {
     const t = this.tables.get(table);
     if (!t) { this.rows.delete(table); return []; }
@@ -27,7 +27,8 @@ export class CardData {
   }
   // Relit les tables des cartes posées quand elles ont vieilli (ou tout de suite avec `force`).
   refresh(force = false) {
-    if (this.busy) return this.busy;
+    // Une relecture demandée après une écriture ne se contente pas de celle qui était déjà partie : elle ne verrait pas ce qui vient d'être écrit.
+    if (this.busy) { if (force) this.again ??= this.busy.then(() => { this.again = null; return this.refresh(true); }); return this.again ?? this.busy; }
     const used = this.used();
     if (!used.length || (!force && Date.now() - this.at < EVERY && used.every(t => this.rows.has(t) || !this.tables.has(t)))) return Promise.resolve();
     this.busy = (async () => {

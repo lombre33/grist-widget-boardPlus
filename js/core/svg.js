@@ -6,6 +6,7 @@ import { LINE, inFont, sizeOf, wrap } from './textfit.js';
 import { SHADOWS, boxPath, clips, filtersOf, fontStack, gradientLine, gradientOf, hexOr, imagePlace, imageRadius, inkOf, isSheet, leadingOf, opacityOf, outline, shadowOf, sheetOf } from './design.js';
 import { glyph } from './glyphs.js';
 import { uiHex, uiParts } from './uikit.js';
+import { drawMonth } from './calendar.js';
 import { viewOf } from './activity.js';
 import { drawActivity } from './activity-draw.js';
 
@@ -78,6 +79,7 @@ const DRAW = {
   activity(el, c) { const a = c.activityOf ? c.activityOf(el) : { view: viewOf(el), labels: { kind: '', status: '' } }; return a?.view ? drawActivity(el, a, c.measure, { esc, ink: INK, soft: soft(el), strong: strong(el), textLines: (text, box, style) => textLines(text, box, style, c.measure) }) : ''; },
   card(el, c) {
     const card = c.cardOf(el);
+    if (card.month) return drawMonth(el, card.month, { esc, ink: INK, palette: PALETTE });
     const tall = card.poster || card.picture ? Math.max(0, el.h - 38 - 14 * LINE - 14) : 0; // la vignette d'une vidéo ou la capture d'une page, au-dessus de son titre
     const [cx, cy] = [el.w / 2, 30 + tall / 2];
     const view = `x="12" y="30" width="${n(el.w - 24)}" height="${n(tall)}"`;

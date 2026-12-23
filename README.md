@@ -25,8 +25,10 @@ Au premier tableau, Board+ demande votre accord avant de créer ses tables (`Boa
 - **Écrire des listes** : à puces, numérotées ou à cocher ; Entrée continue la liste.
 - **À plusieurs** : écrire en même temps dans la même note, curseurs et sélections en direct, suivre une personne, appeler tout le monde à un endroit, réactions.
 - **Faire participer** : sondage, quiz chronométré avec points et classement, nuage de mots, échelle, question ouverte. Tout le monde répond en direct, y compris pendant une présentation ; les réponses écrites deviennent des notes.
-- **Animer** : tirage au sort d'une personne, vote à nombre de voix limité et résultats, minuteur commun, commentaires avec réponses.
+- **Animer** : tirage au sort d'une personne, vote à nombre de voix limité et résultats, minuteur commun, commentaires avec réponses, écriture privée (chacun ne voit que ses notes jusqu'à ce qu'on les révèle) et notes sans nom.
 - **Relier à vos données** : tâches, événements, personnes et lignes de n'importe quelle table deviennent des cartes à jour ; le statut d'une tâche se change depuis sa carte ; des notes deviennent des tâches en deux clics.
+- **Un calendrier sur le tableau** : un mois de n'importe quelle table datée ou d'un agenda. Une note glissée sur un jour devient un événement ; un événement se glisse d'un jour à l'autre, ou se pose en carte.
+- **Un organigramme en deux clics** : des personnes (ou toute table dont une colonne désigne la ligne au-dessus) posées en cartes reliées.
 - **Présenter** : chaque cadre est un écran.
 - **Voir une vidéo** : collez un lien YouTube ou Vimeo (ou son code « intégrer ») ; elle se lit sur le tableau, et rien n'est demandé à ces sites avant votre clic.
 - **Voir un site** : sur la carte d'un lien, « Aperçu de la page » montre le site figé, sans ses scripts. Certains sites le refusent : collez alors une capture sur la carte.

@@ -2,16 +2,18 @@
 import { h } from '../../kit/js/dom.js';
 import { ModalBase } from '../../kit/js/modal-base.js';
 import { GfsLink } from '../../kit/js/gfs-link.js';
+import { calendarTab } from './calendar.js';
 import { chartsTab, filesTab } from './apps.js';
 import { cardLines, guessAll, isOwnTable, kindOf, viewOf } from '../core/cards.js';
 import { safeUrl } from '../core/clipboard.js';
 import { groupings, groupRows, layGroups } from '../core/record.js';
+import { layOrg, leaderColumn, parentsOf } from '../core/orgchart.js';
 import { linkCard, parseVideo, watchUrl } from '../core/video.js';
 import { normalize } from '../core/model.js';
 import { icon } from './icons.js';
 import { button, empty, field, say, select } from './widgets.js';
 
-const SOURCES = [['file', 'document'], ['chart', 'rapport'], ['task', 'task'], ['event', 'event'], ['person', 'person'], ['row', 'row'], ['image', 'image'], ['link', 'link'], ['activity', 'words']];
+const SOURCES = [['file', 'document'], ['chart', 'rapport'], ['task', 'task'], ['event', 'event'], ['calendar', 'agenda'], ['person', 'person'], ['row', 'row'], ['image', 'image'], ['link', 'link'], ['activity', 'words']];
 const LIMIT = 200;
 export class InsertWindow {
   constructor(app) { this.app = app; this.source = 'file'; this.tableOf = {}; }
@@ -39,6 +41,7 @@ export class InsertWindow {
     if (source === 'file') filesTab(this);
     else if (source === 'chart') chartsTab(this);
     else if (source === 'image') this.main.replaceChildren(empty('image', t('insert.image'), t('insert.imageWhy'), button({ text: t('insert.pickImage'), icon: 'import', kind: 'primary', run: () => { this.win.hide(); this.app.files.pick('image', this.at); } })));
+    else if (source === 'calendar') { this.main.replaceChildren(); calendarTab(this); }
     else if (source === 'link') this.link();
     else if (source === 'activity') this.main.replaceChildren(empty('rapport', t('insert.activity'), t('insert.activityWhy'), button({ text: t('activity.prepare'), icon: 'plus', kind: 'primary', run: () => { this.win.hide(); this.app.activities.create(); } })));
     else this.rows();
@@ -106,10 +109,12 @@ export class InsertWindow {
     query.addEventListener('input', fill);
     // Tout cocher ce qui est affiché, et choisir comment les cartes se rangent sur le tableau.
     const allBox = h('input', { type: 'checkbox', on: { change: () => { for (const { row, v } of this.hits) { if (allBox.checked) this.chosen.set(row.id, { row, link: { ...link(row), name: v.title } }); else this.chosen.delete(row.id); } this.count(); fill(); } } });
-    const by = groupings(cols);
+    const leader = leaderColumn(table);
+    const by = [...groupings(cols), ...(leader ? ['org'] : [])];
     if (!by.includes(this.by)) this.by = '';
+    this.org = () => { const names = role => new Map(views.map(({ row, v }) => [row.id, v[role]])); return parentsOf(raw, leader, { titles: names('title'), emails: names('email'), refs: cards.refs }); };
     this.group = groups => groupRows(groups, this.by, { table, cols, refs: cards.refs, lang });
-    const how = by.length && select([{ value: '', label: t('insert.by.grid') }, ...by.map(value => ({ value, label: t(`insert.by.${value}`) }))], this.by, value => { this.by = value; }, { 'aria-label': t('insert.by') });
+    const how = by.length && select([{ value: '', label: t('insert.by.grid') }, ...by.map(value => ({ value, label: t(`insert.by.${value}`, { column: leader?.label }) }))], this.by, value => { this.by = value; }, { 'aria-label': t('insert.by') });
     this.main.replaceChildren(h('div', { class: 'bp-row' }, pick, query, directory), h('div', { class: 'bp-row bp-row-tools' }, h('label', { class: 'bp-check' }, allBox, h('span', null, t('insert.all'))), how && h('label', { class: 'bp-inline' }, h('span', null, t('insert.by')), how)), list);
     fill();
   }
@@ -124,7 +129,8 @@ export class InsertWindow {
     const items = [...this.chosen.values()];
     if (!items.length) return;
     if (!this.by) { this.drop(items.map(({ link }) => ({ link }))); return; }
-    const list = layGroups(this.group(items.map(({ row, link }) => ({ row, card: { link } }))), { none: this.app.t('insert.by.none'), by: this.app.me.name });
+    const by = this.app.me.name;
+    const list = this.by === 'org' ? layOrg(items.map(({ row, link }) => ({ key: row.id, card: { link } })), this.org(), { by }) : layGroups(this.group(items.map(({ row, link }) => ({ row, card: { link } }))), { none: this.app.t('insert.by.none'), by });
     this.app.commands.drop(list, this.at ?? this.app.commands.beside(list));
     this.win.hide();
     this.app.cards.refresh(true);

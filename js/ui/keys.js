@@ -36,6 +36,7 @@ export class Keys {
     if (app.closeMenus()) return;
     if (app.tool !== 'select') { app.setTool('select'); return; }
     app.select([]);
+    if (!app.stage.contains(document.activeElement)) app.stage.focus({ preventScroll: true }); // la barre de la sélection vient de partir, avec le bouton qui avait le clavier
   }
   command(e) {
     const { app } = this;

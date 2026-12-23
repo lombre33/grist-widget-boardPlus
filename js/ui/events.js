@@ -9,6 +9,17 @@ import { button, empty, field, say, select } from './widgets.js';
 
 const AGENDAS = 'Calendrier_Agendas';
 const LENGTHS = [5, 10, 15, 30, 45, 60, 90, 120, 240, 480];
+// Les tables où l'on peut écrire un titre et un début : celle de Calendar+ d'abord.
+export function datedTables({ cards }) {
+  const usable = x => { const c = guessAll(x, 'event'); return !isOwnTable(x.id) && [c.title, c.start].every(id => id && !x.columns.find(y => y.id === id).isFormula); };
+  const rank = x => (x.id === 'Calendrier_Events' ? 0 : kindOf(x, cards.tuesday) === 'event' ? 1 : 2);
+  return [...cards.tables.values()].filter(usable).sort((a, b) => rank(a) - rank(b));
+}
+// Calendar+ range chaque événement dans un agenda : sans lui, l'événement n'apparaîtrait dans aucun. Rend [la colonne ou null, les agendas].
+export async function agendasOf({ cards, port }, table) {
+  const column = table?.columns.find(c => c.refTable === AGENDAS && c.base === 'Ref') ?? null;
+  return [column, column && cards.tables.has(AGENDAS) ? (await port.rows(AGENDAS)).filter(r => r.Name) : []];
+}
 export class EventWindow {
   constructor(app) { this.app = app; this.minutes = 30; this.convert = true; }
   async open(notes) {
@@ -21,25 +32,15 @@ export class EventWindow {
     this.win.title.textContent = t('events.title', { n: notes.length });
     this.cancel.textContent = t('common.cancel');
     this.ok.textContent = t('events.create', { n: notes.length });
-    const tables = this.tables();
+    const tables = datedTables(app);
     this.pick(tables.find(x => x.id === this.table?.id) ?? tables.find(x => !app.lockOf(x.id)) ?? tables[0] ?? null);
     await this.agendas();
     this.draw();
     this.win.show();
   }
-  // Les tables où l'on peut écrire un titre et un début.
-  tables() {
-    const { cards } = this.app;
-    const usable = x => { const c = guessAll(x, 'event'); return !isOwnTable(x.id) && [c.title, c.start].every(id => id && !x.columns.find(y => y.id === id).isFormula); };
-    const rank = x => (x.id === 'Calendrier_Events' ? 0 : kindOf(x, cards.tuesday) === 'event' ? 1 : 2);
-    return [...cards.tables.values()].filter(usable).sort((a, b) => rank(a) - rank(b));
-  }
   pick(table) { this.table = table; this.cols = table ? guessAll(table, 'event') : {}; }
-  // Calendar+ range chaque événement dans un agenda : sans lui, l'événement n'apparaîtrait dans aucun.
   async agendas() {
-    const { cards, port } = this.app;
-    this.agendaCol = this.table?.columns.find(c => c.refTable === AGENDAS && c.base === 'Ref') ?? null;
-    this.list = this.agendaCol && cards.tables.has(AGENDAS) ? (await port.rows(AGENDAS)).filter(r => r.Name) : [];
+    [this.agendaCol, this.list] = await agendasOf(this.app, this.table);
     if (!this.list.some(r => r.id === this.agenda)) this.agenda = this.list[0]?.id ?? null;
   }
   draw() {
@@ -52,7 +53,7 @@ export class EventWindow {
     if (this.start === undefined) this.start = this.nextHour(column);
     const input = h('input', { class: 'bp-input', type: timed ? 'datetime-local' : 'date', on: { input: () => { this.start = parseDate(input.value, column); this.preview(); } } });
     input.value = dateInput(this.start, column);
-    const parts = [field(t('tasks.table'), select(this.tables().map(x => ({ value: x.id, label: x.id })), table.id, async id => { this.pick(cards.tables.get(id)); await this.agendas(); this.draw(); }), lock)];
+    const parts = [field(t('tasks.table'), select(datedTables(this.app).map(x => ({ value: x.id, label: x.id })), table.id, async id => { this.pick(cards.tables.get(id)); await this.agendas(); this.draw(); }), lock)];
     if (lock) {
       this.ok.disabled = true;
       this.win.body.replaceChildren(h('div', { class: 'bp-form' }, parts, button({ text: t('apps.openCalendar'), icon: 'open', run: () => GfsLink.openApp('calendrier').catch(error => { if (error.code !== 'GFS_ANNULE') say(error.message, { bad: true }); }) })));
