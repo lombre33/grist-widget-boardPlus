@@ -181,15 +181,20 @@ export class App {
     if (!board) { if (!this.failure) say(this.t('board.gone'), { bad: true }); return false; }
     return this.openBoard(board);
   }
+  // Grist n'a pas les derniers gestes : la personne choisit de rester ou de les perdre.
+  async mayLeave(kept) {
+    if (kept && !(this.board && this.owed)) return true;
+    const go = await Dialogs.confirm({ title: this.t('save.error'), message: this.t('save.leave'), confirmLabel: this.t('save.leaveAnyway'), danger: true });
+    if (go) this.owed = false;
+    return go;
+  }
   // Quitte le tableau en cours, une fois tout écrit. Faux si Grist refuse et que la personne préfère rester.
   async leave() {
     if (this.editing) this.editor.stop();
     if (this.mode === 'present') this.presenter.stop();
     if (this.mode === 'play') this.player.stop();
-    if (this.board && this.autosave.dirty && !this.readOnly && !(await this.autosave.flush())) {
-      const go = await Dialogs.confirm({ title: this.t('save.error'), message: this.t('save.leave'), confirmLabel: this.t('save.leaveAnyway'), danger: true });
-      if (!go) return false;
-    }
+    const kept = !this.board || !this.autosave.dirty || this.readOnly || await this.autosave.flush();
+    if (!(await this.mayLeave(kept))) return false;
     closeFloating(false);
     this.following = null;
     await this.live.stop();
@@ -200,10 +205,11 @@ export class App {
   async goHome() { if (await this.leave()) { this.setMode('home'); this.store.load([]); await this.reload(); } }
 
   // ---------- enregistrer ----------
+  // Refusé : des gestes restent à l'écran sans être dans Grist (`owed`), et ne se perdent pas sans le dire (mayLeave).
   async write() {
     if (!this.board || this.readOnly) return;
-    try { await this.ensureBoard(); await this.sync.push(); } catch (error) {
-      if (isDenied(error)) { this.setReadOnly(true); say(this.t('state.denied'), { bad: true }); return; }
+    try { await this.ensureBoard(); await this.sync.push(); this.owed = false; } catch (error) {
+      if (isDenied(error)) { this.owed = true; this.setReadOnly(true); say(this.t('state.denied'), { bad: true }); return; }
       throw error;
     }
   }
@@ -219,7 +225,7 @@ export class App {
   saveStatus() { return this.readOnly ? 'readonly' : { saved: 'saved', error: 'error' }[this.autosave.state] ?? 'saving'; }
   saveNow() { if (this.saveStatus() === 'saved') say(this.t('save.saved.why')); else if (!this.readOnly) this.autosave.flush(); }
   setReadOnly(on) { if (this.readOnly === on) return; this.readOnly = on; if (on && this.editing) this.editor.stop(); this.emit('state'); this.emit('selection'); this.emit('save'); }
-  async retryWrite() { this.setReadOnly(false); if (this.board?.id) { await this.live.start(this.board.id); if (!this.readOnly) this.autosave.touch(); } }
+  async retryWrite() { this.setReadOnly(false); if (this.board?.id) { this.autosave.touch(); await this.live.start(this.board.id); } }
   failed(error, denied = true) {
     if (isDenied(error)) { if (denied) this.setReadOnly(true); say(this.t('state.denied'), { bad: true }); return; }
     console.warn('Board+ : une écriture a été refusée', error);

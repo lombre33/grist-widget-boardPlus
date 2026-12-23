@@ -40,7 +40,7 @@ function connect(app) {
   identity(GfsLink.identity());
   GfsLink.onIdentity(identity);
   GfsLink.onOpen(request => openRequest(app, request));
-  GfsLink.onClose(async () => { if (app.editing) app.editor.stop(); const saved = await app.autosave.flush(); if (saved) await app.live.stop(); return saved === true; });
+  GfsLink.onClose(async () => { if (app.editing) app.editor.stop(); const saved = await app.autosave.flush() === true && await app.mayLeave(true); if (saved) await app.live.stop(); return saved; });
   GfsLink.onStay(() => { if (app.board?.id) app.live.start(app.board.id); return true; });
   const maker = new Maker(app);
   GfsLink.onFabriquer(request => maker.make(request));
