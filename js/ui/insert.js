@@ -4,6 +4,7 @@ import { ModalBase } from '../../kit/js/modal-base.js';
 import { GfsLink } from '../../kit/js/gfs-link.js';
 import { cardLines, guessAll, isOwnTable, kindOf, viewOf } from '../core/cards.js';
 import { safeUrl } from '../core/clipboard.js';
+import { groupings, groupRows, layGroups } from '../core/record.js';
 import { linkCard, parseVideo, watchUrl } from '../core/video.js';
 import { normalize } from '../core/model.js';
 import { icon } from './icons.js';
@@ -99,16 +100,24 @@ export class InsertWindow {
     const query = h('input', { class: 'bp-input', type: 'search', placeholder: t('insert.search'), 'aria-label': t('insert.search') });
     const list = h('div', { class: 'bp-rows' });
     const views = (raw ?? []).map(row => ({ row, v: viewOf(link(row), table, row, cards.refs, lang) })).filter(x => x.v.title || source === 'row');
+    const mark = () => { const n = this.hits.filter(x => this.chosen.has(x.row.id)).length; allBox.checked = n > 0 && n === this.hits.length; allBox.indeterminate = n > 0 && n < this.hits.length; allBox.disabled = !this.hits.length; };
     const fill = () => {
       const q = query.value.trim().toLowerCase();
-      const hits = views.filter(({ v }) => !q || `${v.title} ${cardLines(v).join(' ')}`.toLowerCase().includes(q));
+      const hits = this.hits = views.filter(({ v }) => !q || `${v.title} ${cardLines(v).join(' ')}`.toLowerCase().includes(q));
       list.replaceChildren(...hits.slice(0, LIMIT).map(({ row, v }) => {
-        const box = h('input', { type: 'checkbox', checked: this.chosen.has(row.id), on: { change: () => { if (box.checked) this.chosen.set(row.id, { link: { ...link(row), name: v.title } }); else this.chosen.delete(row.id); this.count(); } } });
+        const box = h('input', { type: 'checkbox', checked: this.chosen.has(row.id), on: { change: () => { if (box.checked) this.chosen.set(row.id, { row, link: { ...link(row), name: v.title } }); else this.chosen.delete(row.id); this.count(); mark(); } } });
         return h('label', { class: 'bp-row-line' }, box, h('span', { class: 'bp-row-title' }, v.title || t('card.untitled')), h('small', null, cardLines(v).slice(0, 3).join(' · ')));
       }), ...(hits.length ? hits.length > LIMIT ? [h('p', { class: 'bp-muted' }, t('insert.tooMany', { n: LIMIT }))] : [] : [h('p', { class: 'bp-muted' }, t(raw === null ? 'insert.unreadable' : q ? 'search.none' : 'insert.emptyTable'))]));
+      mark();
     };
     query.addEventListener('input', fill);
-    this.main.replaceChildren(h('div', { class: 'bp-row' }, pick, query, directory), list);
+    // Tout cocher ce qui est affiché, et choisir comment les cartes se rangent sur le tableau.
+    const allBox = h('input', { type: 'checkbox', on: { change: () => { for (const { row, v } of this.hits) { if (allBox.checked) this.chosen.set(row.id, { row, link: { ...link(row), name: v.title } }); else this.chosen.delete(row.id); } this.count(); fill(); } } });
+    const by = groupings(cols);
+    if (!by.includes(this.by)) this.by = '';
+    this.group = groups => groupRows(groups, this.by, { table, cols, refs: cards.refs, lang });
+    const how = by.length && select([{ value: '', label: t('insert.by.grid') }, ...by.map(value => ({ value, label: t(`insert.by.${value}`) }))], this.by, value => { this.by = value; }, { 'aria-label': t('insert.by') });
+    this.main.replaceChildren(h('div', { class: 'bp-row' }, pick, query, directory), h('div', { class: 'bp-row bp-row-tools' }, h('label', { class: 'bp-check' }, allBox, h('span', null, t('insert.all'))), how && h('label', { class: 'bp-inline' }, h('span', null, t('insert.by')), how)), list);
     fill();
   }
   async person() {
@@ -118,5 +127,13 @@ export class InsertWindow {
       if (p) this.drop([{ link: { kind: 'person', name: p.nom, email: p.email, role: p.titre, phone: p.telephone } }]);
     } catch (error) { if (error.code !== 'GFS_ANNULE') say(error.message, { bad: true }); }
   }
-  place() { if (this.chosen.size) this.drop([...this.chosen.values()]); }
+  place() {
+    const items = [...this.chosen.values()];
+    if (!items.length) return;
+    if (!this.by) { this.drop(items.map(({ link }) => ({ link }))); return; }
+    const list = layGroups(this.group(items.map(({ row, link }) => ({ row, card: { link } }))), { none: this.app.t('insert.by.none'), by: this.app.me.name });
+    this.app.commands.drop(list, this.app.commands.beside(list));
+    this.win.hide();
+    this.app.cards.refresh(true);
+  }
 }

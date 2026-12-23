@@ -4,6 +4,7 @@ import { extentOf } from '../core/svg.js';
 import { canHoldLink, canHoldText, isLocked } from '../core/model.js';
 import { defOf, isWritten } from '../core/activity.js';
 import { canPreview, SITES, videoOf, watchUrl } from '../core/video.js';
+import { recordButton } from './record.js';
 import { button, divider, refill } from './widgets.js';
 import { closeFloating, openPanel, openMenu } from './menu.js';
 import { caps, dashes, fills, group, routes, shapeIcon, shapes, sizes, swatches, widths } from './styles.js';
@@ -66,7 +67,7 @@ export class ContextBar {
     if (written.length) parts.push(...this.text(written));
     if (single && ['frame', 'image'].includes(single.type)) parts.push(...this.special(single));
     const notes = list.filter(el => ['note', 'text', 'shape'].includes(el.type) && el.text.trim());
-    if (notes.length) parts.push(button({ id: 'tasks', icon: 'task', label: t('do.tasks', { n: notes.length }), run: () => app.makeTasks(notes) }));
+    if (notes.length) parts.push(button({ id: 'tasks', icon: 'task', label: t('do.tasks', { n: notes.length }), run: () => app.makeTasks(notes) }), button({ id: 'events', icon: 'event', label: t('do.events', { n: notes.length }), run: () => app.makeEvents(notes) }));
     if (list.length > 1) parts.push(divider(), this.arrange(), button({ id: 'group', icon: 'group', ...(list[0].group && list.every(el => el.group === list[0].group) ? { label: t('do.ungroup'), key: t('key.ungroup'), active: true, run: () => app.commands.ungroup() } : { label: t('do.group'), key: t('key.group'), run: () => app.commands.group() }) }));
     if (single && single.type !== 'line') parts.push(button({ id: 'comment', icon: 'comment', label: t('tool.comment'), run: () => app.comments.compose({ x: single.x + single.w, y: single.y }, single.key) }));
     parts.push(divider(), this.more());
@@ -100,7 +101,7 @@ export class ContextBar {
     const video = videoOf(el);
     if (video) return [button({ id: 'open', icon: 'play', text: app.t('video.play'), run: () => app.video.play(el) }), button({ id: 'site', icon: 'open', label: app.t('video.site', { site: SITES[video.site] }), run: () => window.open(watchUrl(video), '_blank', 'noopener,noreferrer') }), button({ id: 'edit', icon: 'edit', label: app.t('do.nameLink'), run: () => app.editor.start(el.key) })];
     if (el.link?.kind === 'url') return [open, el.link.page ? button({ id: 'page', icon: 'close', text: app.t('page.hide'), run: () => app.pages.toggle(el, false) }) : button({ id: 'page', icon: 'image', text: app.t('page.show'), reason: canPreview(el) ? null : app.t('page.https'), run: () => app.pages.toggle(el, true) }), el.style.image && button({ id: 'unpicture', icon: 'image', label: app.t('page.noPicture'), run: () => { app.store.update([{ key: el.key, style: { image: undefined }, ...(el.link.page ? {} : { w: 260, h: 84 }) }]); app.emit('selection'); } }), button({ id: 'edit', icon: 'edit', label: app.t('do.nameLink'), run: () => app.editor.start(el.key) })];
-    return [open, el.link?.kind === 'row' && el.link.cols?.status && button({ id: 'status', icon: 'task', label: app.t('card.status'), menu: true, run: () => app.statusMenu(el.key) })].filter(Boolean);
+    return [el.link?.kind === 'row' ? recordButton(app, el) : open, el.link?.kind === 'row' && el.link.cols?.status && button({ id: 'status', icon: 'task', label: app.t('card.status'), menu: true, run: () => app.statusMenu(el.key) })].filter(Boolean);
   }
   activity(el) {
     const { t, activities } = this.app;
