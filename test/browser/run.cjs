@@ -371,6 +371,42 @@ test('nuage et question ouverte : écrire, reprendre, poser en notes ; les notes
   assert.equal(await t.page.locator('.bp-act-option').count(), 2);
   await t.shot('fenetre-sondage');
 });
+test('faire participer : une idée toute prête, rien d\'écrit n\'est remplacé, la barre de défilement ne touche aucun champ', { width: 700, height: 400 }, async t => {
+  await t.page.keyboard.press('Escape');
+  await t.page.keyboard.press('q');
+  const idea = t.page.locator('#bp-activity [data-id="idea"]');
+  await t.page.click('#bp-activity [data-kind="quiz"]');
+  await idea.click();
+  assert.equal(await t.page.locator('.bp-act-good input:checked').count(), 1, 'la bonne réponse vient avec l\'idée');
+  assert.equal(await t.page.locator('#bp-activity .pp-modal-primary').isEnabled(), true);
+  const first = await t.page.locator('.bp-act-ask').inputValue();
+  await idea.click();
+  assert.notEqual(await t.page.locator('.bp-act-ask').inputValue(), first);
+  await t.page.click('#bp-activity [data-kind="poll"]');
+  assert.equal(await t.page.locator('.bp-act-ask').inputValue(), '', 'l\'idée d\'un quiz ne suit pas dans un sondage');
+  assert.equal(await t.page.locator('[data-name="secs"] input[value="0"]').isChecked(), true, 'ni ses 20 secondes');
+  await t.page.click('#bp-activity [data-kind="quiz"]');
+  await t.page.locator('.bp-act-option input[type="text"]').first().fill('Ma réponse');
+  assert.equal(await idea.getAttribute('aria-disabled'), 'true');
+  await idea.click({ force: true });
+  assert.equal(await t.page.locator('.bp-act-option input[type="text"]').first().inputValue(), 'Ma réponse');
+  for (const kind of ['poll', 'quiz', 'words', 'scale', 'open', 'ranking']) {
+    await t.page.click(`#bp-activity [data-kind="${kind}"]`);
+    await t.page.waitForTimeout(250);
+    const seen = await t.page.evaluate(() => {
+      const main = document.querySelector('.bp-act-edit');
+      const edge = main.getBoundingClientRect().left + main.clientLeft + main.clientWidth;
+      const scrolling = [...document.querySelectorAll('#bp-activity .pp-modal-body, #bp-activity .pp-modal-body *')].filter(e => e.tagName !== 'TEXTAREA' && ['auto', 'scroll'].includes(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1).map(e => e.className);
+      return { apart: (([a, b]) => !b || a.bottom <= b.top || a.right <= b.left)([...main.children].map(e => e.getBoundingClientRect())), gap: edge - Math.max(...[...main.querySelectorAll('input, textarea, button, label')].map(e => e.getBoundingClientRect().right)), wide: main.scrollWidth - main.clientWidth, top: main.scrollTop, scrolling };
+    });
+    assert.ok(seen.gap >= 14, `${kind} : ${seen.gap} px entre les champs et la barre`);
+    assert.equal(seen.apart, true, `${kind} : la carte et les réglages se recouvrent`);
+    assert.equal(seen.wide, 0, kind);
+    assert.equal(seen.top, 0, kind);
+    assert.ok(seen.scrolling.every(c => c.includes('bp-act-edit')), `${kind} : ${seen.scrolling}`);
+    await t.shot(`participer-700-${kind}`);
+  }
+});
 test('échelle, et participer pendant la présentation', async t => {
   await t.clear();
   await activity(t, 'scale', 'La forme ?', { set: async p => { await p.locator('.bp-act-fields input').first().fill('Fatigué'); } });

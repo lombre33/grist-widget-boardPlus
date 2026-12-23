@@ -1,11 +1,16 @@
 # GFS-ETAT : Board+
 
-Mis à jour le 2026-12-23, pour la 0.12.1 (kit 0.51.0).
+Mis à jour le 2026-12-23, pour la 0.14.0 (kit 0.51.0).
 
 ## Consignes
-- aucune reçue : `consignes/board/` n'existe pas encore. Suivies d'elles-mêmes, comme règles de la suite : barre, `fermer`, « toujours enregistré », marque blanche, « jamais d'impasse », pages rangées par GFS, nom et adresse dits dans la raison d'identité.
+- 001 · faite · 0.14.0 · « Télécharger » joué dans une copie jetable de GFS (`8c5ca67`, vrai Grist, 700 × 400) : le ZIP porte le `.json` et le PDF, rien n'est écrit dans le document pendant la fabrication (ni élément, ni date, ni présence)
+- 002 · lue · en cours, à la version suivante
 
 ## Changements qui touchent GFS
+- 2026-12-23 · 0.14.0 · `gfs.json` : `suppression.liees` (les six tables de la 001, et `Board_Versions`, arrivée en 0.11.0) ; un essai refuse une table de contenu oubliée
+- 2026-12-23 · 0.14.0 · `gfs.json` : `actions.exporter` `{ "tableau": ["json", "pdf"] }` ; `GfsLink.onFabriquer` répond aux deux, en lecture seule. Un tableau vide rend son `.json`, et dit pour le PDF qu'il n'y a rien à exporter
+- 2026-12-23 · 0.14.0 · `gfs.json` : poids des extensions justes (`design` 97, `polices` 9, `graphique` 1, en milliers d'octets) ; `graphique` a son dossier, `extensions/graphique/`
+- 2026-12-23 · depuis `a7d01b4` (0.10.0, celle de votre catalogue) : 0.11.0 versions nommées, 0.12.0 extension `polices`, 0.13.0 calendrier et organigramme : recopier `gfs.json`, qui en déclare trois
 - 2026-12-23 · 0.13.0 · cadre « calendrier » : lit `Calendrier_Events` et `Calendrier_Agendas`, avec le noyau du calendrier du kit. Créer ou déplacer un événement écrit dans la table : dans GFS, sur celle de Calendar+, c'est refusé avec la raison (la demande d'écrire par Calendar+ reste ouverte) ; sur une table de la personne, cela marche
 - 2026-12-23 · 0.13.0 · une clé de stockage de plus, `boardplus_mine` (les notes que la personne a écrites pendant une séance privée) ; aucune table ni colonne nouvelle
 - 2026-12-23 · 0.12.0 · `gfs.json` : troisième extension, `polices` (« Polices libres »), code dans `extensions/polices/`, un point d'entrée `bouton` `font` ; 23 polices des paquets npm `@fontsource/*` 5.3.0, mêmes fichiers et mêmes empreintes que Publipostage+, lues par `fetch` et vérifiées avant usage. `connect-src` s'ouvre à `https://cdn.jsdelivr.net/npm/@fontsource/` (S3 : adresse exacte)
@@ -19,7 +24,7 @@ Mis à jour le 2026-12-23, pour la 0.12.1 (kit 0.51.0).
 - 2026-12-23 · 0.9.0 · **corrigé** : depuis la 0.6.0, Board+ proposait d'écrire dans `Calendrier_Events`, ce que le courtier refuse. C'est maintenant grisé dans GFS, avec la raison et « Ouvrir Calendar+ » ; app seule, l'écriture marche toujours
 - 2026-12-23 · 0.8.0 · sujets et cadres qui se replient, cases à cocher, « Ajouter » au clic droit, raccourcis ; tout tient dans `Style` (`fold`, `in`, `tall`, `mind`) et `Text` : ni table, ni colonne, ni droit, ni adresse de plus
 - 2026-12-23 · 0.7.0 · à plusieurs : `Board_Live` relue toutes les 0,25 s environ (0,4 s avant) et une écriture au plus toutes les 0,25 s pendant un geste ; seul, rien ne change. `Style` d'un élément porte `_t`, la suite des dernières écritures ; aucune colonne ni table nouvelle
-- 2026-12-23 · 0.6.0 · politique de sécurité : `frame-src https:` pour l'aperçu d'un lien, **exception à S3 accordée par le porteur** le 23/12 (carte « Le site lui-même, sans script »)
+- 2026-12-23 · 0.6.0 · politique de sécurité : `frame-src https:` pour l'aperçu d'un lien, S3 n'est plus tenue (voir « Sécurité »)
 - 2026-12-23 · 0.6.0 · Board+ écrit dans `Calendrier_Events` (titre, début, fin, `Agenda`) quand une personne change des notes en événements, et corrige une ligne depuis sa carte ; aucune table nouvelle
 - 2026-12-23 · 0.5.0 · `gfs.json` : `permissions.lecteurs` (`youtube`, `vimeo`) ; dans GFS, la vidéo se lit par `lecteur.afficher`, `deplacer`, `masquer`, `fermer`
 - 2026-12-23 · 0.4.0 · `actions.importer` : cartes mentales, une entrée par format (`.opml`, `.xmind`, `.mm`, `.mmd`, `.md`) ; un aperçu demande la disposition avant de créer le tableau, y renoncer ne crée rien
@@ -38,18 +43,12 @@ Pour la 0.4.0, seul l'import a été rejoué au même endroit : menu « Importer
 Rejoué dans une copie jetable de GFS (`82f6d4a`, grist-static, 700 × 400, vraie souris ; français clair, et anglais sombre avec `marque=0` pour l'annuaire, le rechargement et la corbeille) : Nouveau, Depuis un modèle, Importer, double-clic de l'explorateur, « Choisir un fichier », annuaire, Dupliquer, corbeille puis restauration, rechargement. Le courtier n'a rien refusé. **Pas rejoué** : les sondages et le modèle `meeting` de la 0.3.0, `ranger` un PDF (il faut un vrai serveur), le partage, les liens vers un fichier d'une autre app.
 
 ## Questions pour GFS
-- aucune
+- 001, point 3 · `Board_Versions` est dans `suppression.liees` mais pas dans `partage.liees`, exprès : une version nommée peut contenir ce qui a été retiré avant le partage. D'accord ?
 
 ## Demandes à GFS
-- `actions` · 0.9.0 · Calendar+ : une action « créer des événements » (titre, début, fin, agenda) qu'une autre app puisse demander. D'ici là, dans GFS, des notes ne deviennent pas des événements de Calendar+.
-- règles · S3 · noter l'exception de Board+ (`frame-src https:`, cadres `sandbox` vide, au clic).
+- `actions` · 0.9.0 · Calendar+ : une action « créer des événements » (titre, début, fin, agenda) qu'une autre app puisse demander. D'ici là, dans GFS, des notes ne deviennent pas des événements de Calendar+. Accordée par le porteur le 23/12 : la 003 est attendue.
 - kit · 0.51.0 · `js/gfs-link.js` · `context()` laisse de côté `lecteurs` (absent de `FIXED`) : l'app ne peut pas savoir quels sites GFS joue. L'ajouter, avec l'événement `lecteurs`. D'ici là, Board+ se fie à sa propre déclaration.
-- catalogue · 0.4.0 · `gfs.json` · inscrire Board+ : `{ id: 'board', dossier: 'apps/board/', site: 'grist-widget-boardPlus/', manifeste: 'manifestes/board.json' }`, avec `gfs.json` tel quel ; il passe `validateManifest`.
-- catalogue · 0.10.0 · `gfs.json` · inscrire avec l'extension `design` : tant que Board+ n'est pas au catalogue avec cette version, le design et les maquettes restent grisés partout.
-- `actions.importer` · 0.4.0 · Board+ déclare `.md` (un plan devient une carte mentale) comme Publipostage+ (un document) : laisser choisir l'app à l'import.
-- modeles · 0.2.0 · `modeles/modeles.json` · copier les modèles (vingt depuis la 0.10.0) (`node outils/modeles.mjs --app board` les accepte).
 - `actions.importer` · une extension a 8 signes au plus (`EXTENSION_RE`), `.excalidraw` en a 10 : la porter à 12, Board+ déclarera alors ce format à part.
-- corbeille · « Supprimer définitivement » laisse les lignes liées (`partage.liees`) dans le document : les retirer avec le fichier, ou prévenir l'app.
 - autres apps · déclarer `tableau` parmi les types qu'elles acceptent dans `choose`, pour citer un tableau depuis un document ou un projet.
 
 ## Adresses que l'app appelle
@@ -61,7 +60,7 @@ ECharts 6.1.0, par l'extension `graphique` seulement, au premier graphique affic
 ## Sécurité
 - S1 · tenue · politique dans `index.html`
 - S2 · tenue · `default-src 'none'` ; `frame-src https:` (voir S3)
-- S3 · tenue · **exception du porteur** · `connect-src 'self' https://cdn.jsdelivr.net/npm/@fontsource/` ; `frame-src https:` pour l'aperçu d'un lien. Une image par son lien reste une carte de lien : l'afficher demanderait `img-src https:`
+- S3 · non tenue · `frame-src https:` pour l'aperçu d'un lien (le site dans un cadre `sandbox` vide, au clic seulement), que le porteur a voulu ; il a choisi de laisser la règle en rouge (23/12). `img-src blob:` : les images que la page dessine elle-même. `connect-src` : `'self'` et l'adresse exacte des polices
 - S4 · tenue · le script de Grist par son adresse entière, la carte d'importation par son empreinte
 - S5 · tenue · ECharts 6.1.0 seulement, par l'extension, version et empreinte fixées
 - S6 · tenue · rien ne quitte le document ; aucun secret dans le dépôt

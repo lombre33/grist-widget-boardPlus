@@ -35,7 +35,7 @@ const step = name => process.stdout.write(`ok   ${name}\n`);
     await f.locator('#bp-activity textarea').fill('Capitale de l\'Italie ?');
     for (const [i, text] of ['Milan', 'Rome', 'Turin'].entries()) await f.locator('.bp-act-option input[type="text"]').nth(i).fill(text);
     await f.locator('.bp-act-option input[type="checkbox"]').nth(1).check();
-    await f.locator('#bp-activity select').selectOption('60');
+    await f.locator('#bp-activity [data-name="secs"] input[value="60"]').check();
     await f.click('#bp-activity .pp-modal-primary');
     await f.click('.bp-act [data-id="launch"]');
     await f.getByRole('button', { name: 'Créer les tables' }).click();
