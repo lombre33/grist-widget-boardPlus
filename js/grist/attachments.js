@@ -1,5 +1,5 @@
-// Les pièces jointes de Grist : lire la photo d'une personne, déposer un PDF. L'app appelle le serveur du document avec le jeton que Grist lui donne, et seulement si la politique de la page nomme ce
-// serveur (`connect-src`, index.html) : ailleurs, la photo laisse place aux initiales et le dépôt dit pourquoi il est grisé.
+// Ce que l'app demande au serveur du document plutôt qu'à l'API des widgets : la photo d'une personne, le dépôt d'un PDF, et quelques colonnes d'une table dont les autres pèsent des dizaines de Mo. L'app appelle le serveur du document avec le jeton que Grist lui donne, et seulement si la politique de la page nomme ce
+// serveur (`connect-src`, index.html) : ailleurs, la photo laisse place aux initiales, le dépôt dit pourquoi il est grisé et la table se lit entière.
 const IMAGE = /^image\/(png|jpeg|gif|webp|avif)$/;
 const MOST = 10 * 1024 * 1024;
 const originOf = url => { try { return new URL(url).origin; } catch (error) { return null; } };
@@ -23,6 +23,17 @@ export function createAttachments({ api, doc = globalThis.document, fetcher = gl
     } catch (error) { return null; }
   }
   return {
+    // Quelques colonnes d'une table, sans les autres (l'API des widgets ne sait lire qu'une table entière) : [{ id, … }], ou null si le serveur ne se joint pas ou refuse (règles d'accès du document).
+    async columns(table, ids) {
+      if (![table, ...ids].every(name => /^\w+$/.test(name))) return null;
+      const to = await access(true);
+      if (!to) return null;
+      try {
+        const answer = await fetcher(`${to.base}/sql?auth=${to.auth}&q=${encodeURIComponent(`select ${['id', ...ids].map(id => `"${id}"`).join(', ')} from "${table}"`)}`, { credentials: 'omit' });
+        const { records } = answer?.status === 200 ? await answer.json() : {};
+        return Array.isArray(records) ? records.map(r => r.fields) : null;
+      } catch (error) { return null; }
+    },
     async reachable() { return Boolean(await access(true)); },
     // Une image, en Blob ; null si elle ne se lit pas ou n'en est pas une.
     async read(id) {

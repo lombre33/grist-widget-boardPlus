@@ -143,3 +143,29 @@ test('croisé : chaque app pose ce qu\'elle a, rangé par ce que la table porte'
     assert.ok(list.filter(e => e.type === 'frame').length >= 2, by);
   }
 });
+test('la liste d\'une app se lit sans le contenu des fichiers quand le serveur le permet, entière sinon ; une table lourde ne part pas si la fenêtre est fermée', async () => {
+  const letters = APPS.find(a => a.id === 'publipostage');
+  const { apps, reads, port } = await open([]);
+  const asked = [];
+  port.files.columns = async (id, ids) => { asked.push([id, ids]); return [{ id: 1, Name: 'Légère' }]; };
+  assert.equal((await apps.list(letters, { brief: true }))[0].name, 'Légère');
+  assert.deepEqual([asked, reads], [[['Publipostage_Templates', ['Name']]], []]);
+  port.files.columns = async () => null;
+  assert.equal(await apps.list(letters, { brief: true, still: () => false }), null);
+  assert.deepEqual(reads, []);
+  assert.equal((await apps.list(letters, { brief: true, still: () => true }))[0].name, 'Lettre');
+  assert.deepEqual(reads, ['Publipostage_Templates']);
+});
+test('une table visée par plusieurs colonnes ou plusieurs cartes ne se lit qu\'une fois, et les lignes n\'attendent pas leurs références', async () => {
+  const port = createMemoryPort([{ id: 'People', columns: [['Name', 'Text'], ['Mail', 'Text']], rows: [{ Name: 'Ana', Mail: 'a@x' }] },
+    { id: 'Deals', columns: [['Title', 'Text'], ['A', 'Ref:People', { visible: 'Name' }], ['B', 'Ref:People', { visible: 'Mail' }], ['C', 'Ref:People', { visible: 'Name' }], ['Up', 'Ref:Deals', { visible: 'Title' }]], rows: [{ Title: 'Un', A: 1, B: 1, C: 1, Up: 1 }] }]);
+  const reads = []; const { rows } = port; port.rows = id => { reads.push(id); return rows(id); };
+  const cards = new CardData(port, { list: () => [] });
+  await cards.setModel(await port.model());
+  assert.equal(cards.kept('Deals'), null);
+  let early = null;
+  await cards.read('Deals', { early: list => { early = list.length; } });
+  assert.deepEqual([reads, early], [['Deals', 'People'], 1]);
+  assert.deepEqual([cards.refs.get('People').get('Name').get(1), cards.refs.get('People').get('Mail').get(1), cards.refs.get('Deals').get('Title').get(1)], ['Ana', 'a@x', 'Un']);
+  assert.deepEqual([cards.kept('Deals').fresh, cards.kept('Deals').rows.length], [true, 1]);
+});

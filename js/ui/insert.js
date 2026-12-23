@@ -11,7 +11,7 @@ import { layOrg, leaderColumn, parentsOf } from '../core/orgchart.js';
 import { linkCard, parseVideo, watchUrl } from '../core/video.js';
 import { normalize } from '../core/model.js';
 import { icon } from './icons.js';
-import { button, empty, field, grey, say, select } from './widgets.js';
+import { button, empty, field, grey, say, select, waiting } from './widgets.js';
 
 const SOURCES = [['file', 'document'], ['chart', 'rapport'], ['task', 'task'], ['event', 'event'], ['calendar', 'month'], ['person', 'person'], ['row', 'row'], ['image', 'image'], ['link', 'link'], ['activity', 'words']];
 const LIMIT = 200;
@@ -79,29 +79,28 @@ export class InsertWindow {
   async rows() {
     const { app } = this;
     const { t, cards, lang } = app;
-    this.main.replaceChildren(h('div', { class: 'bp-wait' }, t('home.loading')));
     const tables = this.tables();
     const { source } = this;
     const directory = source === 'person' && GfsLink.hosted && button({ text: t('insert.directory'), icon: 'person', run: () => this.person() });
     if (!tables.length) { this.main.replaceChildren(empty(source === 'row' ? 'row' : source, t('insert.noTable'), t('insert.noTableWhy'), directory, button({ text: t('card.refresh'), icon: 'refresh', run: async () => { await app.readModel(); this.rows(); } }))); return; }
     const table = tables.find(x => x.id === this.tableOf[source]) ?? tables[0];
     this.tableOf[source] = table.id;
-    let raw;
-    try { raw = await cards.read(table.id); } catch (error) { raw = null; }
-    if (this.source !== source || this.tableOf[source] !== table.id) return;
+    let raw = null;
+    let state = 'wait'; // 'wait' : rien encore ; 'early' : les lignes, sans le texte de leurs références ; 'done'
     const cols = cards.tuesday.get(table.id)?.cols && source === 'task' ? cards.tuesday.get(table.id).cols : guessAll(table, source);
     const link = row => ({ kind: 'row', table: table.id, row: row.id, as: source, cols });
     const pick = select(tables.map(x => ({ value: x.id, label: x.id })), table.id, id => { this.tableOf[source] = id; this.chosen.clear(); this.count(); this.rows(); }, { 'aria-label': t('insert.table') });
     const query = h('input', { class: 'bp-input', type: 'search', placeholder: t('insert.search'), 'aria-label': t('insert.search') });
     const list = h('div', { class: 'bp-rows' });
-    const views = (raw ?? []).map(row => ({ row, v: viewOf(link(row), table, row, cards.refs, lang) })).filter(x => x.v.title || source === 'row');
+    let views = [];
     const mark = () => { const n = this.hits.filter(x => this.chosen.has(x.row.id)).length; allBox.checked = n > 0 && n === this.hits.length; allBox.indeterminate = n > 0 && n < this.hits.length; allBox.disabled = !this.hits.length; };
     const fill = () => {
+      if (state === 'wait') { this.hits = []; mark(); list.replaceChildren(waiting(t('insert.reading', { name: `« ${table.id} »` }), t('insert.slow'))); return; }
       const q = query.value.trim().toLowerCase();
       const hits = this.hits = views.filter(({ v }) => !q || `${v.title} ${cardLines(v).join(' ')}`.toLowerCase().includes(q));
       list.replaceChildren(...hits.slice(0, LIMIT).map(({ row, v }) => {
         const box = h('input', { type: 'checkbox', checked: this.chosen.has(row.id), on: { change: () => { if (box.checked) this.chosen.set(row.id, { row, link: { ...link(row), name: v.title } }); else this.chosen.delete(row.id); this.count(); mark(); } } });
-        return h('label', { class: 'bp-row-line' }, box, h('span', { class: 'bp-row-title' }, v.title || t('card.untitled')), h('small', null, cardLines(v).slice(0, 3).join(' · ')));
+        return h('label', { class: 'bp-row-line' }, box, h('span', { class: 'bp-row-title', title: v.title }, v.title || t('card.untitled')), h('small', null, state === 'early' ? '…' : cardLines(v).slice(0, 3).join(' · ')));
       }), ...(hits.length ? hits.length > LIMIT ? [h('p', { class: 'bp-muted' }, t('insert.tooMany', { n: LIMIT }))] : [] : [h('p', { class: 'bp-muted' }, t(raw === null ? 'insert.unreadable' : q ? 'search.none' : 'insert.emptyTable'))]));
       mark();
     };
@@ -113,9 +112,14 @@ export class InsertWindow {
     if (!by.includes(this.by)) this.by = '';
     this.org = () => { const names = role => new Map(views.map(({ row, v }) => [row.id, v[role]])); return parentsOf(raw, leader, { titles: names('title'), emails: names('email'), refs: cards.refs }); };
     this.group = groups => groupRows(groups, this.by, { table, cols, refs: cards.refs, lang });
-    const how = by.length && select([{ value: '', label: t('insert.by.grid') }, ...by.map(value => ({ value, label: t(`insert.by.${value}`, { column: leader?.label }) }))], this.by, value => { this.by = value; }, { 'aria-label': t('insert.by') });
-    this.main.replaceChildren(h('div', { class: 'bp-row' }, pick, query, directory), h('div', { class: 'bp-row bp-row-tools' }, h('label', { class: 'bp-check' }, allBox, h('span', null, t('insert.all'))), how && h('label', { class: 'bp-inline' }, h('span', null, t('insert.by')), how)), list);
-    fill();
+    const how = by.length > 0 && select([{ value: '', label: t('insert.by.grid') }, ...by.map(value => ({ value, label: t(`insert.by.${value}`, { column: leader?.label }) }))], this.by, value => { this.by = value; }, { 'aria-label': t('insert.by') });
+    this.main.replaceChildren(h('div', { class: 'bp-row' }, pick, query, button({ icon: 'refresh', label: t('card.refresh'), run: () => read() }), directory), h('div', { class: 'bp-row bp-row-tools' }, h('label', { class: 'bp-check' }, allBox, h('span', null, t('insert.all'))), how && h('label', { class: 'bp-inline' }, h('span', null, t('insert.by')), how)), list);
+    // La barre (table, recherche) sert tout de suite. Ce qui est déjà lu s'affiche sans attendre ; la relecture, si elle a vieilli, se fait derrière, sans toucher à ce qui est coché.
+    const got = (rows, now) => { if (!list.isConnected) return; raw = rows; state = now; views = (rows ?? []).map(row => ({ row, v: viewOf(link(row), table, row, cards.refs, lang) })).filter(x => x.v.title || source === 'row'); fill(); };
+    const read = async () => { try { got(await cards.read(table.id, { early: rows => { if (state === 'wait') got(rows, 'early'); } }), 'done'); } catch (error) { if (state !== 'done') got(null, 'done'); else app.failed(error, false); } };
+    const kept = cards.kept(table.id);
+    if (kept) got(kept.rows, 'done'); else fill();
+    if (!kept?.fresh) await read();
   }
   async person() {
     const { t } = this.app;

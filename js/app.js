@@ -20,6 +20,7 @@ import { CardData } from './grist/cards.js';
 import { AppData } from './grist/apps.js';
 import { ownerOf } from './core/apps.js';
 import { Charts } from './ui/charts.js';
+import { Reports } from './ui/report.js';
 import { Live } from './grist/live.js';
 import { buildLayout } from './ui/layout.js';
 import { ZOOM } from './ui/camera.js';
@@ -60,6 +61,7 @@ export class App {
     this.apps = new AppData(port, this.cards, this.store);
     this.apps.onChange = () => this.charts.again();
     this.charts = new Charts(this);
+    this.reports = new Reports(this);
     this.live = new Live({ port, sync: this.sync, me: this.me, state: () => this.presence(), onPeers: peers => this.peers(peers), onIdentity: me => { Object.assign(this.me, me); this.emit('extras'); }, onDenied: error => { const denied = isDenied(error); if (denied) this.setReadOnly(true); return denied; }, onGranted: () => this.granted(), mayAsk: () => !(this.locked && port.hosted) });
     this.autosave = new Autosave({ exists: () => Boolean(this.board?.id), write: () => this.write(), delay: 400, maxWait: 1200 });
     this.autosave.onState(() => this.emit('save'));
@@ -69,7 +71,7 @@ export class App {
   }
   on(type, fn) { if (!this.listeners.has(type)) this.listeners.set(type, new Set()); this.listeners.get(type).add(fn); return () => this.listeners.get(type).delete(fn); }
   emit(type) { for (const fn of this.listeners.get(type) ?? []) fn(); }
-  redrawCards() { for (const el of this.store.list()) if (el.type === 'card' || el.link?.kind === 'data') this.renderer.draw(el.key); }
+  redrawCards() { for (const el of this.store.list()) if (el.type === 'card' || el.link?.kind === 'data' || el.style.page) this.renderer.draw(el.key); }
   // Dans la suite, une app n'écrit que dans ses tables et celles de la personne : pour la table d'une autre app, la raison d'être grisé ; sinon null.
   lockOf(table) { const owner = this.port.hosted ? ownerOf(table) : null; return owner ? this.t('apps.locked', { app: owner.name }) : null; }
   get lang() { return I18n.language; }

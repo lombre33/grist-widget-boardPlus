@@ -34,6 +34,8 @@ export function button({ id, icon: name, text, label, key, active, reason, expla
   }, name && icon(name, size), dot && h('span', { class: 'bp-dot', dataset: { color: dot } }), text && h('span', { class: 'bp-btn-text' }, text), menu && text && icon('down', 12));
   return grey(node, reason, explain);
 }
+// L'attente d'une liste : ce qui se lit, des lignes grises à la place de celles qui viennent, et, si elle dure, pourquoi (la phrase n'apparaît qu'après quelques secondes, css/panels.css).
+export const waiting = (text, slow = null) => h('div', { class: 'bp-wait bp-wait-list', role: 'status' }, h('p', null, text), slow && h('p', { class: 'bp-wait-slow' }, slow), ...[72, 54, 63, 40].map(n => h('span', { class: 'bp-ghost', dataset: { n }, 'aria-hidden': 'true' })));
 export const divider = () => h('span', { class: 'bp-divider', role: 'separator' });
 // Redessine une barre sans perdre le focus du clavier.
 export function refill(node, ...children) {

@@ -2,8 +2,8 @@
 // l'autre app, sans l'ouvrir. On ne lui donne que le numéro du document, la table et la ligne ; elle lit elle-même les données.
 import { h } from '../../kit/js/dom.js';
 import { ModalBase } from '../../kit/js/modal-base.js';
-import { GfsLink } from '../../kit/js/gfs-link.js';
 import { guess, isOwnTable, viewOf } from '../core/cards.js';
+import { fillPage, originOf } from './page-live.js';
 import { empty, field, grey, say, select } from './widgets.js';
 
 const MOST = 500;
@@ -46,10 +46,11 @@ export class PageWindow {
     grey(this.ok, t('apps.pageMaking'));
     this.ok.textContent = t('apps.pageMaking');
     try {
-      const { fichier, nom } = await GfsLink.fabriquer({ app: el.link.app, modele: String(el.link.id), format: 'png', table: table.id, lignes: [Number(row)] });
+      const { fichier, nom } = await fillPage({ app: el.link.app, id: el.link.id, table: table.id, row });
+      const origin = originOf(app, el, table.id, row);
       this.win.hide();
       app.select([]);
-      await app.files.addImages([new File([fichier], nom || `${app.titleOf(el)}.png`, { type: 'image/png' })], { x: el.x + el.w + 250, y: el.y + el.h / 2 });
+      await app.files.addImages([new File([fichier], nom || `${app.titleOf(el)}.png`, { type: 'image/png' })], { x: el.x + el.w + 250, y: el.y + el.h / 2 }, origin);
     } catch (error) { if (error.code !== 'GFS_ANNULE') say(t('apps.pageFailed', { why: error.message }), { bad: true, sticky: true }); } finally { this.busy = false; grey(this.ok, null); this.ok.textContent = t('insert.place'); }
   }
 }
