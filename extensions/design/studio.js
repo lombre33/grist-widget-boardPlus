@@ -2,7 +2,7 @@
 import { h } from '../../kit/js/dom.js';
 import { ColorDialog } from '../../kit/js/color-dialog.js';
 import { Dialogs } from '../../kit/js/dialogs.js';
-import { FONTS, FORMATS, SCREENS, TEXT_ROLES, fontStack, isSheet } from '../../js/core/design.js';
+import { FORMATS, SCREENS, TEXT_ROLES, fontStack, isSheet } from '../../js/core/design.js';
 import { SHAPES, isLocked, normalize, same } from '../../js/core/model.js';
 import { componentsOf, unitsOf } from '../../js/core/components.js';
 import { GLYPHS } from '../../js/core/glyphs.js';
@@ -10,6 +10,7 @@ import { UI_KINDS } from '../../js/core/uikit.js';
 import { BRAND } from '../../js/core/rows.js';
 import { templatesOf } from '../../js/core/templates.js';
 import { inFrame, shapePath } from '../../js/core/geometry.js';
+import { isFree } from '../../js/core/fonts.js';
 import { toSvg } from '../../js/core/svg.js';
 import { preview } from '../../js/ui/home.js';
 import { icon, svg } from '../../js/ui/icons.js';
@@ -128,14 +129,15 @@ export class Studio {
   }
   text() {
     const { design } = this;
-    const { t } = this.app;
+    const { t, fonts } = this.app;
     const roles = Object.keys(TEXT_ROLES).map(r => this.tile(`bp-role bp-role-${r}`, t(`role.${r}`), () => design.addRole(r), t(`role.${r}`), { named: true }));
+    fonts.see(PAIRS.flatMap(p => [{ style: p.title }, { style: p.sub }]));
     const pairs = PAIRS.map(p => {
       const [title, sub] = t(`pair.${p.id}`).split('\n');
       const line = (text, look, size) => { const n = h('span', null, text); Object.assign(n.style, { fontFamily: fontStack(look.font), fontSize: `${size}px`, fontWeight: look.bold ? '700' : '400', fontStyle: look.italic ? 'italic' : 'normal' }); return n; };
-      return this.tile('bp-pair', title, () => design.addPair(p), [line(title, p.title, Math.max(17, p.title.size * 0.3)), line(sub, p.sub, 11.5)], { named: true });
+      return this.tile('bp-pair', title, () => design.addPair(p), [line(title, p.title, Math.max(17, p.title.size * 0.3)), line(sub, p.sub, 11.5)], { named: true, reason: this.reason ?? (isFree(p.title.font) ? fonts.reason : null) });
     });
-    return [section(t('studio.texts'), roles), section(t('pair.title'), h('p', null, t('pair.why')), h('div', { class: 'bp-tiles2' }, pairs))];
+    return [section(t('studio.texts'), roles), section(t('pair.title'), h('p', null, t('pair.why')), h('div', { class: 'bp-tiles2' }, pairs), fonts.offer())];
   }
   ui() {
     const { app } = this;
@@ -195,14 +197,14 @@ export class Studio {
     const reason = app.readOnly ? t('state.readOnlyWhy') : null;
     const change = patch => { Object.assign(draft, patch); this.fill(); };
     const add = () => ColorDialog.open({ initial: draft.colors[draft.colors.length - 1], onApply: ({ color }) => { if (!draft.colors.includes(color)) change({ colors: [...draft.colors, color] }); } });
-    const fonts = (key, label) => field(label, select(Object.keys(FONTS).map(f => ({ value: f, label: t(`font.${f}`) })), draft[key], v => change({ [key]: v })));
+    const fonts = (key, label) => field(label, app.fonts.select(draft[key], v => change({ [key]: v })));
     const sheet = this.design.current();
     const changed = !same(draft, store.value);
     return [section(null, h('p', null, t('brand.why'))),
       section(t('brand.colors'), h('div', { class: 'bp-colors' }, draft.colors.map(c => colorRow(c, t('brand.remove', { color: c }), false, () => change({ colors: draft.colors.filter(x => x !== c) }), icon('close', 12)))),
         button({ id: 'brand-add', icon: 'plus', text: t('brand.add'), kind: 'wide', reason: reason ?? (draft.colors.length >= 12 ? t('brand.full') : null), run: add })),
       section(t('look.palettes'), h('div', { class: 'bp-tiles2' }, PALETTES.map(p => this.tile('bp-palette', t(`look.${p.id}`), () => change({ colors: [...p.colors] }), [h('span', { class: 'bp-palette-colors' }, p.colors.map(c => { const n = h('i'); n.style.background = c; return n; })), h('span', { class: 'bp-item-name' }, t(`look.${p.id}`))], { named: true })))),
-      section(t('brand.fonts'), fonts('heading', t('brand.heading')), fonts('body', t('brand.body')),
+      section(t('brand.fonts'), fonts('heading', t('brand.heading')), fonts('body', t('brand.body')), app.fonts.offer(),
         button({ id: 'brand-save', icon: 'check', text: t('brand.save'), kind: 'primary', reason: reason ?? (changed ? null : t('brand.same')), run: () => this.saveBrand() }),
         button({ id: 'brand-apply', icon: 'text', text: t('brand.apply'), kind: 'wide', reason: reason ?? (sheet ? null : t('brand.pickFrame')), run: () => this.design.applyBrand(isSheet(sheet) ? sheet : null) }))];
   }

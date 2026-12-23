@@ -7,9 +7,8 @@ import { MARK, unpack } from '../core/clipboard.js';
 import { fromExcalidraw, toExcalidraw } from '../core/excalidraw.js';
 import { inFrame, readingOrder } from '../core/geometry.js';
 import { canPicture, pictured } from '../core/video.js';
-import { toPdf } from '../core/pdf.js';
 import { toSvg } from '../core/svg.js';
-import { POINTS, isSheet } from '../core/design.js';
+import { isSheet } from '../core/design.js';
 import { measure } from './render.js';
 import { say } from './widgets.js';
 
@@ -20,7 +19,7 @@ const MAP = /\.(opml|xmind|mm|mmd|mermaid|md|markdown|txt|xml)$/i;
 const PIXELS = 6000; // le plus grand côté d'un PNG exporté
 const slug = name => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'board';
 
-function loadImage(src) { return new Promise((resolve, reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = () => reject(new Error('image')); img.src = src; }); }
+export function loadImage(src) { return new Promise((resolve, reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = () => reject(new Error('image')); img.src = src; }); }
 export async function shrink(blob) {
   const url = URL.createObjectURL(blob);
   try {
@@ -152,8 +151,9 @@ export class Files {
   }
   svg(list, frame = null) { const { app } = this; return toSvg(list, { frame, get: k => app.store.get(k), measure, imageOf: el => app.sync.images.get(el.style.image), ratioOf: el => app.renderer.ratios.get(el.style.image), dataOf: el => app.cards.data(el.link, app.lang), cardOf: el => app.renderer.cardContent(el), activityOf: el => app.activities.sketch(el) }); }
   async paint(list, frame = null) {
+    await this.app.fonts.ready(list);
     const { svg, width, height } = this.svg(list, frame);
-    const img = await loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
+    const img = await loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(this.app.fonts.dress(svg))}`);
     const k = Math.min(2, PIXELS / Math.max(width, height));
     const canvas = h('canvas', { width: Math.round(width * k), height: Math.round(height * k) });
     canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
@@ -169,17 +169,12 @@ export class Files {
     const frames = readingOrder(list.filter(el => el.type === 'frame'));
     return this.book((frames.length ? frames : [null]).map(f => ({ frame: f, list: f ? list.filter(o => inFrame(f, o, k => this.app.store.get(k))) : list })));
   }
-  // Un PDF, une page par { frame, list }. Un cadre à format sort à sa vraie taille ; le reste, au grand côté d'un A4.
-  async book(sheets, onPage = () => {}) {
-    const pages = [];
-    for (const { frame: f, list } of sheets) {
-      onPage(pages.length + 1);
-      const { canvas, width, height } = await this.paint(list, f);
-      const jpeg = Uint8Array.from(atob(canvas.toDataURL('image/jpeg', 0.92).split(',')[1]), c => c.charCodeAt(0));
-      const k = f && isSheet(f) ? POINTS : 842 / Math.max(width, height);
-      pages.push({ jpeg, px: [canvas.width, canvas.height], w: width * k, h: height * k });
-    }
-    return new Blob([toPdf(pages)], { type: 'application/pdf' });
+  // Un PDF, une page par { frame, list }. Un cadre à format sort à sa vraie taille ; le reste, au grand côté d'un A4. Le module d'écriture ne se charge qu'ici.
+  async book(sheets, onPage = () => {}, title = this.app.board?.name ?? '') {
+    const { Book } = await import('./pdf-book.js');
+    const book = new Book(this, title);
+    for (const [i, { frame, list }] of sheets.entries()) { onPage(i + 1); await book.add(list, frame); }
+    return book.blob();
   }
   // Un PDF, une page par remplissage du même cadre (« Une page par ligne »). Rien n'est posé sur le tableau.
   async fused(sheet, makes, onPage) {
@@ -206,7 +201,7 @@ export class Files {
       if (format === 'png') download(await this.bitmap(seen, sheet), `${name}.png`);
       else if (format === 'jpg') download(await this.bitmap(seen, sheet, 'image/jpeg'), `${name}.jpg`);
       else if (format === 'pdf') download(await this.pdf(seen), `${name}.pdf`);
-      else if (format === 'svg') download(new Blob([this.svg(seen, sheet).svg], { type: 'image/svg+xml' }), `${name}.svg`);
+      else if (format === 'svg') { await app.fonts.ready(seen); download(new Blob([app.fonts.dress(this.svg(seen, sheet).svg)], { type: 'image/svg+xml' }), `${name}.svg`); }
       else if (format === 'excalidraw') download(json(toExcalidraw(seen, { get: k => app.store.get(k), imageOf: el => app.sync.images.get(el.style.image), textOf: el => (el.type === 'activity' ? app.activities.asText(el) : app.titleOf(el)) })), `${name}.excalidraw`);
       else download(json({ [MARK]: true, name: app.board?.name ?? '', elements: list, images: this.imagesOf(list) }), `${name}.board.json`);
     } catch (error) { say(t('export.failed'), { bad: true }); }

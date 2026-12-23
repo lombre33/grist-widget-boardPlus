@@ -3,6 +3,7 @@
 import { INK, PALETTE } from './palette.js';
 import { boxOf, center, contains, frameOf, rotate, shapePath } from './geometry.js';
 import { round } from './model.js';
+import { FREE, familyOf, isFree } from './fonts.js';
 
 const MM = 96 / 25.4;
 const mm = (w, h) => ({ w: Math.round(w * MM), h: Math.round(h * MM), mm: [w, h] });
@@ -28,7 +29,10 @@ export const FONTS = Object.freeze({
   elegant: "Didot, 'Bodoni MT', 'Noto Serif Display', 'URW Palladio L', P052, Sylfaen, serif", slab: "Rockwell, 'Rockwell Nova', 'Roboto Slab', 'DejaVu Serif', 'Sitka Small', serif", condensed: "Bahnschrift, 'DIN Alternate', 'Franklin Gothic Medium', 'Nimbus Sans Narrow', sans-serif",
   hand: "'Segoe Print', 'Bradley Hand', Chilanka, TSCu_Comic, casual, cursive", mono: "ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, Consolas, 'DejaVu Sans Mono', monospace",
 });
-export const fontStack = id => (Object.hasOwn(FONTS, id) ? FONTS[id] : UI_FONT);
+export const fontStack = id => (isFree(id) ? `'${familyOf(id)}', ${FONTS[FREE[id].like]}` : Object.hasOwn(FONTS, id) ? FONTS[id] : UI_FONT);
+export const isFont = id => isFree(id) || Object.hasOwn(FONTS, id);
+// La police d'un `font-family` écrit par fontStack.
+export const fontOf = stack => [...Object.keys(FREE), ...Object.keys(FONTS)].find(id => fontStack(id) === stack) ?? 'system';
 // Les styles de texte réutilisables. `head` : la police des titres de la marque ; sinon celle du corps.
 export const TEXT_ROLES = Object.freeze({ title: { size: 64, bold: true, leading: 1.1, head: true }, subtitle: { size: 32, leading: 1.25, head: true }, heading: { size: 24, bold: true, leading: 1.25, head: true }, body: { size: 16, leading: 1.45 }, caption: { size: 12, leading: 1.4 } });
 export function roleStyle(role, brand = null) {

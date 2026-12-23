@@ -11,6 +11,9 @@ import { FORMATS } from '../js/core/mindwrite.js';
 import { fromRow, toRow } from '../js/core/rows.js';
 import { pack as writeVersion, restore, unpack as readVersion } from '../js/core/versions.js';
 import { Store } from '../js/core/store.js';
+import { Pdf } from '../js/core/pdf.js';
+import { closeFonts } from '../js/core/pdf-fonts.js';
+import { drawPage } from '../js/core/svg-pdf.js';
 import { extentOf, toSvg } from '../js/core/svg.js';
 import { estimate } from '../js/core/textfit.js';
 import { toElements, toMap } from '../js/core/tree.js';
@@ -59,6 +62,14 @@ const OPERATIONS = {
   'deux personnes à la fois'(list) { const [el] = list; const out = merge(el, { ...el, x: 5 }, { ...el, color: 'red', link: url }); assert.equal(out.x, 5); assert.equal(out.color, 'red'); assert.deepEqual(out.link, url); },
   'ranger et redimensionner'(list) { const boxes = list.filter(el => el.type !== 'line'); for (const m of [...align(boxes, 'left'), ...tidy(boxes)]) assert.ok(boxes.some(b => b.key === m.key)); finite({ ...list[0], ...resizeBox(list[0], 'se', { x: 300, y: 300 }) }); },
   'une version'(list) { const s = new Store(); s.load(list); const kept = readVersion(writeVersion(s.list())); s.remove(['k1']); s.add(normalize({ key: 'z' })); restore(s, kept); assert.deepEqual(s.list().map(el => el.key).sort(), list.map(el => el.key).sort()); assert.deepEqual(s.get('k1'), list[0]); s.undo(); assert.ok(s.has('z') && !s.has('k1')); },
+  async 'le PDF'(list) {
+    const pdf = new Pdf();
+    const { svg } = toSvg(list, { get: getter(list), measure: estimate, ...sinks });
+    await drawPage(pdf, svg, { scale: 0.75, tools: { measure: (text, size, bold) => estimate(text, size, bold), face: (f, b, i, base) => base(b, i), raster: async () => ({ w: 1, h: 1, rgb: new Uint8Array(3), alpha: null }), picture: async () => ({ w: 2, h: 2, rgb: new Uint8Array(12), alpha: null }) } });
+    await closeFonts(pdf);
+    assert.equal(pdf.pages.length, 1);
+    assert.ok(pdf.finish().length > 400);
+  },
   'le dessin SVG'(list) {
     const { svg, width, height } = toSvg(list, { get: getter(list), measure: estimate, ...sinks });
     assert.ok(width > 0 && height > 0); assert.doesNotMatch(svg, /NaN|undefined|<suite>|Infinity/); assert.ok(svg.includes('Voisin'));

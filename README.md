@@ -34,7 +34,7 @@ Au premier tableau, Board+ demande votre accord avant de créer ses tables (`Boa
 - **Voir les autres apps de la suite** : un projet de Tuesday montre son avancement, un agenda de Calendar+ ses prochains événements, un formulaire de Form+ ses réponses, un rapport de Grist BI et un document de Publipostage+ leur carte. « Poser le contenu » pose les tâches, les événements, les réponses en notes ou les graphiques. Les cartes se mettent à jour seules.
 - **Dans Grist Factory Suite** : les graphiques de Grist BI (extension « Graphique ») et l'image d'une page remplie par Publipostage+.
 - **Relier au web** : une adresse sur une note, une forme, un texte ou une image ; sa pastille l'ouvre.
-- **Exporter et importer** : PNG, PDF, SVG, fichier Board+, format Excalidraw.
+- **Exporter et importer** : PNG, PDF, SVG, fichier Board+, format Excalidraw. Le PDF est fait de tracés et de lettres : net à toute taille, ses textes se cherchent et se copient, ses liens se cliquent.
 - **Cartes mentales** : importer et exporter OPML, Markdown, FreeMind et Freeplane, XMind (récent, et 8 en lecture), Mermaid. Un plan collé devient une carte ; à l'export, l'arbre se retrouve dans les connecteurs. Au clavier : D pour une carte, Tab pour un enfant, Entrée pour un frère, F2 pour écrire, − et + pour replier et déplier ; l'arbre reste rangé tant que vous ne déplacez rien à la main.
 - **Zoomer** de 1 % à 1600 % : ce qu'on crée garde une taille lisible au zoom du moment.
 
@@ -60,6 +60,10 @@ Elle s'active dans Grist Factory Suite et n'est **pas disponible quand Board+ es
 - **Faire une maquette cliquable** : des écrans, des éléments d'interface (boutons, champs, listes remplies par de vraies lignes), des liens d'un écran à l'autre ; en lecture, les cases se cochent et les sondages se remplissent.
 - **Réutiliser** : une pile range ses éléments toute seule ; un composant se modifie une fois et ses copies suivent ; la marque (couleurs, polices) se propose partout.
 
+### Avec l'extension « Polices libres »
+
+Vingt-trois polices (Lato, Poppins, Playfair Display, Lora…), les mêmes sur tous les ordinateurs, à l'écran, dans les exports et incluses dans le PDF. Elles viennent de jsDelivr au premier usage, chacune vérifiée par son empreinte. Sans l'extension, un texte garde le nom de sa police et s'affiche dans celle du poste qui lui ressemble.
+
 ## Ce qui est gardé, et où
 
 Tout est dans votre document Grist, dans huit tables : `Board_Boards`, `Board_Elements` (une ligne par élément), `Board_Images`, `Board_Comments`, `Board_Votes`, `Board_Live` (les présences, effacées au départ), `Board_Answers` (les réponses aux sondages et aux quiz, une ligne par personne et par manche), `Board_Versions` (les versions gardées, une ligne chacune). Une huitième, `Board_Brand` (vos couleurs et vos polices), n'est créée, avec votre accord, que si vous enregistrez une marque. Board+ n'envoie rien ailleurs. Les tables des autres apps sont lues, pas copiées, sauf ce que vous posez vous-même sur le tableau.
@@ -73,7 +77,8 @@ Dans le navigateur (`localStorage`), seulement des choix d'affichage, jamais le 
 - Le direct passe par la table `Board_Live`, relue plusieurs fois par seconde quand quelqu'un d'autre est là : un geste arrive chez l'autre en un tiers de seconde environ (mesuré dans Grist sur une même machine), pas instantanément. À trois ou plus au même instant dans la même note, un mot peut très rarement apparaître deux fois.
 - Une image est réduite à 1 600 px de côté et gardée dans une cellule.
 - Une carte mentale importée laisse de côté les icônes, les étiquettes et les accolades de résumé ; l'aperçu les compte avant de poser quoi que ce soit.
-- Les polices sont celles du poste : aucune n'est téléchargée, un même texte peut donc varier un peu d'un ordinateur à l'autre.
+- Sans l'extension « Polices libres », les polices sont celles du poste : un même texte peut varier un peu d'un ordinateur à l'autre.
+- Dans un PDF, la police du système devient Helvetica, à la même largeur. Une autre police du poste, un émoji ou un alphabet non latin passe en image à 300 points par pouce ; son texte reste cherchable. Les ombres aussi sont des images.
 - Une maquette se lit dans Board+ ; elle ne s'exporte pas en page web.
 - Les cartes d'une autre table montrent ce que vos droits laissent lire.
 

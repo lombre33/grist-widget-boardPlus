@@ -2,7 +2,7 @@
 import { h } from '../../kit/js/dom.js';
 import { ColorDialog } from '../../kit/js/color-dialog.js';
 import { canHoldText, isLocked } from '../../js/core/model.js';
-import { FONTS, FORMATS, SCREENS, TEXT_ROLES, cropOf, cssOf, filtersOf, formatOf, gapsOf, gradientOf, hexOr, isScreen, isSheet, leadingOf, marginOf, opacityOf, radiusOf, roleStyle, shadowOf, toMm } from '../../js/core/design.js';
+import { FORMATS, SCREENS, TEXT_ROLES, cropOf, cssOf, filtersOf, formatOf, gapsOf, gradientOf, hexOr, isScreen, isSheet, leadingOf, marginOf, opacityOf, radiusOf, roleStyle, shadowOf, toMm } from '../../js/core/design.js';
 import { stackStyle } from '../../js/core/stack.js';
 import { componentsOf } from '../../js/core/components.js';
 import { BINDABLE } from '../../js/core/uikit.js';
@@ -150,7 +150,7 @@ export class Props {
     const list = all.filter(el => canHoldText(el) && !['frame', 'line'].includes(el.type));
     if (!list.length) return null;
     const [el] = list;
-    const font = pick('font', t('props.font'), Object.keys(FONTS).map(f => ({ value: f, label: t(`font.${f}`) })), el.style.font ?? 'system', v => this.style(list, { font: v === 'system' ? undefined : v }));
+    const font = [prop(t('props.font'), app.fonts.select(el.style.font ?? 'system', v => this.style(list, { font: v === 'system' ? undefined : v }), { dataset: { id: 'font' } })), app.fonts.offer()];
     if (list.every(o => o.type === 'ui')) return section(t('props.text'), font);
     const texts = list.filter(o => o.type !== 'ui');
     return section(t('props.text'), texts.every(o => o.type === 'text') && pick('role', t('props.role'), [{ value: '', label: t('props.free') }, ...Object.keys(TEXT_ROLES).map(r => ({ value: r, label: t(`role.${r}`) }))], Object.hasOwn(TEXT_ROLES, el.style.role) ? el.style.role : '', v => this.style(texts, v ? { bold: undefined, ...roleStyle(v, app.brand.value) } : { role: undefined })), font,
