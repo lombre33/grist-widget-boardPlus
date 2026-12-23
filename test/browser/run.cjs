@@ -473,6 +473,7 @@ for (const [name, options] of [['700 x 400', { width: 700, height: 400 }], ['700
 }
 
 require('./cartes.cjs')(test);
+require('./videos.cjs')(test);
 
 (async () => {
   const server = await serve();

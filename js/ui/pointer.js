@@ -16,7 +16,7 @@ export class Pointer {
     stage.addEventListener('wheel', e => this.wheel(e), { passive: false });
     stage.addEventListener('pointerleave', () => { app.cursor = null; });
     stage.addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
-    stage.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files.length) app.files.dropped([...e.dataTransfer.files], app.camera.toWorld(e.clientX, e.clientY)); });
+    stage.addEventListener('drop', e => { e.preventDefault(); const at = app.camera.toWorld(e.clientX, e.clientY); if (e.dataTransfer.files.length) app.files.dropped([...e.dataTransfer.files], at); else app.commands.dropText(e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain'), at); });
   }
   get store() { return this.app.store; }
   at(e) { return this.app.camera.toWorld(e.clientX, e.clientY); }
@@ -48,10 +48,12 @@ export class Pointer {
     this.gesture = this.begin(e);
     app.gesture = Boolean(this.gesture && !this.gesture.quiet);
   }
+  spot(e) { const top = document.elementsFromPoint(e.clientX, e.clientY).find(n => n.closest('.bp-node, .bp-float-bar')); return top?.closest('.bp-link, .bp-play') ?? null; }
   begin(e) {
     const { app } = this;
-    // La pastille d'un lien s'ouvre d'un clic, même sous la bordure de la sélection.
-    const link = e.button === 0 && ['select', 'hand'].includes(app.tool) && document.elementsFromPoint(e.clientX, e.clientY).map(n => n.closest('.bp-link')).find(Boolean);
+    // La pastille d'un lien et le bouton d'une vidéo répondent au premier clic, même sous la bordure de la sélection.
+    app.video.stop();
+    const link = e.button === 0 && ['select', 'hand'].includes(app.tool) && this.spot(e);
     if (link) { const el = this.store.get(link.closest('.bp-node').dataset.key); if (el) app.openCard(el); return null; }
     if (e.button === 1 || e.button === 2 || this.space || app.tool === 'hand' || app.mode === 'present') return e.button === 2 ? this.menu(e) : this.pan(e);
     if (e.button !== 0) return null;

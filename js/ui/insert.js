@@ -4,6 +4,7 @@ import { ModalBase } from '../../kit/js/modal-base.js';
 import { GfsLink } from '../../kit/js/gfs-link.js';
 import { cardLines, guessAll, isOwnTable, kindOf, viewOf } from '../core/cards.js';
 import { safeUrl } from '../core/clipboard.js';
+import { linkCard, parseVideo, watchUrl } from '../core/video.js';
 import { normalize } from '../core/model.js';
 import { icon } from './icons.js';
 import { button, empty, field, say, select } from './widgets.js';
@@ -68,9 +69,9 @@ export class InsertWindow {
     const { t } = this.app;
     const input = h('input', { class: 'bp-input', type: 'url', placeholder: 'https://…' });
     const name = h('input', { class: 'bp-input', type: 'text' });
-    const go = () => { const url = safeUrl(input.value) ?? safeUrl(`https://${input.value.trim()}`); if (!url || !input.value.trim()) { say(t('card.badUrl'), { bad: true }); input.focus(); return; } this.drop([{ h: 84, text: name.value.trim(), link: { kind: 'url', url } }]); };
+    const go = () => { const video = parseVideo(input.value); const url = (video && watchUrl(video)) ?? safeUrl(input.value) ?? safeUrl(`https://${input.value.trim()}`); if (!url || !input.value.trim()) { say(t('card.badUrl'), { bad: true }); input.focus(); return; } this.drop([linkCard(url, { text: name.value.trim() })]); };
     for (const x of [input, name]) x.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
-    this.main.replaceChildren(h('div', { class: 'bp-form' }, field(t('insert.url'), input), field(t('insert.urlName'), name), button({ text: t('insert.place'), kind: 'primary', run: go })));
+    this.main.replaceChildren(h('div', { class: 'bp-form' }, field(t('insert.url'), input, t('insert.urlWhy')), field(t('insert.urlName'), name), button({ text: t('insert.place'), kind: 'primary', run: go })));
     input.focus();
   }
   tables() {

@@ -3,6 +3,7 @@ import { align, boxOf, distribute, frameOf, lineEnds, tidy } from '../core/geome
 import { canon, cloneAll, isLocked, newKey, normalize } from '../core/model.js';
 import { extentOf } from '../core/svg.js';
 import { isMermaid, isOutline, readMap } from '../core/mindread.js';
+import { isImageUrl } from '../core/video.js';
 import { fromText, pack, unpack } from '../core/clipboard.js';
 
 export class Commands {
@@ -105,7 +106,13 @@ export class Commands {
     if (own) { this.drop(cloneAll(own, { endpoint: this.#endpoint })); return; }
     const text = data.getData('text/plain');
     if (isMermaid(text) || isOutline(text)) { const map = await readMap(new TextEncoder().encode(text), '.md'); if (map) { await this.app.files.placeMap(map, this.app.t('mind.pasted')); return; } }
-    this.drop(fromText(text, { color: this.app.options.noteColor, by: this.app.me.name }));
+    this.dropText(text);
+  }
+  // Un texte ou une adresse, collé ou glissé depuis une autre page.
+  dropText(text, at = null) {
+    if (!this.#can()) return;
+    this.drop(fromText(text, { color: this.app.options.noteColor, by: this.app.me.name }), at);
+    if (isImageUrl(text.trim())) this.app.say(this.app.t('image.byLink'), { sticky: true });
   }
   // Le milieu de la place libre à droite de ce qui est déjà là : un fichier ou un modèle ne se pose pas par-dessus le travail en cours.
   beside(list) {

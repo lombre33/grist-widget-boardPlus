@@ -1,17 +1,20 @@
 # GFS-ETAT : Board+
 
-Mis à jour le 2026-12-23, pour la 0.4.0 (kit 0.51.0).
+Mis à jour le 2026-12-23, pour la 0.5.0 (kit 0.51.0).
 
 ## Consignes
 - aucune reçue : `consignes/board/` n'existe pas encore. Suivies d'elles-mêmes, comme règles de la suite : barre, `fermer`, « toujours enregistré », marque blanche, « jamais d'impasse », pages rangées par GFS, nom et adresse dits dans la raison d'identité.
 
 ## Changements qui touchent GFS
+- 2026-12-23 · 0.5.0 · `gfs.json` : `permissions.lecteurs` (`youtube`, `vimeo`) ; dans GFS, la vidéo se lit par `lecteur.afficher`, `deplacer`, `masquer`, `fermer`
 - 2026-12-23 · 0.4.0 · `actions.importer` : cartes mentales, une entrée par format (`.opml`, `.xmind`, `.mm`, `.mmd`, `.md`) ; un aperçu demande la disposition avant de créer le tableau, y renoncer ne crée rien
 - 2026-12-23 · 0.3.0 · `gfs.json` : `partage.liees` compte `Board_Answers` (réponses aux sondages et aux quiz ; table facultative, absente des documents d'avant la 0.3.0)
 - 2026-12-23 · 0.3.0 · `modeles/modeles.json` : un huitième modèle, `meeting` (réunion animée)
 - 2026-12-23 · `e3289a8` · `gfs.json` : `texte`, `icone`, `modeles`, `ouverture.importer`, `ouverture.rechargement`, `actions.importer` (`.json`), raison d'identité avec le nom
 - 2026-12-23 · `e3289a8` · `modeles/modeles.json` et sept vignettes (`node tools/templates.cjs`)
 - 2026-12-23 · `8cbe420` · première version : app `board`, type `tableau`, six tables `Board_`, une ligne de `Board_Boards` par fichier
+
+Pour la 0.5.0 : une vidéo collée, lue par le lecteur de GFS à la place de sa vignette, masquée sous un menu, fermée par Échap (page du site remplacée par une fausse : le vrai lecteur n'a pas été joué).
 
 Pour la 0.4.0, seul l'import a été rejoué au même endroit : menu « Importer », aperçu d'un XMind, renoncer, poser. Le reste date de la 0.2.0.
 
@@ -21,6 +24,7 @@ Rejoué dans une copie jetable de GFS (`82f6d4a`, grist-static, 700 × 400, vrai
 - aucune
 
 ## Demandes à GFS
+- kit · 0.51.0 · `js/gfs-link.js` · `context()` laisse de côté `lecteurs` (absent de `FIXED`) : l'app ne peut pas savoir quels sites GFS joue. L'ajouter, avec l'événement `lecteurs`. D'ici là, Board+ se fie à sa propre déclaration.
 - catalogue · 0.4.0 · `gfs.json` · inscrire Board+ : `{ id: 'board', dossier: 'apps/board/', site: 'grist-widget-boardPlus/', manifeste: 'manifestes/board.json' }`, avec `gfs.json` tel quel ; il passe `validateManifest`.
 - `actions.importer` · 0.4.0 · Board+ déclare `.md` (un plan devient une carte mentale) comme Publipostage+ (un document) : laisser choisir l'app à l'import.
 - modeles · 0.2.0 · `modeles/modeles.json` · copier les huit modèles (`node outils/modeles.mjs --app board` les accepte).
@@ -29,15 +33,15 @@ Rejoué dans une copie jetable de GFS (`82f6d4a`, grist-static, 700 × 400, vrai
 - autres apps · déclarer `tableau` parmi les types qu'elles acceptent dans `choose`, pour citer un tableau depuis un document ou un projet.
 
 ## Adresses que l'app appelle
-aucune (le script d'API de Grist, `https://docs.getgrist.com/grist-plugin-api.js`, est nommé dans la politique ; rien d'autre)
+Aucun appel de données (le script d'API de Grist, `https://docs.getgrist.com/grist-plugin-api.js`, est nommé dans la politique). Au clic sur une vidéo, et seulement quand l'app est seule : `https://www.youtube-nocookie.com` et `https://player.vimeo.com` (`frame-src`). Dans GFS, c'est GFS qui pose le lecteur.
 
 ## Bibliothèques que l'app charge elle-même
 Aucune.
 
 ## Sécurité
 - S1 · tenue · politique dans `index.html`
-- S2 · tenue · `default-src 'none'`, tout le reste fermé
-- S3 · tenue · `connect-src 'self'`, aucune adresse extérieure
+- S2 · tenue · `default-src 'none'` ; `frame-src` : les deux lecteurs de vidéo, par leur adresse exacte
+- S3 · tenue · `connect-src 'self'` ; deux adresses exactes en `frame-src`, les mêmes que Publipostage+ et GFS. Une image par son lien reste une carte de lien : l'afficher demanderait `img-src https:`
 - S4 · tenue · le script de Grist par son adresse entière, la carte d'importation par son empreinte
 - S5 · tenue · aucune bibliothèque extérieure
 - S6 · tenue · rien ne quitte le document ; aucun secret dans le dépôt
@@ -48,6 +52,8 @@ Aucune.
 ## Impasses
 | État | Ce que voit la personne |
 |---|---|
+| Lien d'une image | carte de lien, et comment coller l'image elle-même |
+| Fichier vidéo ou son déposé | la phrase : le mettre en ligne et coller son lien |
 | Accès refusé, document muet | phrase et « Réessayer » |
 | Aucun tableau | « Nouveau tableau », « Importer », les modèles |
 | Lecture seule | outils grisés avec la raison, « Réessayer d'écrire » |
