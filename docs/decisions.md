@@ -74,3 +74,4 @@ Tableau de 2 000 éléments (23/12/2026, 0.16.0, `test/perf/`), dans Chromium sa
 Firefox 162 (23/12/2026) : écrire, glisser, annuler, zoomer, carte mentale, calendrier, photo, exports PNG, PDF et SVG, sans erreur. Safari et les vrais lecteurs d'écran ne sont pas essayés.
 
 Cartes mentales de vrais outils (23/12/2026) : 21 fichiers trouvés dans des paquets npm publics (4 `.mm`, dont un avec les identifiants et les icônes de FreeMind, 17 `.opml`). Les 19 qui portent une carte valide donnent autant de sujets que de nœuds, icônes comptées ; un fichier sans nœud et un fichier mal formé sont refusés. Aucun `.xmind` fait par XMind n'a pu être trouvé.
+- **Événements de Calendar+ dans la suite (0.21.0)** : Board+ les demande (`GfsLink.demander`), Calendar+ les écrit. La fenêtre dit ce qui part ; les refusées restent des notes ; après un échec dont on ne sait pas s'il a écrit, la table est relue pour ne pas créer deux fois. App seule, Board+ écrit elle-même comme avant.

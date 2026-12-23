@@ -281,7 +281,7 @@ export function readingOrder(frames) {
   const rest = [...frames].sort((a, b) => a.y - b.y);
   const out = [];
   while (rest.length) {
-    const row = rest.filter(f => f.y < rest[0].y + rest[0].h / 2);
+    const row = rest.filter(f => f.y < rest[0].y + Math.max(1, rest[0].h || 0) / 2);
     out.push(...row.sort((a, b) => a.x - b.x));
     for (const f of row) rest.splice(rest.indexOf(f), 1);
   }

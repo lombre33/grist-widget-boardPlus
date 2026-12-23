@@ -351,7 +351,7 @@ export class App {
     this.emit('selection');
   }
   makeTasks(notes) { this.taskWindow ??= new TaskWindow(this); return this.taskWindow.open(notes); }
-  makeEvents(notes) { this.eventWindow ??= new EventWindow(this); return this.eventWindow.open(notes); }
+  makeEvents(notes, to) { this.eventWindow ??= new EventWindow(this); return this.eventWindow.open(notes, to); }
   insert(source, at) { this.insertWindow ??= new InsertWindow(this); this.insertWindow.open(source, at); }
   // ---------- l'extension « Design et maquettes » (js/ui/design-entry.js) ----------
   get studioOpen() { return Boolean(this.studio?.wanted); }

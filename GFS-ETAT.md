@@ -1,10 +1,13 @@
 # GFS-ETAT : Board+
 
-Mis à jour le 2026-12-23, pour la 0.20.1 (kit 0.52.0).
+Mis à jour le 2026-12-23, pour la 0.21.0 (kit 0.53.0).
 
 ## Consignes
 - 001 · faite · 0.15.0 · « Télécharger » joué dans une copie jetable de GFS (`8c5ca67`, vrai Grist, 700 × 400) : le ZIP porte le `.json` et le PDF, rien n'est écrit dans le document pendant la fabrication (ni élément, ni date, ni présence)
 - 002 · faite · 0.18.0 · mesuré par `test/browser/composants.cjs` à 700 × 400, clair français et sombre anglais : au plus un bleu plein par écran, un seul grisé (tirets, aucune transparence, 4,5:1 au moins, la raison en infobulle et au clic), plus aucun bouton `disabled`. Rejoué avec la 0.19.1 dans une copie jetable de GFS (`a3bdc4a3`, 700 × 400, clair français et sombre anglais) : mêmes mesures sur l'accueil, le tableau, l'atelier, « Insérer » et « Faire participer », aucun refus du courtier
+- 003 · lue · aucun code attendu ; `Board_Versions` reste hors de `partage.liees`, comme convenu
+- 004 · faite · 0.21.0 · message envoyé au porteur le 23/12 ; relevé dans « Dépendances : pourquoi celle-là »
+- 005 · faite · 0.21.0 · joué dans une copie jetable de GFS (`1d7af218`, grist-static, 700 × 400, français clair) avec une doublure de Calendar+ (la réception de votre sonde O, qui écrit dans `Calendrier_Events`) : Calendar+ installé depuis la fenêtre des apps, la question des tables, trois événements demandés, deux créés et changés en cartes reliées, un refusé (`GFS_ACCES`) resté en note avec sa raison ; et, avec votre manifeste actuel de Calendar+, le `GFS_REFUSE` dit à la personne. À rejouer avec la vraie Calendar+ après sa 028
 
 ### Ce que Board+ garde de différent (002) : au porteur de décider
 - **La fenêtre « Faire participer » et ses cartes** : décidé par le porteur le 23/12 : on garde une touche de couleur par sorte (sondage, quiz…), mais moins. Dans la fenêtre, elle ne reste que sur la pastille de la liste, le filet de la carte et les lettres des réponses ; liste, choix, interrupteurs et boutons sont ceux des autres fenêtres. Sur le tableau, « Lancer » prend la couleur de sa carte.
@@ -14,6 +17,7 @@ Mis à jour le 2026-12-23, pour la 0.20.1 (kit 0.52.0).
 - **Un bouton enfoncé** (`aria-pressed`) : fond `--accent-soft`, le kit n'ayant pas cet état.
 
 ## Changements qui touchent GFS
+- 2026-12-23 · 0.21.0 · kit 0.53.0 ; `gfs.json` : `actions.demander` (`calendrier`, `evenement.creer`) : **recopier `gfs.json`**, sans quoi la demande est refusée. Dans GFS, des notes choisies, une note lâchée sur un jour du cadre « calendrier » et « Ajouter un événement » passent par `GfsLink.demander`. Toujours une heure de début et une de fin, jamais de journée entière ; un titre de plus de 200 signes part coupé, son texte entier dans `note`. Après `GFS_ECHEC` ou `GFS_INACTIF`, Board+ relit `Calendrier_Events` et reconnaît par leur titre les événements arrivés. App seule, rien ne change. Ni table, ni droit, ni adresse de plus
 - 2026-12-23 · 0.20.0 · interface seulement (bords ombrés de ce qui défile, « Supprimer » dans la barre de la sélection, barre de présentation qui restait affichée, « Annuler » actif dès la première suppression, bandeau du vote jamais caché). Ni table, ni droit, ni adresse de plus.
 - 2026-12-23 · 0.19.0 · interface seulement (accueil, tableau vide, infobulles, téléphone, « Faire participer »). Ni table, ni droit, ni adresse de plus
 - 2026-12-23 · 0.18.0 · kit 0.52.0, `kit/css/composants.css` chargée en dernier (son grisé l'emporte) ; `gfs.json` : `design` pèse 96. Ni table, ni droit, ni adresse de plus
@@ -58,11 +62,11 @@ Pour la 0.4.0, seul l'import a été rejoué au même endroit : menu « Importer
 Rejoué dans une copie jetable de GFS (`82f6d4a`, grist-static, 700 × 400, vraie souris ; français clair, et anglais sombre avec `marque=0` pour l'annuaire, le rechargement et la corbeille) : Nouveau, Depuis un modèle, Importer, double-clic de l'explorateur, « Choisir un fichier », annuaire, Dupliquer, corbeille puis restauration, rechargement. Le courtier n'a rien refusé. **Pas rejoué** : les sondages et le modèle `meeting` de la 0.3.0, `ranger` un PDF (il faut un vrai serveur), le partage, les liens vers un fichier d'une autre app.
 
 ## Questions pour GFS
-- 001, point 3 · `Board_Versions` est dans `suppression.liees` mais pas dans `partage.liees`, exprès : une version nommée peut contenir ce qui a été retiré avant le partage. D'accord ?
+Aucune.
 
 ## Demandes à GFS
-- labo · `run-board-app.mjs` attend sept tables `Board_` ; il y en a huit depuis la 0.11.0 (`Board_Versions`). Ses vérifications « sept tables » et « sept pages » échouent pour cette seule raison. Il pose aussi sa première note au milieu du tableau vide, où se trouvent depuis la 0.19.0 des boutons de départ : viser plus haut (`box.y + 80`). Ainsi réglé, tout le reste passe avec la 0.19.1.
-- `actions` · 0.9.0 · Calendar+ : une action « créer des événements » (titre, début, fin, agenda) qu'une autre app puisse demander. D'ici là, dans GFS, des notes ne deviennent pas des événements de Calendar+. Accordée par le porteur le 23/12 : la 003 est attendue.
+- labo · `run-board-app.mjs` pose sa première note au milieu du tableau vide, où se trouvent depuis la 0.19.0 des boutons de départ : viser plus haut (`box.y + 80`).
+- `demander` · 0.21.0 · deux actions de plus chez Calendar+, sans urgence : changer la date d'un événement (le glisser d'un jour à l'autre dans le cadre « calendrier ») et corriger ses champs depuis sa carte. D'ici là, les deux restent grisés dans GFS avec la raison.
 - kit · 0.51.0 · `js/gfs-link.js` · `context()` laisse de côté `lecteurs` (absent de `FIXED`) : l'app ne peut pas savoir quels sites GFS joue. L'ajouter, avec l'événement `lecteurs`. D'ici là, Board+ se fie à sa propre déclaration.
 - kit · 0.52.0 · `css/composants.css` · un état enfoncé (`aria-pressed="true"`) pour `.gf-btn`, et une rangée de choix exclusifs : chaque app qui a une barre d'outils l'écrira sinon de son côté.
 - kit · 0.52.0 · `js/dialogs.js` · une confirmation `danger` a le même bouton bleu plein qu'une autre : un rouge dirait que « Supprimer » ne revient pas. Vu sur « Supprimer le tableau ».
@@ -74,6 +78,15 @@ Avec l'extension « Graphique » en mode CDN : ECharts 6.1.0 sur `https://cdn.js
 
 ## Bibliothèques que l'app charge elle-même
 ECharts 6.1.0, par l'extension `graphique` seulement, au premier graphique affiché. Des fichiers de police `@fontsource` 5.3.0, par l'extension `polices` seulement. `pdfjs` 1.0.0 (la copie de GFS), par l'extension `pdf` seulement, quand on pose un PDF. Aucune sans ces extensions.
+
+## Dépendances : pourquoi celle-là
+Vérifié le 23/12/2026 dans le registre npm (version, date, licence, paquet non abandonné) et sur osv.dev (aucun avis de sécurité sur ces versions). L'état des dépôts sources n'a pas été relu. Board+ seule n'en charge aucune.
+
+| Bibliothèque | Ce qu'elle fait | Sans elle ? | Version, dernière publication | Règle 19 |
+|---|---|---|---|---|
+| ECharts (Apache-2.0), extension `graphique` | dessine les graphiques d'un rapport de Grist BI posés sur un tableau | non : il faut le même moteur que Grist BI pour obtenir le même dessin ; les graphiques propres à Board+ (sondages) sont faits sans | 6.1.0, 19/05/2026 : la dernière, la même que GFS et Grist BI | dans la règle |
+| `@fontsource/*`, 23 polices (OFL-1.1, Roboto Slab en Apache-2.0), extension `polices` | les polices libres à l'écran et dans le PDF | oui pour les polices du système, qui restent le choix sans l'extension ; un PDF identique partout demande les fichiers | 5.3.0 ; la dernière est la 5.3.1 (06/12/2026), et la 5.3.2 (12/12/2026) pour Inter | **hors règle (c)** : un correctif de retard, comme Publipostage+ ; (a) et (b) tenues. La graisse normale des 23 polices est le même fichier, octet pour octet, dans la dernière version : rien ne changerait à l'écran. À monter le même jour dans les deux apps, sur décision du porteur |
+| pdf.js, le `pdfjs` 1.0.0 de GFS (`pdfjs-dist` 6.5.438, Apache-2.0), extension `pdf` | lit un PDF pour en poser les pages | non : aucun navigateur ne donne les pages d'un PDF à une page web | 6.5.438, 01/11/2026 : la dernière, la copie de GFS | dans la règle |
 
 ## Sécurité
 - S1 · tenue · politique dans `index.html`
@@ -96,9 +109,11 @@ ECharts 6.1.0, par l'extension `graphique` seulement, au premier graphique affic
 | Aucun fichier d'une autre app | la phrase, « Choisir un fichier » et « Poser un lien web » |
 | Graphique sans l'extension, ou app seule | grisé avec la raison ; dans GFS, « Ajouter l'extension » |
 | Rapport ou graphique retiré | la carte le dit |
+| Calendar+ refuse des événements, ou ne sait pas encore les recevoir | « 2 créés, 1 refusé », la raison, les refusées restent des notes prêtes à repartir, « Ouvrir Calendar+ » |
+| Calendar+ met longtemps à répondre | la fenêtre se ferme, le résultat s'annonce |
 | Note glissée sur un calendrier où l'on ne peut pas écrire | le jour s'entoure de rouge, la note revient, la raison est dite |
 | Note cachée d'une séance privée | sa place et sa couleur ; un double clic dit pourquoi |
-| Écrire dans une table de Calendar+, dans GFS | grisé avec la raison, « Ouvrir Calendar+ » |
+| Corriger ou déplacer un événement de Calendar+, dans GFS | grisé avec la raison, « Ouvrir Calendar+ » |
 | Accès refusé, document muet | phrase et « Réessayer » |
 | Aucun tableau | « Nouveau tableau », « Importer », les modèles |
 | Lecture seule | outils grisés avec la raison, « Réessayer d'écrire » |
