@@ -27,6 +27,7 @@ import { closeFloating, openMenu } from './ui/menu.js';
 import { measure } from './ui/render.js';
 import { say } from './ui/widgets.js';
 import * as windows from './ui/windows.js';
+import { startHint } from './ui/start.js';
 import { EventWindow } from './ui/events.js';
 import { TaskWindow } from './ui/tasks.js';
 import { InsertWindow } from './ui/insert.js';
@@ -240,9 +241,9 @@ export class App {
   }
   // Ce que la barre de la suite et les outils recouvrent n'est pas de la place pour le tableau.
   pads(small) {
-    const [top, right, bottom, left] = small ? [60, 24, 24, 64] : [76, 40, 64, 84];
+    const [top, right, bottom, left] = this.camera.rect.width <= 520 && this.camera.rect.height > 460 ? [100, 14, 110, 14] : small ? [60, 24, 24, 64] : [76, 40, 64, 84];
     const { top: t = 0, right: r = 0, bottom: b = 0, left: l = 0 } = this.clear ?? {};
-    const edge = Math.max(0, ...[this.toolbar.node, this.studio?.node].filter(Boolean).map(n => n.getBoundingClientRect().right));
+    const edge = Math.max(0, ...[this.toolbar.node, this.studio?.node].filter(n => n && n.offsetHeight >= n.offsetWidth).map(n => n.getBoundingClientRect().right));
     const props = this.props?.open ? this.props.node.offsetWidth + 12 : 0;
     return [top + t, right + r + props, bottom + b, Math.max(left + l, edge ? edge - this.stage.getBoundingClientRect().left + 16 : 0)];
   }
@@ -443,5 +444,5 @@ export class App {
   async pinBoard() {
     try { await this.ensureBoard(); const on = this.port.setting('board_open') === this.board.id; await this.port.saveSetting('board_open', on ? null : this.board.id); say(this.t(on ? 'board.unpinned' : 'board.pinned')); } catch (error) { this.failed(error, false); }
   }
-  texts() { this.hint.replaceChildren(h('b', null, this.t('hint.title')), h('p', null, this.t('hint.text'))); this.stage.setAttribute('aria-label', this.t('stage.label')); }
+  texts() { startHint(this); this.stage.setAttribute('aria-label', this.t('stage.label')); }
 }

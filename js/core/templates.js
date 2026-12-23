@@ -14,19 +14,19 @@ const lay = els => els.map((el, i) => ({ ...el, z: i + 1 }));
 
 function columns(t, id, colors, { w = 420, h = 620, samples = 1 } = {}) {
   const names = [1, 2, 3, 4].map(n => t(`tpl.${id}.${n}`)).slice(0, colors.length);
-  return lay([title(0, -90, t(`tpl.${id}`)), ...names.map((name, i) => frame(i * (w + 40), 0, w, h, name)),
+  return lay([title(0, -120, t(`tpl.${id}`)), ...names.map((name, i) => frame(i * (w + 40), 0, w, h, name)),
     ...names.flatMap((_, i) => Array.from({ length: samples }, (__, k) => note(i * (w + 40) + 30 + k * 180, 40, k || i ? '' : t('tpl.sample'), colors[i])))]);
 }
 const retro = t => columns(t, 'retro', ['green', 'pink', 'blue'], { samples: 2 });
 const kanban = t => columns(t, 'kanban', ['yellow', 'orange', 'green']);
 function swot(t) {
   const colors = ['green', 'orange', 'blue', 'pink'];
-  return lay([title(0, -90, t('tpl.swot')), ...colors.flatMap((c, i) => { const x = (i % 2) * 580; const y = Math.floor(i / 2) * 440; return [frame(x, y, 540, 380, t(`tpl.swot.${i + 1}`)), note(x + 30, y + 40, '', c)]; })]);
+  return lay([title(0, -120, t('tpl.swot')), ...colors.flatMap((c, i) => { const x = (i % 2) * 580; const y = Math.floor(i / 2) * 440; return [frame(x, y, 540, 380, t(`tpl.swot.${i + 1}`)), note(x + 30, y + 40, '', c)]; })]);
 }
 function empathy(t) {
   const who = shape('ellipse', 440, 310, 220, 160, t('tpl.empathy.who'), 'blue');
   const places = [[0, 0], [580, 0], [0, 420], [580, 420]];
-  return lay([title(0, -90, t('tpl.empathy')), ...places.flatMap(([x, y], i) => [frame(x, y, 520, 360, t(`tpl.empathy.${i + 1}`)), note(x + (i % 2 ? 320 : 30), y + (i > 1 ? 170 : 40), '', ['yellow', 'green', 'pink', 'purple'][i])]), who]);
+  return lay([title(0, -120, t('tpl.empathy')), ...places.flatMap(([x, y], i) => [frame(x, y, 520, 360, t(`tpl.empathy.${i + 1}`)), note(x + (i % 2 ? 320 : 30), y + (i > 1 ? 170 : 40), '', ['yellow', 'green', 'pink', 'purple'][i])]), who]);
 }
 function timeline(t) {
   const steps = [1, 2, 3, 4].map(n => shape('ellipse', (n - 1) * 300, 200, 60, 60, String(n), 'blue', { fill: 'solid' }));

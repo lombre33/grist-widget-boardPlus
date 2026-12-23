@@ -28,13 +28,14 @@ function place(node, r, side) {
   node.style.top = `${Math.max(4, Math.min(top, innerHeight - tall - 4))}px`;
 }
 // anchor : un élément, ou { x, y }. Rend vrai si le volet est ouvert (un second clic sur le même bouton le referme).
-export function openFloating(anchor, node, { side = 'below', focus = true } = {}) {
+export function openFloating(anchor, node, { side = 'below', focus = true, edge = null } = {}) {
   const id = anchor.dataset?.id ?? null;
   const again = open && (open.anchor === anchor || (id && open.id === id));
   closeFloating(false);
   if (again) return false;
   document.body.append(node);
-  const rect = rectOf(anchor);
+  const near = rectOf(anchor);
+  const rect = edge ? { left: near.left, right: edge.getBoundingClientRect().right, top: near.top, bottom: near.bottom } : near; // `edge` : la barre à ne pas recouvrir
   place(node, rect, side);
   Layers.raise(node);
   const away = e => { if (!node.contains(e.target) && !open?.sub?.node.contains(e.target) && !(anchor instanceof Element && anchor.contains(e.target))) closeFloating(false); };

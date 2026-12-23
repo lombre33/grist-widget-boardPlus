@@ -72,6 +72,7 @@ export function buildLayout(app, root) {
   app.presenter = new Presenter(app);
   app.home = new Home(app);
   app.keys = new Keys(app);
+  app.on('state', () => app.texts());
   root.append(app.topbar.node, app.banner, app.toolbar.node, app.contextbar.node, app.zoombar.node, app.presenter.node, app.home.node, app.files.input);
   app.on('camera', () => { if (app.cursor) app.lastCursor = app.cursor; });
   app.stage.addEventListener('pointermove', () => { app.lastCursor = app.cursor; });

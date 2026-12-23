@@ -39,6 +39,7 @@ export class ActivityForm {
     this.win.body.replaceChildren(h('div', { class: 'bp-insert' }, this.side, this.main));
     this.show(this.def.kind);
     this.win.show(this.main.querySelector('textarea'));
+    this.grow(); // dans une fenêtre encore cachée, un texte n'a pas de hauteur
   }
   show(kind) {
     const { t } = this.app;
@@ -47,7 +48,7 @@ export class ActivityForm {
     this.def.kind = kind;
     if (!this.timed) this.def.secs = kind === 'quiz' ? 20 : 0;
     this.side.replaceChildren(...KINDS.map(k => h('button', { type: 'button', role: 'tab', class: 'bp-tab', dataset: { kind: k, color: COLORS[k] }, 'aria-selected': String(k === kind), on: { click: () => { this.show(k); this.side.querySelector('[aria-selected="true"]').focus(); } } }, h('span', { class: 'bp-act-badge' }, icon(ICONS[k], 16)), t(`activity.${k}`))));
-    this.main.dataset.color = this.color || COLORS[kind];
+    this.main.dataset.color = this.color || COLORS[kind]; // la carte garde la couleur choisie sur le tableau
     this.draw();
     this.main.scrollTop = 0;
     this.main.querySelector('.bp-act-sheet').classList.add('bp-act-enter');
@@ -87,7 +88,7 @@ export class ActivityForm {
     const asks = kind !== 'ranking';
     this.idea = h('div', { class: 'bp-act-idea' });
     const question = h('textarea', { class: 'bp-act-ask', rows: 1, maxlength: LIMITS.question, placeholder: t(`activity.${kind}.example`), 'aria-label': t(asks ? 'activity.question' : 'activity.heading'), on: { input: () => { def.question = question.value.replace(/\n+/g, ' '); grow(); this.check(); }, keydown: e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); this.main.querySelector('.bp-act-option input, .bp-act-fields input')?.focus(); } } } });
-    const grow = () => { question.style.height = 'auto'; question.style.height = `${question.scrollHeight}px`; };
+    const grow = this.grow = () => { question.style.height = 'auto'; question.style.height = `${question.scrollHeight}px`; };
     question.value = def.question;
     const sheet = h('div', { class: 'bp-act-sheet' }, h('div', { class: 'bp-act-top' }, icon(ICONS[kind], 15), h('span', null, t(`activity.${kind}`)), this.idea), question, h('p', { class: 'bp-muted' }, t(`activity.${kind}.why`)), isChoice(kind) ? this.options() : kind === 'scale' ? this.steps() : this.ghost(kind));
     const set = [];

@@ -49,7 +49,7 @@ function scene() {
   const d = shape('rect', 1030, 230, 170, 70, s4, 'pink');
   const card = (x, y, as, table, row, cols) => el('card', x, y, 270, 124, { color: 'gray', link: { kind: 'row', table, row, as, cols } });
   const list = [
-    el('text', 0, -100, 900, 50, { text: say('title'), style: { size: 34, bold: true } }), el('frame', 0, 0, 640, 520, { text: say('ideas') }), el('frame', 700, 0, 560, 520, { text: say('path') }), el('frame', 0, 600, 1260, 220, { text: say('follow') }),
+    el('text', 0, -130, 900, 50, { text: say('title'), style: { size: 34, bold: true } }), el('frame', 0, 0, 640, 520, { text: say('ideas') }), el('frame', 700, 0, 560, 520, { text: say('path') }), el('frame', 0, 600, 1260, 220, { text: say('follow') }),
     ...say('notes').map((text, i) => el('note', 40 + (i % 3) * 190, 50 + Math.floor(i / 3) * 220, 170, 170, { text, color: colors[i] })),
     a, b, c, d, link(a, b), link(b, c, { text: I18n.t('common.yes') }), link(b, d, { text: I18n.t('common.no'), style: { s1: 'e', s2: 'w' } }), link(d, a, { style: { route: 'curve', dash: true, s1: 'n', s2: 'e' } }),
     card(40, 650, 'task', 'Tasks', 1, { title: 'Title', status: 'Status', person: 'Assignee', due: 'Due' }), card(340, 650, 'task', 'Tasks', 2, { title: 'Title', status: 'Status', person: 'Assignee', due: 'Due' }),

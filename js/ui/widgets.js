@@ -29,7 +29,7 @@ export function button({ id, icon: name, text, label, key, active, reason, expla
   const own = ['wide', 'chip', 'name', 'go'].includes(kind) ? ` bp-btn-${kind}` : '';
   const node = h('button', {
     type: 'button', class: `gf-btn${look} bp-btn${text ? '' : ' bp-btn-icon'}${own}`, title: label ? `${label}${key ? ` (${key})` : ''}` : null, 'aria-label': text ? null : label,
-    'aria-pressed': active === undefined ? null : String(Boolean(active)), 'aria-haspopup': menu ? 'true' : null, dataset: id ? { id } : {},
+    'aria-pressed': active === undefined ? null : String(Boolean(active)), 'aria-haspopup': menu ? 'true' : null, dataset: { ...(id ? { id } : {}), ...(key ? { key } : {}) },
     on: { click: event => run?.(event.currentTarget) },
   }, name && icon(name, size), dot && h('span', { class: 'bp-dot', dataset: { color: dot } }), text && h('span', { class: 'bp-btn-text' }, text), menu && text && icon('down', 12));
   return grey(node, reason, explain);
