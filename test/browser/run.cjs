@@ -535,6 +535,7 @@ for (const [name, options] of [['700 x 400', { width: 700, height: 400 }], ['700
 
 require('./design.cjs')(test);
 require('./cartes.cjs')(test);
+require('./echanges.cjs')(test);
 require('./videos.cjs')(test);
 require('./fiches.cjs')(test);
 require('./apps.cjs')(test);
