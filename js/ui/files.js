@@ -47,9 +47,9 @@ function download(blob, name) {
 export class Files {
   constructor(app) {
     this.app = app;
-    this.input = h('input', { type: 'file', class: 'bp-hidden', multiple: true, accept: TYPES, tabindex: -1, 'aria-hidden': 'true', on: { change: () => { const list = [...this.input.files]; this.input.value = ''; this.dropped(list); } } });
+    this.input = h('input', { type: 'file', class: 'bp-hidden', multiple: true, accept: TYPES, tabindex: -1, 'aria-hidden': 'true', on: { change: () => { const list = [...this.input.files]; this.input.value = ''; this.dropped(list, this.at); } } });
   }
-  pick(kind = '') { this.input.accept = kind === 'image' ? 'image/*' : TYPES; this.input.click(); }
+  pick(kind = '', at = null) { this.at = at; this.input.accept = kind === 'image' ? 'image/*' : TYPES; this.input.click(); }
 
   async dropped(files, at = null) {
     const { app } = this;
@@ -175,21 +175,23 @@ export class Files {
     return new Blob([toPdf(pages)], { type: 'application/pdf' });
   }
   imagesOf(list) { return Object.fromEntries(list.filter(el => el.style.image && this.app.sync.images.get(el.style.image)).map(el => [el.style.image, this.app.sync.images.get(el.style.image)])); }
+  // Une image montre ce que montre l'écran : ce qui est replié n'y est pas. Un fichier à rouvrir et une carte mentale gardent tout.
   // format : 'png' | 'svg' | 'board' | 'excalidraw' | 'pdf' | 'gfs' (le PDF rangé dans GFS). keys : la sélection, ou tout.
   async export(format, keys = null) {
     const { app } = this;
     const { t } = app;
     const list = this.scene(keys);
     if (!list.length) { say(t('export.empty')); return; }
+    const seen = list.filter(el => !app.store.hidden.has(el.key));
     const name = slug(app.board?.name || t('board.untitled'));
     if (format === 'mind') { app.mind.export(list, (data, f) => { try { download(new Blob([data], { type: `${f.mime};charset=utf-8` }), `${name}.${f.ext}`); } catch (error) { say(t('export.failed'), { bad: true }); } }); return; }
     const json = value => new Blob([JSON.stringify(value)], { type: 'application/json' });
     try {
-      if (format === 'gfs') { await this.deposit(await this.pdf(list), `${name}.pdf`); return; }
-      if (format === 'png') download(await this.png(list), `${name}.png`);
-      else if (format === 'pdf') download(await this.pdf(list), `${name}.pdf`);
-      else if (format === 'svg') download(new Blob([this.svg(list).svg], { type: 'image/svg+xml' }), `${name}.svg`);
-      else if (format === 'excalidraw') download(json(toExcalidraw(list, { get: k => app.store.get(k), imageOf: el => app.sync.images.get(el.style.image), textOf: el => (el.type === 'activity' ? app.activities.asText(el) : app.titleOf(el)) })), `${name}.excalidraw`);
+      if (format === 'gfs') { await this.deposit(await this.pdf(seen), `${name}.pdf`); return; }
+      if (format === 'png') download(await this.png(seen), `${name}.png`);
+      else if (format === 'pdf') download(await this.pdf(seen), `${name}.pdf`);
+      else if (format === 'svg') download(new Blob([this.svg(seen).svg], { type: 'image/svg+xml' }), `${name}.svg`);
+      else if (format === 'excalidraw') download(json(toExcalidraw(seen, { get: k => app.store.get(k), imageOf: el => app.sync.images.get(el.style.image), textOf: el => (el.type === 'activity' ? app.activities.asText(el) : app.titleOf(el)) })), `${name}.excalidraw`);
       else download(json({ [MARK]: true, name: app.board?.name ?? '', elements: list, images: this.imagesOf(list) }), `${name}.board.json`);
     } catch (error) { say(t('export.failed'), { bad: true }); }
   }

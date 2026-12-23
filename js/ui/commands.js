@@ -1,5 +1,6 @@
 // Ce que la personne fait à la sélection : un geste = une étape d'annulation. Chaque commande vérifie elle-même qu'elle peut écrire.
 import { align, boxOf, distribute, frameOf, lineEnds, tidy } from '../core/geometry.js';
+import { below } from '../core/branch.js';
 import { canon, cloneAll, isLocked, newKey, normalize } from '../core/model.js';
 import { extentOf } from '../core/svg.js';
 import { isMermaid, isOutline, readMap } from '../core/mindread.js';
@@ -29,10 +30,12 @@ export class Commands {
       const el = this.store.get(key);
       if (!el || isLocked(el)) continue;
       out.add(key);
+      if (this.store.folded(el)) for (const k of this.#tucked(el)) out.add(k); // ce que l'élément replié cache le suit
       if (el.type === 'frame') for (const o of all) if (!isLocked(o) && o.type !== 'line' && frameOf(o, frames)?.key === key) out.add(o.key);
     }
     return out;
   }
+  #tucked(el) { const { hidden, kin } = this.store; return el.type === 'frame' ? this.store.list().filter(o => o.style.in === el.key).map(o => o.key) : [...below(kin, el.key)].filter(k => hidden.has(k)); }
   #endpoint = (line, end) => { const [a, b] = lineEnds(line, k => this.store.get(k)); const p = (end === 'from' ? a : b).p; return [p.x, p.y]; };
   #withContents(list) {
     const keys = new Set(list.map(el => el.key));
@@ -55,7 +58,7 @@ export class Commands {
     return { key: el.key, style };
   }
   remove() {
-    const keys = this.free.map(el => el.key);
+    const keys = this.free.flatMap(el => [el.key, ...(this.store.folded(el) ? this.#tucked(el) : [])]);
     if (!this.#can() || !keys.length) return;
     this.store.remove(keys);
     this.app.select([]);
@@ -132,7 +135,9 @@ export class Commands {
     return { x: all.x + all.w + 120 + u.w / 2, y: all.y + u.h / 2 };
   }
   // Pose une liste d'éléments au milieu de l'écran (ou autour de `at`), et la choisit.
-  drop(list, at = null) {
+  // `next` : l'endroit choisi avant d'ouvrir une fenêtre, pour le prochain ajout.
+  drop(list, at = this.next ?? null) {
+    this.next = null;
     if (!list.length || !this.#can()) return [];
     const map = new Map(list.map(el => [el.key, el]));
     const u = extentOf(list, k => map.get(k));
@@ -158,7 +163,7 @@ export class Commands {
     const card = el.type === 'card' || el.type === 'image' || el.type === 'frame' || el.type === 'text' || el.type === 'activity';
     const base = card ? { type: 'note', w: 180 * scale, h: 180 * scale, color: this.app.options.noteColor, style: {} } : { type: el.type, w: el.w, h: el.h, color: el.color, style: { ...el.style, locked: undefined } };
     const box = { ...base, x: el.x + el.w / 2 - base.w / 2 + dx * (el.w / 2 + base.w / 2 + gap), y: el.y + el.h / 2 - base.h / 2 + dy * (el.h / 2 + base.h / 2 + gap) };
-    const busy = b => this.store.list().some(o => o.type !== 'frame' && o.type !== 'line' && Math.abs(boxOf(o).x - b.x) < b.w * 0.6 && Math.abs(boxOf(o).y - b.y) < b.h * 0.6);
+    const busy = b => this.store.seen().some(o => o.type !== 'frame' && o.type !== 'line' && Math.abs(boxOf(o).x - b.x) < b.w * 0.6 && Math.abs(boxOf(o).y - b.y) < b.h * 0.6);
     for (let i = 0; busy(box) && i < 20; i++) { if (dx) box.y += base.h + 24 * scale; else box.x += base.w + 24 * scale; }
     const opposite = { n: 's', s: 'n', e: 'w', w: 'e' }[side];
     let made = null;

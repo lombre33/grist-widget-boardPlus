@@ -49,13 +49,14 @@ export class Pointer {
     this.gesture = this.begin(e);
     app.gesture = Boolean(this.gesture && !this.gesture.quiet);
   }
-  spot(e) { const top = document.elementsFromPoint(e.clientX, e.clientY).find(n => n.closest('.bp-node, .bp-float-bar')); return top?.closest('.bp-link, .bp-play, .bp-page-show') ?? null; }
+  spot(e) { const top = document.elementsFromPoint(e.clientX, e.clientY).find(n => n.closest('.bp-node:not([data-type="line"]), .bp-float-bar')); return top?.closest('.bp-link, .bp-play, .bp-page-show, .bp-fold, .bp-tick') ?? null; }
   begin(e) {
     const { app } = this;
     // La pastille d'un lien et le bouton d'une vidéo répondent au premier clic, même sous la bordure de la sélection.
     app.video.stop();
+    app.commands.next = null;
     const link = e.button === 0 && ['select', 'hand'].includes(app.tool) && this.spot(e);
-    if (link) { const el = this.store.get(link.closest('.bp-node').dataset.key); if (el && link.matches('.bp-page-show')) app.pages.show(el); else if (el) app.openCard(el); return null; }
+    if (link) { const el = this.store.get(link.closest('.bp-node').dataset.key); if (el && link.matches('.bp-fold')) app.map.toggle(el); else if (el && link.matches('.bp-tick')) app.map.check(el, Number(link.dataset.line)); else if (el && link.matches('.bp-page-show')) app.pages.show(el); else if (el) app.openCard(el); return null; }
     if (e.button === 1 || e.button === 2 || this.space || app.tool === 'hand' || app.mode === 'present') return e.button === 2 ? this.menu(e) : this.pan(e);
     if (e.button !== 0) return null;
     const act = e.target.closest('[data-act]')?.dataset.act;
@@ -122,7 +123,7 @@ export class Pointer {
     return { quiet: true, move: ev => {
       const box = boundsOfPoints([from, this.at(ev)]);
       this.app.overlay.setLasso(box);
-      const inside = this.store.list().filter(el => contains(box, el.type === 'line' ? linePath(el, k => this.store.get(k)).box : boxOf(el)));
+      const inside = this.store.seen().filter(el => contains(box, el.type === 'line' ? linePath(el, k => this.store.get(k)).box : boxOf(el)));
       this.app.select([...kept, ...inside.flatMap(el => this.app.withGroup(el.key))]);
     } };
   }
@@ -146,7 +147,7 @@ export class Pointer {
       const boxes = start.filter(el => el.type !== 'line').map(boxOf);
       whole = union(boxes);
       const view = app.camera.view();
-      others = app.options.snap && whole ? this.store.list().filter(el => !keys.has(el.key) && el.type !== 'line' && el.type !== 'pen').map(boxOf).filter(b => b.x < view.x + view.w && b.x + b.w > view.x && b.y < view.y + view.h && b.y + b.h > view.y).slice(0, 300) : [];
+      others = app.options.snap && whole ? this.store.seen().filter(el => !keys.has(el.key) && el.type !== 'line' && el.type !== 'pen').map(boxOf).filter(b => b.x < view.x + view.w && b.x + b.w > view.x && b.y < view.y + view.h && b.y + b.h > view.y).slice(0, 300) : [];
       return true;
     };
     const g = { writes: false, move: ev => {

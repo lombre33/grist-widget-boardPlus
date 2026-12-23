@@ -8,7 +8,7 @@ import { extentOf } from './core/svg.js';
 import { isDenied, missingTables } from './grist/port.js';
 import { canHoldLink, isLocked, normalize, round } from './core/model.js';
 import { LINE, sizeOf, textPad, wrap } from './core/textfit.js';
-import { scaleAt } from './core/geometry.js';
+import { contains, scaleAt } from './core/geometry.js';
 import { OPTION_MAX } from './core/activity.js';
 import { fromTemplate } from './core/templates.js';
 import { Store } from './core/store.js';
@@ -261,7 +261,7 @@ export class App {
     this.overlay.drawPins();
   }
   fit(list = null, smooth = true) {
-    const all = list ?? this.store.list();
+    const all = list ?? this.store.seen();
     const small = this.camera.rect.width < 760;
     this.camera.fit(extentOf(all, k => this.store.get(k)), { smooth, max: list?.length === 1 ? Math.max(1.5, this.camera.z) : 1.25, pad: this.pads(small) });
   }
@@ -274,6 +274,9 @@ export class App {
   // ---------- créer et décrire ----------
   noteAt(p, like = null) { const w = like?.w ?? 180 * this.scale; const tall = like?.h ?? 180 * this.scale; return normalize({ type: 'note', x: round(p.x - w / 2), y: round(p.y - tall / 2), w, h: tall, color: like?.color ?? this.options.noteColor, z: this.store.topZ() + 1, by: this.me.name }); }
   #write(el) { this.store.begin(); this.store.add(el); this.setTool('select'); this.select([el.key]); this.editor.start(el.key); }
+  // Pose un élément au point `p` (son centre) et s'y met à écrire.
+  writeAt(el, p) { if (this.canEdit()) this.#write({ ...el, x: round(p.x - el.w / 2), y: round(p.y - el.h / 2) }); }
+  keepInView(el) { if (!contains(this.camera.view(), el)) this.camera.centerOn({ x: el.x + el.w / 2, y: el.y + el.h / 2 }); }
   addNote(p, like = null) { if (this.canEdit()) this.#write(this.noteAt(p, like)); }
   addText(p) { if (this.canEdit()) this.#write(normalize({ type: 'text', x: round(p.x), y: round(p.y - 17 * this.scale), w: 280 * this.scale, h: 34 * this.scale, style: this.scale === 1 ? {} : { size: round(20 * this.scale) }, z: this.store.topZ() + 1, by: this.me.name })); }
   // Un texte libre : tirer un côté change sa largeur, tirer le coin change aussi la taille des lettres.
@@ -298,9 +301,9 @@ export class App {
   }
   makeTasks(notes) { this.taskWindow ??= new TaskWindow(this); return this.taskWindow.open(notes); }
   makeEvents(notes) { this.eventWindow ??= new EventWindow(this); return this.eventWindow.open(notes); }
-  insert(source) { this.insertWindow ??= new InsertWindow(this); this.insertWindow.open(source); }
+  insert(source, at) { this.insertWindow ??= new InsertWindow(this); this.insertWindow.open(source, at); }
   help() { windows.help(this); }
-  pickTemplate() { windows.pickTemplate(this); }
+  pickTemplate(at) { windows.pickTemplate(this, at); }
   search() { windows.search(this, this.root.querySelector('[data-id="search"]')); }
   openCard(el) { return windows.openCard(this, el); }
   statusMenu(key) { windows.statusMenu(this, key); }
@@ -312,18 +315,22 @@ export class App {
     const locked = list.every(isLocked);
     const reason = locked ? t('why.locked') : undefined;
     const notes = list.filter(el => ['note', 'text', 'shape'].includes(el.type) && el.text.trim());
-    return [notes.length > 1 && notes.length <= OPTION_MAX ? { label: t('activity.fromNotes'), icon: 'rapport', run: () => this.activities.fromNotes(notes) } : undefined, { label: t('do.duplicate'), icon: 'copy', key: t('key.duplicate'), reason, run: () => c.duplicate() }, { label: t('do.front'), icon: 'front', key: ']', reason, run: () => c.stack(true) }, { label: t('do.back'), icon: 'back', key: '[', reason, run: () => c.stack(false) }, null,
+    const [one, other] = list;
+    const foldable = !other && this.map.canFold(one);
+    const folded = foldable && this.store.folded(one);
+    const branch = !other && this.store.kin.kids.has(one.key);
+    return [...(foldable ? [{ label: t(folded ? 'map.unfold' : 'map.fold'), icon: folded ? 'plus' : 'minus', key: folded ? '+' : '−', run: () => this.map.toggle(one) }] : []), ...(branch ? [{ label: t('map.tidy'), icon: 'tidy', reason, run: () => this.map.tidy(one.key) }] : []), foldable ? null : undefined, notes.length > 1 && notes.length <= OPTION_MAX ? { label: t('activity.fromNotes'), icon: 'rapport', run: () => this.activities.fromNotes(notes) } : undefined, { label: t('do.duplicate'), icon: 'copy', key: t('key.duplicate'), reason, run: () => c.duplicate() }, { label: t('do.front'), icon: 'front', key: ']', reason, run: () => c.stack(true) }, { label: t('do.back'), icon: 'back', key: '[', reason, run: () => c.stack(false) }, null,
       { label: t(locked ? 'do.unlock' : 'do.lock'), icon: locked ? 'unlock' : 'lock', key: t('key.lock'), run: () => c.lock(!locked) }, ...(list.length === 1 && canHoldLink(list[0]) ? [{ label: t('do.link'), icon: 'link', reason, run: () => this.setLink(list[0]) }] : []), { label: t('do.exportSelection'), icon: 'export', run: () => this.exportMenu([...c.moving(), ...this.sel]) }, null,
       { label: t('do.delete'), icon: 'trash', key: t('key.delete'), danger: true, reason, run: () => c.remove() }];
   }
   contextMenu(e, key) {
     const at = { x: e.clientX, y: e.clientY };
     const { t } = this;
-    if (key && !this.readOnly) { openMenu(at, this.selectionMenu(), { label: t('do.more') }); return; }
+    if (key && !this.readOnly) { const el = this.sel.size === 1 && this.selected()[0]; openMenu(at, [this.adding.entry(this.camera.toWorld(e.clientX, e.clientY), el && !['line', 'frame', 'pen'].includes(el.type) ? el : null), null, ...this.selectionMenu()], { label: t('do.more') }); return; }
     const reason = this.readOnly ? t('state.readOnlyWhy') : undefined;
     const p = this.camera.toWorld(e.clientX, e.clientY);
-    openMenu(at, [{ label: t('tool.note'), icon: 'note', key: 'N', reason, run: () => this.addNote(p) }, { label: t('tool.text'), icon: 'text', key: 'T', reason, run: () => this.addText(p) }, { label: t('tool.insert'), icon: 'insert', key: 'I', reason, run: () => this.insert() }, { label: t('tool.comment'), icon: 'comment', key: 'C', reason, run: () => this.comments.compose(p) }, null,
-      { label: t('do.selectAll'), icon: 'select', key: t('key.all'), run: () => this.select(this.store.list().filter(el => !isLocked(el)).map(el => el.key)) }, { label: t('zoom.fit'), icon: 'fit', key: t('key.fit'), run: () => this.fit() }], { label: t('do.more') });
+    openMenu(at, [this.adding.entry(p), null, { label: t('tool.note'), icon: 'note', key: 'N', reason, run: () => this.addNote(p) }, { label: t('tool.text'), icon: 'text', key: 'T', reason, run: () => this.addText(p) }, { label: t('map.new'), icon: 'map', key: 'D', reason, run: () => this.map.root(p) }, { label: t('tool.comment'), icon: 'comment', key: 'C', reason, run: () => this.comments.compose(p) }, null,
+      { label: t('do.selectAll'), icon: 'select', key: t('key.all'), run: () => this.select(this.store.seen().filter(el => !isLocked(el)).map(el => el.key)) }, { label: t('zoom.fit'), icon: 'fit', key: t('key.fit'), run: () => this.fit() }], { label: t('do.more') });
   }
   exportMenu(keys = null) {
     const { t } = this;

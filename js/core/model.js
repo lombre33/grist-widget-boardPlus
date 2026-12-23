@@ -82,6 +82,7 @@ export function cloneAll(list, { dx = 0, dy = 0, by = '', zFrom = 0, endpoint = 
   const groups = new Map();
   return [...list].sort((a, b) => a.z - b.z).map((el, i) => {
     const copy = normalize({ ...structuredClone(el), key: keys.get(el.key), x: el.x + dx, y: el.y + dy, z: zFrom + i + 1, by: by || el.by });
+    if (el.style.in) copy.style = canon({ ...copy.style, in: keys.get(el.style.in) });
     if (el.group) { if (!groups.has(el.group)) groups.set(el.group, newKey()); copy.group = groups.get(el.group); }
     if (el.type === 'line') {
       for (const [end, point] of [['from', 'p1'], ['to', 'p2']]) {

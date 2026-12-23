@@ -4,6 +4,7 @@ import { icon, hasIcon, svg } from './icons.js';
 import { boxOf, capPath, intersects, linePath, penPath, shapePath, textBox } from '../core/geometry.js';
 import { LINE, sizeOf } from '../core/textfit.js';
 import { canHoldLink, isKnown } from '../core/model.js';
+import { below, boxLines, hasBoxes } from '../core/branch.js';
 import { canPicture, pageOf, SITES, videoOf } from '../core/video.js';
 import { cardLines } from '../core/cards.js';
 
@@ -34,7 +35,40 @@ export class Renderer {
     this.cull();
   }
   // L'ordre d'empilement est celui de la liste ; l'ordre du document reste stable (déplacer un nœud lui ferait perdre le focus).
-  order() { this.app.store.list().forEach((el, i) => { const n = this.nodes.get(el.key); if (n && n.dataset.z !== String(i)) { n.dataset.z = String(i); n.style.zIndex = String(i + 1); } }); }
+  // Un trait qui part d'une tête de branche se dessine juste sous elle : son bouton − ou + reste visible et cliquable.
+  order() {
+    this.folds();
+    const list = this.app.store.list();
+    const { kids } = this.app.store.kin;
+    const rank = new Map(list.map((el, i) => [el.key, 2 * i + 2]));
+    for (const el of list) {
+      const n = this.nodes.get(el.key);
+      const heads = el.type === 'line' ? [el.from, el.to].filter(k => kids.has(k)).map(k => rank.get(k) - 1) : [];
+      const z = String(Math.min(rank.get(el.key), ...heads));
+      if (n && n.dataset.z !== z) { n.dataset.z = z; n.style.zIndex = z; }
+    }
+  }
+  // Ce qui est replié ne s'affiche pas ; chaque tête de branche et chaque cadre porte son bouton − ou +.
+  folds() { for (const [key, n] of this.nodes) this.fold(key, n); }
+  fold(key, n) {
+    const { store, t } = this.app;
+    const { hidden, kin } = store;
+    n.classList.toggle('bp-folded', hidden.has(key));
+    const el = store.get(key);
+    const kids = kin.kids.has(key);
+    const old = n.querySelector(':scope > .bp-fold');
+    if (!el || (!kids && el.type !== 'frame')) { old?.remove(); return; }
+    const on = store.folded(el);
+    const count = on ? (kids ? below(kin, key).size : store.list().filter(o => o.style.in === key && o.type !== 'line').length) : 0;
+    const side = el.type === 'frame' ? 'title' : kin.sides.get(key);
+    const quiet = !on && kids && !kin.mind.has(key);
+    const unit = kids ? (el.style.size ?? 14) / (el.style.mind || el.style.size >= 20 ? 20 : 14) : 1;
+    const sig = `${on}${count}${side}${quiet}${unit}${this.app.lang}`;
+    if (old?.dataset.sig === sig) return;
+    const b = h('button', { type: 'button', tabindex: -1, class: `bp-fold bp-fold-${side}${quiet ? ' bp-fold-quiet' : ''}${on ? ' bp-fold-on' : ''}`, dataset: { sig }, 'aria-expanded': String(!on), title: t(on ? 'map.unfold' : 'map.fold'), 'aria-label': t(on ? 'map.unfold' : 'map.fold') }, icon(on ? 'plus' : 'minus', 12), count ? h('span', null, String(count)) : null);
+    if (old) old.replaceWith(b); else n.append(b);
+    b.style.setProperty('--unit', String(unit));
+  }
   cull() {
     const list = this.app.store.list();
     const all = list.length <= CULL;
@@ -60,12 +94,13 @@ export class Renderer {
     n.classList.toggle('bp-locked', Boolean(el.style.locked));
     n.classList.toggle('bp-selected', this.app.sel.has(key));
     n.dataset.color = el.color;
-    if (el.type === 'line') { this.line(n, el); return; }
+    if (el.type === 'line') { this.line(n, el); this.fold(key, n); return; }
     Object.assign(n.style, { width: `${el.w}px`, height: `${el.h}px`, transform: `translate(${el.x}px, ${el.y}px)${el.rot ? ` rotate(${el.rot}deg)` : ''}` });
     if (this.editing === key) { this.type(n.querySelector('.bp-text'), el); return; }
     const paint = { note: this.note, text: this.textual, shape: this.shape, frame: this.frame, pen: this.pen, image: this.image, card: this.card, activity: this.activity }[el.type] ?? this.unknown;
     paint.call(this, n, el);
     this.badge(n, el);
+    this.fold(key, n);
   }
 
   // Le bloc de texte d'un élément : sa taille, sa place, son alignement.
@@ -77,7 +112,9 @@ export class Renderer {
     if (el.type !== 'frame') Object.assign(node.parentElement.style, { left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px`, height: `${box.h}px` });
     return node;
   }
-  textIn(el) { const t = h('div', { class: 'bp-text' }, el.text); const wrap = h('div', { class: 'bp-textbox' }, t); this.type(t, el); return wrap; }
+  // Une ligne « [ ] » se montre en case ; en écrivant, le texte redevient tel qu'il est.
+  boxes(text) { return boxLines(text).flatMap((l, i) => [i ? '\n' : '', ...(l.box ? [l.lead, h('button', { type: 'button', tabindex: -1, class: 'bp-tick', dataset: { line: i }, role: 'checkbox', 'aria-checked': String(l.on), 'aria-label': l.text }, l.on ? '☑' : '☐'), l.on ? h('s', null, ` ${l.text}`) : ` ${l.text}`] : [l.text])]); }
+  textIn(el) { const t = h('div', { class: 'bp-text' }, hasBoxes(el.text) ? this.boxes(el.text) : el.text); const wrap = h('div', { class: 'bp-textbox' }, t); this.type(t, el); return wrap; }
   label(n, word, text) { n.setAttribute('aria-label', text ? `${word} : ${text}` : word); }
 
   note(n, el) { n.replaceChildren(this.textIn(el), ...(el.by && el.h >= 110 ? [h('span', { class: 'bp-by' }, el.by)] : [])); this.label(n, this.app.t('el.note'), el.text); }

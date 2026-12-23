@@ -70,6 +70,19 @@
 
 .bp-link { position: absolute; right: 14px; bottom: -11px; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 1px solid var(--border-strong); border-radius: 50%; background: var(--surface); color: var(--accent-ink); cursor: pointer; pointer-events: auto; } .bp-link:hover { background: var(--accent-soft); }
 
+/* ---------- replier, cocher ---------- */
+.bp-folded { display: none !important; }
+.bp-fold { position: absolute; display: inline-flex; align-items: center; justify-content: center; gap: 2px; min-width: 20px; height: 20px; padding: 0 3px; border: 1px solid var(--border-strong); border-radius: var(--radius-pill, 99px); background: var(--surface); color: var(--text-muted); font-family: inherit; font-weight: 600; font-size: 11px; line-height: 1; cursor: pointer; pointer-events: auto; }
+.bp-fold:hover, .bp-fold-on { color: var(--on-accent); background: var(--accent-solid); border-color: var(--accent-solid); }
+/* À la taille du sujet, et jusqu'à deux fois plus grand quand on s'éloigne : il reste cliquable. */
+.bp-fold-e, .bp-fold-w, .bp-fold-s, .bp-fold-n { transform: scale(clamp(var(--unit, 1), var(--inv, 1), 2 * var(--unit, 1))); }
+.bp-fold-e { left: calc(100% + 8px * var(--unit, 1)); top: calc(50% - 10px); transform-origin: 0 50%; } .bp-fold-w { right: calc(100% + 8px * var(--unit, 1)); top: calc(50% - 10px); transform-origin: 100% 50%; } .bp-fold-s { top: calc(100% + 8px * var(--unit, 1)); left: calc(50% - 10px); transform-origin: 50% 0; } .bp-fold-n { bottom: calc(100% + 8px * var(--unit, 1)); left: calc(50% - 10px); transform-origin: 50% 100%; }
+.bp-fold-quiet { opacity: 0; transition: opacity .12s; } .bp-node:hover > .bp-fold-quiet, .bp-selected > .bp-fold-quiet { opacity: 1; }
+.bp-fold-title { left: 0; bottom: calc(100% + 5px * var(--inv, 1)); transform: scale(var(--inv, 1)); transform-origin: 0 100%; } .bp-frame > .bp-frame-title { left: calc(26px * var(--inv, 1)); }
+.bp-fold-title.bp-fold-on { bottom: auto; top: 12px; left: 12px; transform: none; }
+.bp-tick { padding: 0; border: 0; background: none; color: var(--accent-ink); font: inherit; cursor: pointer; pointer-events: auto; } .bp-tick[aria-checked="true"] + s { opacity: .6; }
+@media (hover: none) { .bp-fold-quiet { opacity: 1; } }
+
 /* ---------- vidéos ---------- */
 .bp-poster { flex: 1; min-height: 0; display: grid; place-items: center; background: var(--bp-ink); border-radius: var(--radius-sm); box-shadow: inset 0 0 0 1px var(--border-strong); overflow: hidden; }
 .bp-poster { position: relative; } .bp-poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; pointer-events: none; }
@@ -116,6 +129,6 @@
 
 /* ---------- présenter ---------- */
 [data-mode="present"] .bp-stage { background-image: none; cursor: default; }
-[data-mode="present"] .bp-frame-title, [data-mode="present"] .bp-hint { display: none; }
+[data-mode="present"] .bp-frame-title, [data-mode="present"] .bp-fold-title, [data-mode="present"] .bp-hint { display: none; }
 @media (prefers-reduced-motion: reduce) { .bp-cursor { transition: none; } .bp-burst span { animation-duration: .01s; } }
 @media (pointer: coarse) { .bp-handle::after, .bp-end::after, .bp-anchor::after, .bp-rotate::after { inset: -14px; } .bp-btn { height: 38px; } .bp-btn-icon { width: 38px; } }

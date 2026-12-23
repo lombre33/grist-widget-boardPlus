@@ -1,6 +1,7 @@
 // L'état du tableau ouvert : ses éléments, l'annulation et les abonnés. Sans DOM ni Grist. Tout changement de la personne passe par une transaction (`run`, ou `begin` … `end` pour un
 // geste) ; ce qui vient de Grist passe par `applyRemote`, qui n'entre jamais dans la pile d'annulation.
 import { canon, diff, merge, normalize, same } from './model.js';
+import { hiddenOf, kinship } from './branch.js';
 import { mergeText } from './textmerge.js';
 
 const LIMIT = 200;
@@ -12,6 +13,9 @@ export class Store {
   #redo = [];
   #open = null; // la transaction en cours : Map clé -> élément d'avant (null : il n'existait pas)
   #sorted = null;
+  #kin = null;
+  #hidden = null;
+  #peeks = new Map(); // plié ou déplié pour cet écran seulement (lecture seule, présentation)
 
   get size() { return this.#els.size; }
   get canUndo() { return this.#undo.length > 0; }
@@ -24,19 +28,27 @@ export class Store {
     if (!this.#sorted) this.#sorted = [...this.#els.values()].sort((a, b) => (b.type === 'frame') - (a.type === 'frame') || a.z - b.z || (a.key < b.key ? -1 : 1));
     return this.#sorted;
   }
+  // Ce qui se replie (js/core/branch.js) : la parenté des éléments, ce qui ne se voit pas, ce qui se voit.
+  get kin() { this.#kin ??= kinship(this.list()); return this.#kin; }
+  folded(el) { return this.#peeks.get(el.key) ?? Boolean(el.style.fold); }
+  get hidden() { if (!this.#hidden) { const list = this.list(); this.#hidden = list.some(el => this.folded(el)) ? hiddenOf(list, el => this.folded(el), this.kin) : new Set(); } return this.#hidden; }
+  seen() { const { hidden } = this; return hidden.size ? this.list().filter(el => !hidden.has(el.key)) : this.list(); }
+  peek(key, on) { if (on === null) this.#peeks.delete(key); else this.#peeks.set(key, on); this.#emit([key], true); }
+  unpeek() { if (this.#peeks.size) { this.#peeks.clear(); this.#emit([], true); } }
   frames() { return this.list().filter(el => el.type === 'frame'); }
   topZ() { return this.list().reduce((n, el) => Math.max(n, el.z), 0); }
   bottomZ() { return this.list().reduce((n, el) => Math.min(n, el.z), 0); }
 
   // fn({ keys, remote }) après chaque changement.
   on(fn) { this.#subs.add(fn); return () => this.#subs.delete(fn); }
-  #emit(keys, remote = false) { this.#sorted = null; for (const fn of [...this.#subs]) fn({ keys, remote }); }
+  #emit(keys, remote = false) { this.#sorted = this.#kin = this.#hidden = null; for (const fn of [...this.#subs]) fn({ keys, remote }); }
 
   load(list) {
     this.#els = new Map(list.map(el => { const n = normalize(el); return [n.key, n]; }));
     this.#undo = [];
     this.#redo = [];
     this.#open = null;
+    this.#peeks.clear();
     this.#emit(null, true);
   }
 

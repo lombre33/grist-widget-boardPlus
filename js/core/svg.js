@@ -1,4 +1,5 @@
 // Le tableau (ou une sélection) en un fichier SVG autonome, en clair : mêmes tracés et même coupe des lignes qu'à l'écran. Tout texte est échappé, aucune adresse externe.
+import { shownText } from './branch.js';
 import { INK, PALETTE } from './palette.js';
 import { boxOf, capPath, linePath, penPath, shapePath, textBox, union } from './geometry.js';
 import { LINE, sizeOf, wrap } from './textfit.js';
@@ -20,7 +21,7 @@ function textLines(text, box, { size, bold, italic, strike, color, align = 'left
   const spans = lines.map((l, i) => (l ? `<tspan x="${n(x)}" y="${n(top + (i + 0.5) * size * LINE + size * 0.35)}">${esc(l)}</tspan>` : '')).join('');
   return `<text font-size="${size}" fill="${color}" text-anchor="${{ left: 'start', center: 'middle', right: 'end' }[align]}"${bold ? ' font-weight="700"' : ''}${italic ? ' font-style="italic"' : ''}${strike ? ' text-decoration="line-through"' : ''}>${spans}</text>`;
 }
-const styleText = (el, measure, extra) => { const box = textBox(el); return textLines(el.text, box, { size: sizeOf(el, box, measure), bold: el.style.bold, italic: el.style.italic, strike: el.style.strike, color: INK, align: el.style.align, ...extra }, measure); };
+const styleText = (el, measure, extra) => { const box = textBox(el); return textLines(shownText(el.text), box, { size: sizeOf(el, box, measure), bold: el.style.bold, italic: el.style.italic, strike: el.style.strike, color: INK, align: el.style.align, ...extra }, measure); };
 const dash = el => (el.style.dash ? ` stroke-dasharray="${(el.style.width ?? 2) * 3} ${(el.style.width ?? 2) * 2.5}"` : '');
 
 const DRAW = {

@@ -10,7 +10,7 @@ export class Presenter {
   constructor(app) { this.app = app; this.node = h('div', { class: 'bp-present bp-float-bar', hidden: true }); app.on('language', () => this.render()); }
   async start(from = null) {
     const { app } = this;
-    this.slides = readingOrder(app.store.frames()).map(f => f.key);
+    this.slides = readingOrder(app.store.frames().filter(f => !app.store.folded(f) && !app.store.hidden.has(f.key))).map(f => f.key);
     if (!this.slides.length) {
       const go = await Dialogs.confirm({ title: app.t('present.empty'), message: app.t('present.emptyWhy'), confirmLabel: app.t('present.makeFrame') });
       if (go && app.canEdit()) app.setTool('frame');
@@ -35,6 +35,7 @@ export class Presenter {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     GfsLink.hideBar(false);
     this.only(null);
+    app.store.unpeek();
     app.setMode('edit');
     app.camera.goto(this.before.x, this.before.y, this.before.z);
   }

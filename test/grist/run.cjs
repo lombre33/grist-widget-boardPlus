@@ -122,6 +122,9 @@ const step = name => process.stdout.write(`ok   ${name}\n`);
     await until('les lignes rattachées', async () => (await api.table(doc.id, 'Board_Elements')).every(r => r.fields.Board === board.id));
     step('un tableau restauré retrouve son contenu');
 
+    // Une branche, pour la replier en lecture seule.
+    const topic = (k, x) => ['AddRecord', 'Board_Elements', null, { Board: board.id, BoardKey: board.fields.Key, Key: k, Type: 'shape', Text: k, X: x, Y: 400, W: 120, H: 50, Style: '{}' }];
+    await api.actions(doc.id, [topic('tete', 0), topic('fille', 300), ['AddRecord', 'Board_Elements', null, { Board: board.id, BoardKey: board.fields.Key, Key: 'trait', Type: 'line', FromKey: 'tete', ToKey: 'fille', Style: '{"end":"none"}' }]]);
     await api.appeler(`/docs/${doc.id}/access`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ delta: { users: { 'lecture@example.test': 'viewers' } } }) });
     await page.goto(`${lab.GRIST}/o/docs/${doc.id}/x/p/${doc.vue}?aclAsUser_=lecture@example.test`);
     const r = await frameOf(page, origin);
@@ -130,7 +133,13 @@ const step = name => process.stdout.write(`ok   ${name}\n`);
     await until('la lecture seule dite', () => r.locator('.bp-save[data-state="readonly"]').count());
     assert.equal(await r.locator('[data-id="tool-note"][aria-disabled="true"]').count(), 1);
     await page.screenshot({ path: path.join(shots, 'lecture.png') });
-    step('en lecture seule : le tableau se lit, les outils sont grisés');
+    const saved = JSON.stringify(await api.table(doc.id, 'Board_Elements'));
+    await r.locator('.bp-node[data-key="tete"]').hover();
+    await r.locator('.bp-node[data-key="tete"] .bp-fold').click();
+    await until('la branche repliée à l\'écran', async () => !(await r.locator('.bp-node[data-key="fille"]').isVisible()));
+    await page.waitForTimeout(1200);
+    assert.equal(JSON.stringify(await api.table(doc.id, 'Board_Elements')), saved, 'rien d\'écrit');
+    step('en lecture seule : le tableau se lit, les outils sont grisés, replier ne vaut que pour l\'écran');
 
     assert.deepEqual(L.violations, []);
     step('aucune erreur de page, aucune violation de la politique de sécurité');

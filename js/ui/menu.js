@@ -7,10 +7,12 @@ import { say } from './widgets.js';
 let open = null;
 export function closeFloating(focusBack = true) {
   if (!open) return false;
+  const inSub = open.sub?.node.contains(document.activeElement);
+  closeSub();
   const { node, back, away } = open;
   open = null;
   document.removeEventListener('pointerdown', away, true);
-  const had = node.contains(document.activeElement);
+  const had = inSub || node.contains(document.activeElement);
   node.remove();
   if (focusBack && had && back?.isConnected) back.focus({ preventScroll: true });
   return true;
@@ -35,7 +37,7 @@ export function openFloating(anchor, node, { side = 'below', focus = true } = {}
   const rect = rectOf(anchor);
   place(node, rect, side);
   Layers.raise(node);
-  const away = e => { if (!node.contains(e.target) && !(anchor instanceof Element && anchor.contains(e.target))) closeFloating(false); };
+  const away = e => { if (!node.contains(e.target) && !open?.sub?.node.contains(e.target) && !(anchor instanceof Element && anchor.contains(e.target))) closeFloating(false); };
   document.addEventListener('pointerdown', away, true);
   node.addEventListener('keydown', e => keys(e, node));
   open = { node, anchor, id, away, back: document.activeElement, rect, side };
@@ -45,6 +47,7 @@ export function openFloating(anchor, node, { side = 'below', focus = true } = {}
 export const refit = () => { if (open) place(open.node, open.rect, open.side); };
 function keys(e, node) {
   if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeFloating(); return; }
+  if (e.key === 'ArrowRight' && e.target.openSub) { e.preventDefault(); e.target.openSub(true); return; }
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || !/^Arrow/.test(e.key)) return;
   const list = [...node.querySelectorAll('button')];
   const i = list.indexOf(document.activeElement);
@@ -52,15 +55,45 @@ function keys(e, node) {
   e.preventDefault();
   list[(i + step + list.length) % list.length]?.focus();
 }
-// items : [{ label, icon?, key?, checked?, danger?, reason?, hint?, run } | { title } | null (séparateur)]
-export function openMenu(anchor, items, { label = '', side } = {}) {
-  const rows = items.filter((it, i) => it !== undefined && !(it === null && (i === 0 || i === items.length - 1))).map(it => {
+// Les lignes d'un menu. items : [{ label, icon?, key?, checked?, danger?, reason?, hint?, run } | { title } | { label, sub: () => items } | { node, pick } (des pastilles) | null (séparateur)]
+function rowsOf(items) {
+  return items.filter((it, i) => it !== undefined && !(it === null && (i === 0 || i === items.length - 1))).map(it => {
     if (it === null) return h('div', { class: 'bp-menu-sep', role: 'separator' });
     if (it.title) return h('div', { class: 'bp-menu-title' }, it.title);
-    return h('button', { type: 'button', class: `bp-menu-item${it.danger ? ' bp-danger' : ''}`, role: it.checked === undefined ? 'menuitem' : 'menuitemcheckbox', 'aria-checked': it.checked === undefined ? null : String(Boolean(it.checked)), 'aria-disabled': it.reason ? 'true' : null, title: it.reason ?? null,
-      on: { click: () => { if (it.reason) { say(it.reason); return; } closeFloating(); it.run?.(); } } },
-    icon(it.checked ? 'check' : it.icon ?? 'blank', 16), h('span', { class: 'bp-menu-label' }, it.label, it.hint && h('small', null, it.hint)), it.key && h('kbd', null, it.key));
+    if (it.node) { const node = it.node(); node.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (it.reason) { say(it.reason); return; } closeFloating(); it.pick(b); }); return node; }
+    const row = h('button', { type: 'button', class: `bp-menu-item${it.danger ? ' bp-danger' : ''}`, role: it.checked === undefined ? 'menuitem' : 'menuitemcheckbox', 'aria-checked': it.checked === undefined ? null : String(Boolean(it.checked)), 'aria-disabled': it.reason ? 'true' : null, title: it.reason ?? null, 'aria-haspopup': it.sub ? 'menu' : null, 'aria-expanded': it.sub ? 'false' : null,
+      on: { click: () => { if (it.reason) { say(it.reason); return; } if (it.sub) { openSub(row, it, true); return; } closeFloating(); it.run?.(); } } },
+    icon(it.checked ? 'check' : it.icon ?? 'blank', 16), h('span', { class: 'bp-menu-label' }, it.label, it.hint && h('small', null, it.hint)), it.key && h('kbd', null, it.key), it.sub && icon('right', 14));
+    if (it.sub) row.openSub = focus => openSub(row, it, focus);
+    // Au survol, le deuxième volet s'ouvre ; il attend un peu avant de se fermer, le temps d'y aller en biais.
+    row.addEventListener('pointerenter', e => { if (e.pointerType === 'touch' || open?.sub?.node.contains(row)) return; clearTimeout(hover); hover = setTimeout(() => { if (it.sub) openSub(row, it, false); else closeSub(); }, it.sub ? 90 : 260); });
+    return row;
   });
-  return openFloating(anchor, h('div', { class: 'bp-float bp-menu', role: 'menu', 'aria-label': label }, rows), { side });
 }
+let hover = 0;
+function closeSub(focusBack = false) {
+  clearTimeout(hover);
+  if (!open?.sub) return;
+  const { node, row } = open.sub;
+  open.sub = null;
+  node.remove();
+  row.setAttribute('aria-expanded', 'false');
+  if (focusBack) row.focus({ preventScroll: true });
+}
+function openSub(row, it, focus) {
+  if (!open || !row.isConnected) return;
+  if (open.sub?.row !== row) {
+    closeSub();
+    const node = h('div', { class: 'bp-float bp-menu bp-menu-sub', role: 'menu', 'aria-label': it.label }, rowsOf(it.sub()));
+    document.body.append(node);
+    place(node, row.getBoundingClientRect(), 'right');
+    Layers.raise(node);
+    node.addEventListener('pointerenter', () => clearTimeout(hover));
+    node.addEventListener('keydown', e => { if (e.key === 'ArrowLeft' && !e.target.closest('.bp-menu-tiles') || e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeSub(true); } else keys(e, node); });
+    row.setAttribute('aria-expanded', 'true');
+    open.sub = { node, row };
+  }
+  if (focus) open.sub.node.querySelector('button')?.focus({ preventScroll: true });
+}
+export function openMenu(anchor, items, { label = '', side } = {}) { return openFloating(anchor, h('div', { class: 'bp-float bp-menu', role: 'menu', 'aria-label': label }, rowsOf(items)), { side }); }
 export const openPanel = (anchor, label, children, options) => openFloating(anchor, h('div', { class: 'bp-float bp-panel', role: 'dialog', 'aria-label': label }, children), options);

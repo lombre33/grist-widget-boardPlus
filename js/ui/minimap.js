@@ -38,7 +38,7 @@ export class ZoomBar {
     const g = canvas.getContext('2d');
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.clearRect(0, 0, W * 2, H * 2);
-    const list = app.store.list();
+    const list = app.store.seen();
     const view = app.camera.view();
     const u = union([extentOf(list, k => app.store.get(k)), view].filter(Boolean));
     this.scale = Math.min(W / u.w, H / u.h) * 0.94;

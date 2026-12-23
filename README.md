@@ -15,6 +15,9 @@ Au premier tableau, Board+ demande votre accord avant de créer ses tables (`Boa
 ## Ce qu'on y fait
 
 - **Poser et relier** : double-clic pour une note, Tab pour la suivante ; formes, textes, cadres, images, crayon et surligneur ; un point bleu tiré vers un autre élément le relie.
+- **Tout ajouter d'un clic droit** : « Ajouter » ouvre son deuxième volet au survol, et l'élément se pose à cet endroit. La touche A ouvre le même menu.
+- **Replier et déplier** : un bouton − ou + sur chaque sujet qui a des branches et sur chaque cadre, avec le nombre d'éléments cachés ; la carte se resserre et se rouvre à l'identique.
+- **Cocher** : une ligne qui commence par `[ ]` devient une case, à cocher d'un clic.
 - **Coller** : une liste donne une note par ligne, un tableau une grille de notes, une adresse une carte de lien, une image une image.
 - **Organiser** : grouper, aligner, répartir, ranger en grille, verrouiller, aimanter, annuler et rétablir.
 - **À plusieurs** : écrire en même temps dans la même note, curseurs et sélections en direct, suivre une personne, appeler tout le monde à un endroit, réactions.
@@ -27,8 +30,22 @@ Au premier tableau, Board+ demande votre accord avant de créer ses tables (`Boa
 - **Travailler avec les autres apps** : poser des tâches ou des événements rangés par statut, par personne ou par mois ; corriger une ligne depuis sa carte ; changer des notes en tâches ou en événements d'un agenda.
 - **Relier au web** : une adresse sur une note, une forme, un texte ou une image ; sa pastille l'ouvre.
 - **Exporter et importer** : PNG, PDF, SVG, fichier Board+, format Excalidraw.
-- **Cartes mentales** : importer et exporter OPML, Markdown, FreeMind et Freeplane, XMind (récent, et 8 en lecture), Mermaid. Un plan collé devient une carte ; à l'export, l'arbre se retrouve dans les connecteurs.
+- **Cartes mentales** : importer et exporter OPML, Markdown, FreeMind et Freeplane, XMind (récent, et 8 en lecture), Mermaid. Un plan collé devient une carte ; à l'export, l'arbre se retrouve dans les connecteurs. Au clavier : D pour une carte, Tab pour un enfant, Entrée pour un frère, F2 pour écrire, − et + pour replier et déplier ; l'arbre reste rangé tant que vous ne déplacez rien à la main.
 - **Zoomer** de 1 % à 1600 % : ce qu'on crée garde une taille lisible au zoom du moment.
+
+### Raccourcis pour ajouter
+
+| Touche | Ce qui s'ajoute | Touche | Ce qui s'ajoute |
+|---|---|---|---|
+| A | tout, dans un menu | U | une image |
+| N | une note | K | un lien, un site ou une vidéo |
+| T | un texte | W | un modèle |
+| R | une forme | Q | un sondage, un quiz… |
+| F | un cadre | J | des tâches |
+| D | une carte mentale | I | un fichier de la suite |
+| L | un connecteur | C | un commentaire |
+
+La touche `?` montre tous les raccourcis.
 
 ## Ce qui est gardé, et où
 

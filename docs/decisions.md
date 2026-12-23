@@ -15,7 +15,7 @@ Les choix pris en autonomie le 23/12/2026, avec leur raison. Chacun peut être r
 | `BoardKey` en plus de la référence `Board` | Grist vide les références d'une ligne retirée : sans clé, un tableau restauré depuis la corbeille serait vide (mesuré, Grist 1.7.19) | Une colonne de texte de plus |
 | Un style par élément (gras, taille…), pas par mot | Tient dans une note, s'exporte pareil partout | Pas de mot en gras au milieu d'un texte |
 | Cartes mentales lues et écrites sans bibliothèque (XML, zip et Markdown maison, dans `js/core/`) | Le besoin est étroit ; le navigateur sait déjà décompresser ; la règle « aucune bibliothèque » tient | Ce que nos lecteurs ne connaissent pas est compté et laissé de côté |
-| Une carte mentale est faite de formes et de connecteurs ordinaires, pas d'un type à part | Tout le reste (style, vote, tâches, export) marche dessus sans rien de plus ; elle s'exporte depuis n'importe quel dessin relié | L'arbre ne se remet pas en ordre tout seul quand on ajoute une branche |
+| Une carte mentale est faite de formes et de connecteurs ordinaires, pas d'un type à part | Tout le reste (style, vote, tâches, export) marche dessus sans rien de plus ; elle s'exporte depuis n'importe quel dessin relié | Depuis la 0.8.0, l'arbre se range seul tant que personne ne l'a arrangé à la main |
 | Zoom de 1 % à 1600 %, et la taille de ce qu'on crée suit le zoom hors de 35 à 280 % | Sinon une note posée de loin fait deux points, et de près elle couvre l'écran | Les épaisseurs et tailles ainsi créées ne sont pas dans la liste des choix de la barre |
 | Essais croisés (`test/croise.test.mjs`) : chaque sorte d'élément × chaque opération et chaque format | Demandé par Antoine : une fonction neuve se vérifie avec toutes les précédentes | Une fonction neuve s'ajoute à la liste, sinon elle n'est pas croisée |
 | Une vidéo est une carte de lien dont l'adresse mène à YouTube ou Vimeo, pas un type à part | Aucun changement de schéma ; les cartes déjà posées se lisent aussi ; une ancienne version montre le lien | D'autres sites demanderaient d'ouvrir une adresse de plus |
@@ -28,5 +28,9 @@ Les choix pris en autonomie le 23/12/2026, avec leur raison. Chacun peut être r
 | Les réponses ont leur table, `Board_Answers`, créée au premier lancement dans les documents d'avant la 0.3.0 | Elles s'exploitent dans Grist, et un ancien document s'ouvre sans rien demander | Une septième table |
 | Le temps d'un quiz se compte sur chaque poste, depuis l'instant où il voit le lancement | Les horloges des postes diffèrent, et le direct met une à deux secondes | La fin ne tombe pas à la même seconde pour tous |
 | Pas d'anonymat promis | L'historique de Grist garde l'auteur de chaque écriture | La fenêtre le dit à la personne qui prépare le sondage |
+| Replier est un état de l'élément (`fold` dans `Style`), partagé par tous ; en lecture seule et en présentation, il ne vaut que pour l'écran de la personne | Aucune colonne nouvelle ; tout le monde voit la même carte | Une version d'avant la 0.8.0 montre tout déplié, et un cadre replié comme un bandeau vide |
+| Un cadre replié marque son contenu (`in`) au lieu de le recalculer | Son contenu dépasse du bandeau : la géométrie ne suffit plus | Rien |
+| L'arbre se range seul s'il l'était déjà ; un sujet déplacé à la main arrête le rangement (menu « Ranger la carte » pour le reprendre) | On ne défait jamais une disposition choisie | Une carte arrangée à la main peut laisser un vide en se repliant |
+| Une case à cocher est du texte, `[ ]` ou `[x]` en début de ligne | S'exporte et se copie partout, sans changement de schéma | Une seule ligne par case |
 
 Le format Excalidraw est lu et écrit ; son moteur n'est pas utilisé. tldraw est écarté (licence).

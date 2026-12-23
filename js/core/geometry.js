@@ -39,6 +39,9 @@ export const intersects = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < 
 
 // Le cadre où se trouve le centre de l'élément (le plus petit), ou null.
 export function frameOf(el, frames, box = boxOf(el)) {
+  // Dans un cadre replié : la place ne compte plus, l'élément garde le nom de son cadre.
+  const kept = el.style?.in && frames.find(f => f.key === el.style.in && f.style.fold);
+  if (kept) return kept;
   if (el.type === 'frame') return null;
   const c = center(box);
   let best = null;

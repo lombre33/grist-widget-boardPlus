@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TYPES, canHoldLink, cloneAll, merge, normalize } from '../js/core/model.js';
+import { below, foldFrame, hiddenOf, kinship } from '../js/core/branch.js';
 import { pack, unpack } from '../js/core/clipboard.js';
 import { fromExcalidraw, toExcalidraw } from '../js/core/excalidraw.js';
 import { align, boxOf, resizeBox, scaleAt, tidy } from '../js/core/geometry.js';
@@ -22,12 +23,14 @@ const KINDS = {
   'vidéo': { type: 'card', w: 400, h: 288, text: 'La visite', link: { kind: 'url', url: 'https://www.youtube.com/watch?v=abcdefghijk&t=90s' } },
   'lien illustré': { type: 'card', w: 320, h: 268, text: 'Une page', style: { image: 'img1' }, link: { kind: 'url', url: 'https://example.org/page' } },
   'lien avec aperçu': { type: 'card', w: 480, h: 400, text: 'Une page', link: { kind: 'url', url: 'https://example.org/page', page: true } },
+  'sujet replié': { type: 'shape', text: 'Sujet', style: { shape: 'round', mind: true, fold: true } }, 'liste à cocher': { type: 'note', text: '[ ] pain\n- [x] lait' },
+  'cadre replié': { type: 'frame', text: 'Plié', w: 900, h: 44, x: -50, y: -50, style: { fold: true, tall: 700 } },
   'élément à venir': { type: 'hologram', text: 'futur', style: { beam: 3 } }, 'tourné, verrouillé, groupé': { type: 'shape', text: 'x', rot: 30, group: 'g1', style: { shape: 'rect', locked: true } },
 };
 const make = name => normalize({ key: 'k1', type: name, x: 40, y: 60, by: 'Camille', ...KINDS[name] });
 const other = () => normalize({ key: 'k2', type: 'shape', x: 700, y: 60, w: 160, h: 60, text: 'Voisin' });
 const line = () => normalize({ key: 'l1', type: 'line', from: 'k2', to: 'k1', text: 'vers' });
-const scene = name => [make(name), other(), ...(name === 'frame' ? [] : [line()])];
+const scene = name => [make(name), other(), ...(make(name).type === 'frame' ? [] : [line()])];
 const getter = list => k => list.find(el => el.key === k);
 const finite = el => { for (const v of [el.x, el.y, el.w, el.h]) assert.ok(Number.isFinite(v)); };
 const sinks = { imageOf: () => 'data:image/png;base64,AAAA', cardOf: el => ({ kind: 'Carte', title: el.text || el.link?.name || '', lines: [] }) };
@@ -56,6 +59,19 @@ const OPERATIONS = {
     const back = fromExcalidraw(JSON.parse(JSON.stringify(toExcalidraw(list, { get: getter(list), imageOf: sinks.imageOf, textOf: el => el.text }))));
     assert.ok(back.elements.length >= list.length); back.elements.forEach(finite);
     if (list[0].link?.kind === 'url') assert.ok(back.elements.some(el => el.link?.url === list[0].link.url), 'le lien suit');
+  },
+  'replier et déplier'(list) {
+    const s = new Store(); s.load(list); const [el] = list; const seen = () => list.length - hiddenOf(s.list(), o => Boolean(o.style.fold)).size;
+    // Dans un cadre : tout ce qu'il contient se cache, une copie garde ses liens, déplier rend chaque élément tel quel.
+    s.add(normalize({ key: 'box', type: 'frame', x: el.x - 200, y: el.y - 200, w: el.w + 400, h: el.h + 400 }));
+    const before = s.list().map(o => ({ ...o })); s.update(foldFrame(s.get('box'), s.list(), true));
+    assert.ok(hiddenOf(s.list()).has('k1'), 'caché avec son cadre'); assert.ok(!hiddenOf(s.list()).has('box'));
+    const copy = cloneAll(s.list(), { dx: 5000 }); const both = [...s.list(), ...copy]; assert.equal(hiddenOf(both).size, 2 * hiddenOf(s.list()).size);
+    s.update(foldFrame(s.get('box'), s.list(), false)); assert.deepEqual(s.list(), before); assert.ok(seen() >= 1);
+    // En tête d'une branche : ce qui en descend se cache, la tête reste.
+    if (el.type === 'frame' || el.type === 'pen') return;
+    s.set('l1', { from: 'k1', to: 'k2' }); s.set('k1', { style: { fold: true } });
+    const gone = hiddenOf(s.list()); assert.deepEqual([...below(kinship(s.list()), 'k1')], ['k2']); assert.ok(gone.has('k2') && gone.has('l1') && !gone.has('k1'));
   },
   async 'la carte mentale, dans chaque format'(list) {
     const map = toMap(list, { textOf: el => el.text || el.link?.name || el.type, loose: 'Hors carte', title: 'Tableau' });
