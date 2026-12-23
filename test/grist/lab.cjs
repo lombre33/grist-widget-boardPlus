@@ -23,7 +23,7 @@ function serveur() {
   });
 }
 
-async function demarrer({ largeur = 1100, hauteur = 700 } = {}) {
+async function demarrer({ largeur = 1100, hauteur = 700, compte = null } = {}) {
   const s = await serveur();
   const widget = `http://localhost:${s.address().port}/index.html`;
   const navigateur = await chromium.launch();
@@ -37,12 +37,16 @@ async function demarrer({ largeur = 1100, hauteur = 700 } = {}) {
   // Violations de la politique de sécurité de Board+. Connu et sans effet : l'API des widgets de Grist pose une feuille de style « grist-theme » (variables du thème de Grist), que `style-src 'self'` refuse ; Board+ n'en a pas besoin (jetons du kit).
   await contexte.addInitScript(() => document.addEventListener('securitypolicyviolation', e => { if (!/grist-plugin-api\.js/.test(e.sourceFile || '')) console.error(`VIOLATION ${e.violatedDirective} ${e.sourceFile}:${e.lineNumber} ${e.blockedURI}`); }));
   page.on('console', m => { if (m.type() === 'error' && m.text().startsWith('VIOLATION')) violations.push(m.text()); });
+  if (compte) await page.goto(connexion(compte));
   await page.goto(`${GRIST}/`);
   await page.waitForFunction(async () => (await (await fetch('/o/docs/api/orgs/docs/workspaces')).json())?.[0]?.id, null, { timeout: 30000 });
   const labo = { widget, navigateur, contexte, page, violations, serveur: s };
   labo.fermer = async () => { await navigateur.close(); s.close(); };
   return labo;
 }
+
+// La page de connexion d'essai de Grist (BOARD_COMPTES=1 au lancement) : une session par navigateur, sans mot de passe.
+const connexion = email => `${GRIST}/test/login?username=${encodeURIComponent(email)}&name=${encodeURIComponent(email.split('@')[0])}&password=x&next=&signInSubmitButton=login`;
 
 // Appels de l'API REST de Grist, avec la session du navigateur (la personne par défaut du labo).
 function api(page) {
@@ -103,4 +107,4 @@ async function fermerVisite(page) {
   }
 }
 
-module.exports = { demarrer, api, creerDocument, ouvrir, GRIST };
+module.exports = { demarrer, connexion, api, creerDocument, ouvrir, GRIST };

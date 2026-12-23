@@ -25,6 +25,13 @@ export const SCHEMA = Object.freeze({
   [TABLES.answers]: [...board, text('Element'), { id: 'Round', type: 'Int' }, text('Voter'), text('Name'), text('Value'), text('Answer'), number('Elapsed'), { id: 'AnsweredAt', type: 'DateTime:UTC' }],
   [TABLES.versions]: [...board, text('Name'), text('Author'), { id: 'CreatedAt', type: 'DateTime:UTC' }, { id: 'Count', type: 'Int' }, text('Data')],
 });
+// Le partage de fichiers de la suite pose ses colonnes d'aide sur la table des tableaux et sur les tables qu'il protège. Dans un document partagé, une table qui n'en a pas (ou qui n'existe pas
+// encore) se lit de toute personne du document : on le dit avant d'y écrire.
+export function unguarded(model, id) {
+  // la liste des lecteurs, elle, est cachée à qui n'est pas propriétaire
+  const covered = table => Boolean(model?.find(t => t.id === table)?.columns.some(c => /^GFS_(Writers|Ecrivains)$/i.test(c.id)));
+  return covered(TABLES.boards) && !covered(id);
+}
 // La marque : une table facultative, jamais exigée pour ouvrir un tableau.
 export const BRAND = Object.freeze({ id: 'Board_Brand', columns: [text('Colors'), text('HeadingFont'), text('BodyFont')] });
 

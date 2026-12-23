@@ -196,6 +196,13 @@ module.exports = test => {
     await until(t, a => !a.board.settings.timer);
     assert.equal(await t.page.locator('[data-id="timer"]').count(), 0);
   });
+  test('versions : un nom écrit pendant que la liste arrive ne se perd pas', async t => {
+    await menu(t, 'name', /^Versions/);
+    await t.page.evaluate(() => { const i = document.querySelector('#bp-versions input'); i.focus(); i.value = 'Tôt'; i.dispatchEvent(new Event('input')); });
+    await app(t, a => a.versionWindow.read());
+    const [value, focused] = await t.page.evaluate(() => { const i = document.querySelector('#bp-versions input'); return [i.value, i === document.activeElement]; });
+    assert.deepEqual([value, focused], ['Tôt', true]);
+  });
   test('versions : renommer, supprimer', async t => {
     // La liste arrive en retard : le nom déjà tapé reste, et le clavier avec lui.
     await app(t, async a => { await a.versions(); a.versionWindow.win.hide(); const win = a.versionWindow; const old = win.read; win.read = async () => { await new Promise(r => { window.late = r; }); return old.call(win); }; });
@@ -221,7 +228,7 @@ module.exports = test => {
     const c = await app(t, a => a.camera.center);
     assert.ok(Math.abs(c.x - 2200) < 60 && Math.abs(c.y - 2125) < 60, `la vue suit (${c.x}, ${c.y})`);
     await t.page.mouse.move(600, 400); await t.page.mouse.wheel(0, 100);
-    assert.equal(await app(t, a => a.following), null, 'bouger la vue cesse de suivre');
+    await until(t, a => a.following === null); // bouger la vue cesse de suivre ; Firefox rend la molette un instant plus tard
     await t.page.locator('.bp-top [data-id="workshop"]').click(); await t.page.locator('.bp-menu-item', { hasText: /^(Appeler|Faire venir|Amener|Rassembler|Venez)/ }).click();
     assert.ok(await app(t, a => Boolean(a.presence().k)), 'l\'appel part');
     await menu(t, 'workshop', /^Tirer/); await wait(t, 1800);

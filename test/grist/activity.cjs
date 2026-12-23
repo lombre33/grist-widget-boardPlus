@@ -87,7 +87,7 @@ const step = name => process.stdout.write(`ok   ${name}\n`);
     await until('la lecture seule dite', () => r.locator('.bp-save[data-state="readonly"]').count());
     await until('les réponses grisées', () => r.locator('button.bp-act-row[aria-disabled="true"]').count());
     await r.locator('button.bp-act-row').first().click({ force: true });
-    assert.match(await r.locator('.bp-toast').last().innerText(), /pas le modifier/);
+    assert.match(await r.locator('.bp-toast').last().innerText(), /pas modifier/);
     step('en lecture seule : la question se lit, répondre dit pourquoi c\'est impossible');
     assert.deepEqual(L.violations, []);
   } catch (error) { await page.screenshot({ path: path.join(shots, 'rate-activity.png') }).catch(() => {}); process.stdout.write(`RATÉ ${error.stack}\n${L.violations.join('\n')}\n`); process.exitCode = 1; }
