@@ -101,7 +101,7 @@ const FEATURES = {
     }
     await esc(t);
     await wait(t, 350);
-    assert.equal(await t.page.evaluate(() => window.bpApp.mode), 'edit');
+    await t.page.waitForFunction(() => window.bpApp.mode === 'edit'); // quitter le plein écran prend un instant
     assert.ok(await t.page.locator('.bp-present').isHidden(), 'la barre de présentation part avec elle');
     sameBoard(await state(t), start, 'présenter ne change rien');
     await t.check('après la présentation');

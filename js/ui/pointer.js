@@ -16,6 +16,8 @@ export class Pointer {
   constructor(app, stage) {
     Object.assign(this, { app, stage, gesture: null, touches: new Map(), space: false, long: false });
     stage.addEventListener('pointerdown', e => this.down(e));
+    // L'appui vient d'ouvrir un volet où écrire (commentaire) : Firefox rendrait aussitôt le clavier au tableau.
+    stage.addEventListener('mousedown', e => { if (document.activeElement?.closest('.bp-float, .pp-modal') && !e.target.closest('.bp-float, .pp-modal')) e.preventDefault(); });
     stage.addEventListener('pointermove', e => this.move(e));
     stage.addEventListener('pointerup', e => this.up(e));
     stage.addEventListener('pointercancel', e => { this.touches.delete(e.pointerId); this.abort(); });
@@ -53,6 +55,7 @@ export class Pointer {
     app.camera.stop();
     this.stage.setPointerCapture?.(e.pointerId);
     this.stage.focus({ preventScroll: true });
+    this.twice = false;
     this.gesture = this.begin(e);
     if (e.pointerType === 'touch') this.press(e);
     app.gesture = Boolean(this.gesture && !this.gesture.quiet);
@@ -327,6 +330,7 @@ export class Pointer {
     // Deux pressions de suite : les poignées se redessinent entre les deux, le navigateur n'y voit pas de double-clic.
     const twice = this.bent?.at === `${line.key} ${which}` && e.timeStamp - this.bent.time < 400;
     this.bent = twice ? null : { at: `${line.key} ${which}`, time: e.timeStamp };
+    this.twice = twice; // Firefox envoie ensuite le double-clic au tableau, qui poserait une note
     if (twice) { if (which.startsWith('+')) this.app.editor.start(line.key); else this.unbend(line, which); return null; }
     const fresh = which.startsWith('+');
     const i = Number(which.replace('+', ''));
@@ -351,7 +355,7 @@ export class Pointer {
   double(e) {
     if (this.long) return; // la fin d'un appui long n'est pas un double-clic
     const { app } = this;
-    if (e.target.dataset?.bend || app.editing) return;
+    if (e.target.dataset?.bend || this.twice || app.editing) { this.twice = false; return; }
     if (e.target.closest('.bp-ui') || app.tool !== 'select' || app.mode !== 'edit' || app.workshop.voting) return;
     const key = this.keyAt(e);
     const el = key && this.store.get(key);

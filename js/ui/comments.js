@@ -97,13 +97,14 @@ export class Comments {
     let on = 0;
     const close = () => { if (list.hidden) return; list.hidden = true; refit(); };
     const cite = name => { const at = typing(area.value, area.selectionStart); if (!at) return; picked.add(name); area.setRangeText(`@${name} `, at.from, area.selectionStart, 'end'); close(); area.focus(); };
+    let shut = false; // fermée par Échap : la liste des personnes, qui arrive parfois après, ne la rouvre pas
     const fill = () => {
       const at = typing(area.value, area.selectionStart);
       const q = fold(at?.query);
       const hits = at ? people.filter(p => fold(p.name).split(/\s+/).some(w => w.startsWith(q)) || fold(p.name).startsWith(q)).slice(0, 6) : [];
       const typed = at?.query.trim();
       const free = typed && !/\s\S+\s/.test(`${typed} `) && !hits.some(p => fold(p.name) === fold(typed));
-      if (at && !asked) { asked = true; peopleOf(app).then(more => { this.known = more; people = [...new Map([...more, ...people].map(p => [fold(p.name), p])).values()].filter(p => fold(p.name) !== fold(app.me.name)); if (list.isConnected && document.activeElement === area) fill(); }).catch(error => console.warn(`[board] personnes à citer : ${error.message}`)); }
+      if (at && !asked) { asked = true; peopleOf(app).then(more => { this.known = more; people = [...new Map([...more, ...people].map(p => [fold(p.name), p])).values()].filter(p => fold(p.name) !== fold(app.me.name)); if (list.isConnected && document.activeElement === area && !shut) fill(); }).catch(error => console.warn(`[board] personnes à citer : ${error.message}`)); }
       if (!hits.length && !free) { close(); return; }
       on = 0;
       const row = (name, ...inside) => h('button', { type: 'button', role: 'option', tabindex: -1, class: 'bp-menu-item', on: { pointerdown: e => e.preventDefault(), click: () => cite(name) } }, inside);
@@ -114,13 +115,13 @@ export class Comments {
     };
     const show = () => [...list.children].forEach((n, i) => { n.setAttribute('aria-selected', String(i === on)); if (i === on) n.scrollIntoView({ block: 'nearest' }); });
     const go = () => { const text = mark(area.value.trim(), picked); if (!text) { area.focus(); return; } area.value = ''; picked.clear(); close(); send(text); };
-    area.addEventListener('input', fill);
+    area.addEventListener('input', () => { shut = false; fill(); });
     area.addEventListener('keydown', e => {
       if (!list.hidden && !e.isComposing) {
         const n = list.children.length;
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); on = (on + (e.key === 'ArrowDown' ? 1 : n - 1)) % n; show(); return; }
         if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); list.children[on]?.click(); return; }
-        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shut = true; close(); return; }
       }
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); go(); }
     });

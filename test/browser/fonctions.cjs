@@ -204,6 +204,13 @@ module.exports = test => {
     assert.deepEqual([value, focused], ['Tôt', true]);
   });
   test('versions : renommer, supprimer', async t => {
+    // La liste arrive en retard : le nom déjà tapé reste, et le clavier avec lui.
+    await app(t, async a => { await a.versions(); a.versionWindow.win.hide(); const win = a.versionWindow; const old = win.read; win.read = async () => { await new Promise(r => { window.late = r; }); return old.call(win); }; });
+    await menu(t, 'name', /^Versions/); await t.page.locator('#bp-versions input').fill('Une lente');
+    await t.page.evaluate(() => window.late()); await t.page.locator('#bp-versions .bp-wait').waitFor({ state: 'detached' });
+    assert.equal(await t.page.locator('#bp-versions input').inputValue(), 'Une lente');
+    assert.ok(await t.page.locator('#bp-versions input').evaluate(n => n === document.activeElement), 'le clavier reste dans le champ');
+    await t.page.locator('#bp-versions input').fill(''); await app(t, a => { delete a.versionWindow.read; a.versionWindow.win.hide(); });
     await menu(t, 'name', /^Versions/); await t.page.locator('#bp-versions input').fill('Une'); await t.page.keyboard.press('Enter');
     await wait(t, 300); if (await t.page.locator('#pp-dialog-modal:visible').count()) await agree(t);
     await t.page.locator('.bp-version', { hasText: 'Une' }).click();
@@ -221,7 +228,7 @@ module.exports = test => {
     const c = await app(t, a => a.camera.center);
     assert.ok(Math.abs(c.x - 2200) < 60 && Math.abs(c.y - 2125) < 60, `la vue suit (${c.x}, ${c.y})`);
     await t.page.mouse.move(600, 400); await t.page.mouse.wheel(0, 100);
-    assert.equal(await app(t, a => a.following), null, 'bouger la vue cesse de suivre');
+    await until(t, a => a.following === null); // bouger la vue cesse de suivre ; Firefox rend la molette un instant plus tard
     await t.page.locator('.bp-top [data-id="workshop"]').click(); await t.page.locator('.bp-menu-item', { hasText: /^(Appeler|Faire venir|Amener|Rassembler|Venez)/ }).click();
     assert.ok(await app(t, a => Boolean(a.presence().k)), 'l\'appel part');
     await menu(t, 'workshop', /^Tirer/); await wait(t, 1800);

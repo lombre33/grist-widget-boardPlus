@@ -7,7 +7,7 @@ const esc = async (t, n = 1) => { for (let i = 0; i < n; i++) await t.page.keybo
 const wait = (t, ms = 60) => t.page.waitForTimeout(ms);
 const calm = t => t.page.evaluate(() => { document.querySelectorAll('.bp-toast-close').forEach(b => b.click()); window.bpApp.closeMenus(); });
 // Un élément posé tel quel, dans une page de design : ce qu'on règle, ce n'est pas la façon de le créer (croisements.cjs s'en charge).
-const PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEUlEQVR42mP8z8BQz0AEYBxVSF+FAAhKDveksOjmAAAAAElFTkSuQmCC';
+const PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGNQaGgAIgYIBQAeDgSBmeo3TgAAAABJRU5ErkJggg==';
 const seed = (...els) => async t => t.page.evaluate(async ([list, png]) => {
   const { normalize } = await import('./js/core/model.js');
   const app = window.bpApp;

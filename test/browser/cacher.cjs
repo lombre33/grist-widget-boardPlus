@@ -25,7 +25,7 @@ module.exports = test => {
     assert.ok(m.x >= 0 && m.y >= 0 && m.x + m.width <= size.width && m.y + m.height <= size.height, 'le menu tient dans l\'écran');
     // En transparence : visible, atteignable, et sa barre propose de le réafficher.
     await t.page.locator('.bp-menu-item', { hasText: /transparence|See through/ }).first().click();
-    assert.equal(await named(t, 'Budget').isVisible(), true); await t.page.waitForFunction(() => [...document.querySelectorAll('.bp-node')].some(n => n.textContent.includes('Budget') && getComputedStyle(n).opacity === '0.35'));
+    assert.equal(await named(t, 'Budget').isVisible(), true); assert.equal(await named(t, 'Budget').evaluate(n => getComputedStyle(n).opacity), '0.35'); assert.deepEqual(await named(t, 'Budget').evaluate(n => [getComputedStyle(n).margin, n.getAnimations().length]), ['0px', 0], 'ni décalé, ni clignotant');
     await named(t, 'Budget').click(); await t.shot(`oeil-transparence-${name}`);
     await t.page.click('.bp-context [data-id="hide"]'); assert.equal(await named(t, 'Budget').evaluate(n => getComputedStyle(n).opacity), '1');
     await eye(t).click(); await t.page.locator('.bp-menu-item', { hasText: /Planning/ }).click();

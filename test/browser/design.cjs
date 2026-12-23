@@ -167,7 +167,7 @@ module.exports = bare => {
     await t.page.keyboard.press('ArrowLeft');
     assert.equal(await name(), 'Demandes');
     await t.page.keyboard.press('Escape');
-    assert.equal(await t.page.locator('.bp-reader:visible').count(), 0);
+    await t.only('.bp-reader:visible', 0);
     assert.equal(await t.page.locator('.bp-studio:visible').count(), 1);
   });
   test('maquette et V1 : un sondage se remplit pendant la lecture, une adresse s\'ouvre', async t => {
@@ -245,7 +245,7 @@ module.exports = bare => {
   });
   test('image : la recadrer, la couper en cercle, la mettre en fond', async t => {
     await template(t, 'Affiche');
-    await t.page.locator('input[type="file"]').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAIAAADwyuo0AAAAFklEQVR4nGP4z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==', 'base64') });
+    await t.page.locator('input[type="file"]').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAIAAADwyuo0AAAAEElEQVR4nGNQaGiAIwZkDgByGgkBfIxCJAAAAABJRU5ErkJggg==', 'base64') });
     await t.page.waitForTimeout(500);
     if (!(await t.count('image'))) return assert.fail('image refusée');
     await props(t);
@@ -261,9 +261,10 @@ module.exports = bare => {
   });
   for (const [name, options] of [['700 x 400', { width: 700, height: 400 }], ['700 x 400 sombre anglais', { width: 700, height: 400, theme: 'dark', lang: 'en-US' }], ['sombre', { theme: 'dark' }]]) {
     test(`volets ${name} : rien ne dépasse, un seul à la fois à l'étroit`, options, async t => {
-      const { width, height } = t.page.viewportSize();
+      const size = t.page.viewportSize();
+      const { width } = size;
       const slug = name.replace(/\W+/g, '-');
-      const fits = async sel => { const b = await t.box(sel); assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.width <= width + 0.5 && b.y + b.height <= height + 0.5, `${sel} ${JSON.stringify(b)}`); return b; };
+      const fits = async sel => { const b = await t.box(sel); assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.width <= size.width + 0.5 && b.y + b.height <= size.height + 0.5, `${sel} ${JSON.stringify(b)}`); return b; };
       await t.tool('studio');
       await t.page.waitForSelector('.bp-studio');
       const [left, bar] = [await fits('.bp-studio'), await fits('.bp-top')];
@@ -284,6 +285,7 @@ module.exports = bare => {
       await t.page.locator('.bp-props [data-id="play"]').click();
       await t.page.waitForSelector('.bp-reader:visible');
       await t.page.waitForTimeout(100);
+      if (await t.page.evaluate(() => Boolean(document.fullscreenElement))) Object.assign(size, await t.page.evaluate(() => ({ width: innerWidth, height: innerHeight }))); // Firefox passe vraiment en plein écran
       await fits('.bp-play-view'); await fits('.bp-reader .bp-present');
       await t.shot(`lecture-${slug}`);
     });
@@ -352,7 +354,7 @@ module.exports = bare => {
     await card.click({ force: true });
     await t.page.waitForSelector('.pp-modal:visible');
     await t.page.keyboard.press('Escape');
-    assert.equal(await t.page.locator('.bp-home:visible').count(), 1);
+    await t.only('.bp-home:visible', 1);
     assert.equal(await t.page.locator('.bp-tpl').first().getAttribute('aria-disabled'), null);
   });
 };

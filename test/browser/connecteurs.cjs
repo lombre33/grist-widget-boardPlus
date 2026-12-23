@@ -18,7 +18,7 @@ module.exports = test => {
     await pull(t, '.bp-bend-new', 60, -50); assert.equal(await bends(t), 1); assert.notEqual(await path(t), before);
     await pull(t, '.bp-bend-new', 0, 70); assert.equal(await bends(t), 2);
     await t.shot(`coudes-${name}`);
-    await t.page.locator('.bp-bend:not(.bp-bend-new)').first().dblclick(); assert.equal(await bends(t), 1);
+    await t.page.locator('.bp-bend:not(.bp-bend-new)').first().dblclick(); assert.equal(await bends(t), 1); assert.equal(await t.count('note'), 0, 'aucune note posée dessous');
     await t.page.click('.bp-context [data-id="route"]'); await t.page.locator('.bp-panel .bp-tile[aria-label^="Losange creux"], .bp-panel .bp-tile[aria-label^="Hollow diamond"]').first().click();
     await t.page.click('.bp-context [data-id="route"]'); await t.page.locator('.bp-tip-fields input').first().fill('0..*'); await t.page.locator('.bp-tip-fields input').nth(1).fill('1'); await t.page.keyboard.press('Tab');
     await t.shot(`connecteur-volet-${name}`);
