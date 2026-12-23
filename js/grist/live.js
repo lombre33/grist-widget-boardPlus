@@ -54,7 +54,7 @@ export class Live {
   async #hello(id) {
     const rows = await this.port.rows(TABLES.live);
     const mine = rows.find(r => r.id === id);
-    if (mine?.Name || mine?.Email) this.onIdentity({ name: mine.Name || mine.Email, email: mine.Email || '' });
+    if (mine?.Name || mine?.Email) this.onIdentity({ name: mine.Name || mine.Email, email: mine.Email || '', access: mine.Access || null });
     else await this.port.apply([['UpdateRecord', TABLES.live, id, { Name: this.me.name }]]);
     const limit = Date.now() / 1000 - PACE.sweep / 1000;
     const stale = rows.filter(r => r.id !== id && (r.SeenAt || 0) < limit).map(r => r.id);
