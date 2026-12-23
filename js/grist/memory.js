@@ -23,6 +23,7 @@ export function createMemoryPort(tables = [], { hosted = false, files = [] } = {
     async rows(id) { await wait(); return [...table(id).rows.values()].map(r => structuredClone(r)); },
     async apply(actions) { await wait(); return structuredClone(actions).map(([name, ...args]) => act[name](...args)); },
     async createTables(model, only = null) { await port.apply(missingTables(model, { hosted: true, only })); },
+    async writable() { return true; },
     async documentName() { return null; }, onAccess: () => () => {}, setting: () => null, async saveSetting() {},
   };
   return port;

@@ -58,6 +58,8 @@ export function createGristPort(grist, { hosted = false } = {}) {
     async model() { const [t, c] = await Promise.all([api.fetchTable('_grist_Tables'), api.fetchTable('_grist_Tables_column')]); return documentModel(t, c); },
     async rows(table) { return rowsOf(await api.fetchTable(table)); },
     async apply(actions) { return (await api.applyUserActions(actions))?.retValues ?? []; },
+    // Le document entier est-il en écriture pour cette personne ? Une liasse vide n'écrit rien et ne laisse rien dans l'historique, mais Grist la refuse à qui ne fait que lire.
+    async writable() { try { await api.applyUserActions([]); return true; } catch (error) { return !isDenied(error); } },
     async createTables(model, only = null) {
       const actions = missingTables(model, { hosted, only });
       if (!actions.length) return;
