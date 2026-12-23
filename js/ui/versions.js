@@ -20,6 +20,7 @@ export class VersionWindow {
     this.ok.textContent = app.t('version.restore');
     this.chosen = null;
     this.rows = null;
+    this.typed = '';
     this.draw();
     this.win.show();
     await this.read();
@@ -38,11 +39,13 @@ export class VersionWindow {
     const { app } = this;
     const { t } = app;
     const reason = app.readOnly ? t('state.readOnlyWhy') : null;
-    this.input = h('input', { class: 'bp-input', type: 'text', maxlength: 120, placeholder: t('version.name'), 'aria-label': t('version.name'), disabled: Boolean(reason), on: { keydown: e => { if (e.key === 'Enter') { e.preventDefault(); this.save(this.input.value); } } } });
+    const typing = this.input && this.input === document.activeElement; // la liste arrive pendant que l'on écrit : ni le nom ni le curseur ne se perdent
+    this.input = h('input', { value: this.typed, class: 'bp-input', type: 'text', maxlength: 120, placeholder: t('version.name'), 'aria-label': t('version.name'), disabled: Boolean(reason), on: { input: () => { this.typed = this.input.value; }, keydown: e => { if (e.key === 'Enter') { e.preventDefault(); this.save(this.input.value); } } } });
     const head = h('div', { class: 'bp-row' }, this.input, button({ id: 'version-save', text: t('version.save'), icon: 'plus', reason, run: () => this.save(this.input.value) }));
     const list = this.rows?.map(r => h('button', { type: 'button', class: 'bp-tab bp-version', 'aria-pressed': String(r === this.chosen), on: { click: () => { this.chosen = r; this.draw(); } } }, h('span', null, h('b', null, r.Name || t('version.untitled')), h('small', null, [ago(r.CreatedAt, app.lang), r.Author, t('version.items', { n: r.Count || 0 })].filter(Boolean).join(' · ')))));
     const body = !this.rows ? h('div', { class: 'bp-wait' }, t('home.loading')) : this.rows.length ? h('div', { class: 'bp-insert' }, h('div', { class: 'bp-insert-side bp-version-list' }, list), h('div', { class: 'bp-insert-main' }, this.view())) : empty('timer', t(this.failed ? 'version.unreadable' : 'version.none'), t(this.failed ? 'version.unreadableWhy' : 'version.noneWhy'));
     this.win.body.replaceChildren(h('div', { class: 'bp-form' }, head, unguarded(app.model, TABLES.versions) && h('p', { class: 'bp-muted bp-exposed' }, t('version.exposed')), body));
+    if (typing) this.input.focus();
     this.ok.hidden = !this.rows?.length;
     grey(this.ok, reason ?? (this.then ? null : t('version.choose')));
   }
@@ -81,7 +84,7 @@ export class VersionWindow {
       await app.ensureBoard();
       const list = app.store.list();
       await app.port.apply([['AddRecord', TABLES.versions, null, { ...ownedBy(app.board), Name: name.trim() || t('version.untitled'), Author: app.me.name, CreatedAt: now(), Count: list.length, Data: pack(list) }]]);
-      if (!quiet) { say(t('version.saved')); await this.read(); }
+      if (!quiet) { this.typed = ''; say(t('version.saved')); await this.read(); }
       return true;
     } catch (error) { app.failed(error, false); return false; } finally { this.busy = false; }
   }
