@@ -94,7 +94,7 @@ module.exports = test => {
     await t.page.keyboard.type('Voir');
     await t.page.keyboard.press('Escape');
     await t.page.evaluate(() => { window.opened = []; window.open = url => { window.opened.push(url); return null; }; });
-    const edit = async value => { await t.page.click('[data-id="more"]'); await t.page.getByRole('menuitem', { name: 'Lien web…' }).click(); await t.page.locator('[role="dialog"] input').fill(value); await t.page.keyboard.press('Enter'); await t.page.waitForTimeout(80); };
+    const edit = async value => { await t.page.click('[data-id="more"]'); await t.page.getByRole('menuitem', { name: 'Lien…' }).click(); await t.page.locator('.bp-panel input').fill(value); await t.page.keyboard.press('Enter'); await t.page.waitForTimeout(80); };
     await edit('example.org/page');
     await t.shot('lien');
     const link = await t.box('.bp-link');

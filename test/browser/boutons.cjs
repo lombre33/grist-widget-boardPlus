@@ -70,7 +70,7 @@ const pick = async (t, n = 0) => {
 };
 
 module.exports = test => {
-  const some = ['note au double-clic', 'texte', 'forme tirée', 'cadre', 'crayon', 'sujet au clavier', 'lien collé', 'vidéo collée', 'sondage', 'cartes de tâches, rangées par statut', 'calendrier'];
+  const some = ['note au double-clic', 'texte', 'forme tirée', 'cadre', 'crayon', 'sujet au clavier', 'lien collé', 'vidéo collée', 'sondage', 'cartes de tâches, rangées par statut', 'calendrier', 'table de Grist', 'table libre', 'kanban'];
   for (const born of some) test(`boutons : ${born}, chaque réglage de sa barre et de son menu`, { height: 800 }, async t => {
     t.page.setDefaultTimeout(4000);
     await t.clear(); await BORN[born](t); await esc(t, 2); await spy(t); await pick(t);

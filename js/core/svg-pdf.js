@@ -86,7 +86,8 @@ export async function drawPage(pdf, svg, { scale, links = [], tools }) {
         const letters = [...line.text].length;
         s.out.push(`BT 3 Tr ${num(width / (letters * size) * 100)} Tz 1 0 0 -1 ${num(x)} ${num(line.y)} Tm`, ...blankFace(pdf).encode(line.text).map(b => `${use(s, 'Font', b.ref)} ${num(size)} Tf <${b.hex}> Tj`), 'ET 0 Tr');
       }
-      if (look['text-decoration'] === 'line-through') s.out.push(`q ${rgb(look.fill ?? '#000000')} rg ${[x, line.y - size * 0.32, width, Math.max(0.5, size * 0.06)].map(num).join(' ')} re f Q`);
+      if (/underline/.test(look['text-decoration'] ?? '')) s.out.push(`q ${rgb(look.fill ?? '#000000')} rg ${[x, line.y + size * 0.1, width, Math.max(0.5, size * 0.06)].map(num).join(' ')} re f Q`);
+      if (/line-through/.test(look['text-decoration'] ?? '')) s.out.push(`q ${rgb(look.fill ?? '#000000')} rg ${[x, line.y - size * 0.32, width, Math.max(0.5, size * 0.06)].map(num).join(' ')} re f Q`);
     }
   }
   async function image(s, node, look, m) {

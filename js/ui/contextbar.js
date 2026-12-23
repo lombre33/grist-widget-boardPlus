@@ -1,5 +1,7 @@
 // La barre de la sélection : ce qu'on peut faire de ce qui est choisi, au-dessus de lui. Elle ne montre que ce qui a un sens pour ces éléments.
 import { isCalendar } from '../core/calendar.js';
+import { isTable } from '../core/table.js';
+import { isKanban } from '../core/kanban.js';
 import { h } from '../../kit/js/dom.js';
 import { below, rootOf } from '../core/branch.js';
 import { extentOf } from '../core/svg.js';
@@ -8,6 +10,10 @@ import { defOf, isWritten } from '../core/activity.js';
 import { hexOr, isScreen, isSheet } from '../core/design.js';
 import { canPreview, SITES, videoOf, watchUrl } from '../core/video.js';
 import { KINDS, listOf } from '../core/listing.js';
+import { slidePanel } from './slides.js';
+import { wordLink } from './rich.js';
+import { isLinked, linkTitle } from './links.js';
+import { canTag, tagsOf } from '../core/tags.js';
 import { canSort, SORTS } from '../core/sorting.js';
 import { recordButton } from './record.js';
 import { isReport } from '../core/report.js';
@@ -15,7 +21,7 @@ import { fileButtons } from './apps.js';
 import { pageButtons } from './page-live.js';
 import { bar, button, divider } from './widgets.js';
 import { closeFloating, openPanel, openMenu } from './menu.js';
-import { caps, dashes, fills, group, routes, shapeIcon, shapes, sizes, swatches, widths } from './styles.js';
+import { caps, dashes, fills, group, routes, shapeIcon, shapes, sizes, swatches, tipFields, widths } from './styles.js';
 
 const all = (list, value) => { const first = value(list[0]); return list.every(el => value(el) === first) ? first : null; };
 export class ContextBar {
@@ -97,21 +103,22 @@ export class ContextBar {
     const only = type => list.every(el => el.type === type);
     const parts = [];
     if (single?.type === 'card') parts.push(...this.card(single));
-    if (single?.link?.kind === 'url' && canHoldLink(single)) parts.push(button({ id: 'open', icon: 'open', label: t('do.openLink'), run: () => app.openCard(single) }));
+    if (isLinked(single) && canHoldLink(single)) parts.push(button({ id: 'open', icon: 'open', label: linkTitle(app, single), run: () => app.openCard(single) }));
     if (single?.type === 'activity') parts.push(...this.activity(single));
     if (single && app.map.isTopic(single)) parts.push(...this.topic(single));
     if (only('shape')) parts.push(this.pop('shape', shapeIcon(all(list, el => el.style.shape) ?? 'rect'), t('style.shape'), () => [shapes(t, all(list, el => el.style.shape), shape => app.commands.style({ shape })), fills(t, all(list, el => el.style.fill), fill => app.commands.style({ fill })), widths(t, all(list, el => el.style.width ?? 2), width => app.commands.style({ width })), dashes(t, all(list, el => el.style.dash), dash => app.commands.style({ dash }))]));
-    if (only('line')) parts.push(this.pop('route', all(list, el => el.style.route) ?? 'elbow', t('style.line'), () => [routes(t, all(list, el => el.style.route), route => app.commands.style({ route })), caps(t, 'start', all(list, el => el.style.start), start => app.commands.style({ start })), caps(t, 'end', all(list, el => el.style.end), end => app.commands.style({ end })), widths(t, all(list, el => el.style.width ?? 2), width => app.commands.style({ width })), dashes(t, all(list, el => el.style.dash), dash => app.commands.style({ dash }))]));
+    if (only('line')) parts.push(this.pop('route', all(list, el => el.style.route) ?? 'elbow', t('style.line'), () => [routes(t, all(list, el => el.style.route), route => app.commands.style({ route })), caps(t, 'start', all(list, el => el.style.start), start => app.commands.style({ start })), caps(t, 'end', all(list, el => el.style.end), end => app.commands.style({ end })), widths(t, all(list, el => el.style.width ?? 2), width => app.commands.style({ width })), dashes(t, all(list, el => el.style.dash), dash => app.commands.style({ dash })), tipFields(t, all(list, el => el.style.t1) ?? '', all(list, el => el.style.t2) ?? '', style => app.commands.style(style)), list.some(el => el.style.via) && group(t('bend.title'), button({ id: 'unbend', icon: 'elbow', text: t('bend.clear'), run: () => { app.commands.style({ via: undefined }); closeFloating(); } }))].filter(Boolean)));
     if (only('pen')) parts.push(this.pop('width', 'width', t('style.width'), () => [widths(t, all(list, el => el.style.width), width => app.commands.style({ width }))]));
     // Une couleur de la palette remplace la couleur libre choisie dans les réglages.
     const paints = el => !['card', 'image', 'ui', 'stack'].includes(el.type) && !isSheet(el);
     const painted = list.filter(paints);
-    if (painted.length) parts.push(this.pop('color', null, t('style.color'), () => [swatches(t, all(painted, el => (hexOr(el.style.paint) ? null : el.color)), color => app.commands.patch(() => ({ color, style: { paint: undefined } }), paints), !painted.every(el => el.type === 'note'))], all(painted, el => el.color) ?? 'gray'));
+    if (painted.length) parts.push(this.pop('color', null, t('style.color'), () => [swatches(t, app.editing && app.editor.picked() ? app.editor.wears('c') : all(painted, el => (hexOr(el.style.paint) ? null : el.color)), color => { if (!app.editor.format('c', color)) app.commands.patch(() => ({ color, style: { paint: undefined } }), paints); }, !painted.every(el => el.type === 'note'))], all(painted, el => el.color) ?? 'gray'));
     const written = list.filter(el => canHoldText(el) && !['frame', 'line', 'ui'].includes(el.type));
     if (written.length) parts.push(...this.text(written));
     if (single && ['frame', 'image'].includes(single.type)) parts.push(...this.special(single));
     const notes = list.filter(el => ['note', 'text', 'shape'].includes(el.type) && el.text.trim());
     if (notes.length) parts.push(button({ id: 'tasks', icon: 'task', label: t('do.tasks', { n: notes.length }), run: () => app.makeTasks(notes) }), button({ id: 'events', icon: 'event', label: t('do.events', { n: notes.length }), run: () => app.makeEvents(notes) }));
+    if (list.some(canTag)) parts.push(button({ id: 'tag', icon: 'tag', label: t('tags.do'), key: '#', menu: true, run: n => app.tagging.open(n) }));
     if (list.length > 1) parts.push(divider(), this.arrange(), button({ id: 'group', icon: 'group', ...(list[0].group && list.every(el => el.group === list[0].group) ? { label: t('do.ungroup'), key: t('key.ungroup'), active: true, run: () => app.commands.ungroup() } : { label: t('do.group'), key: t('key.group'), run: () => app.commands.group() }) }));
     if (single && single.type !== 'line') parts.push(button({ id: 'comment', icon: 'comment', label: t('tool.comment'), run: () => app.comments.compose({ x: single.x + single.w, y: single.y }, single.key) }));
     parts.push(divider(), app.design.active && button({ id: 'props', icon: 'settings', label: t('props.open'), active: Boolean(app.props?.open), run: () => app.openProps(!app.props?.open) }), this.eye(list), button({ id: 'delete', icon: 'trash', label: t('do.delete'), key: t('key.delete'), run: () => app.commands.remove() }), this.more());
@@ -126,19 +133,24 @@ export class ContextBar {
   text(list) {
     const { t, commands } = this.app;
     const kind = el => ['note', 'text', 'shape'].includes(el.type);
-    const flip = name => { const on = all(list, el => Boolean(el.style[name])); return () => { commands.style({ [name]: on ? undefined : true }, kind); this.render(); }; };
+    // En écrivant, avec des mots choisis : la mise en forme ne vaut que pour eux.
+    const { editor } = this.app;
+    const words = this.app.editing && editor.picked();
+    const worn = name => (words ? Boolean(editor.wears(name[0])) : all(list, el => Boolean(el.style[name])));
+    const flip = name => { const on = all(list, el => Boolean(el.style[name])); return () => { if (editor.format(name[0])) return; commands.style({ [name]: on ? undefined : true }, kind); this.render(); }; };
     const size = all(list, el => el.style.size);
     const alignNow = all(list, el => el.style.align) ?? (list[0].type === 'text' ? 'left' : 'center');
     return [divider(), this.pop('size', 'text', t('style.size'), () => [sizes(t, size ?? undefined, s => commands.style({ size: s }, kind), list.every(el => el.type !== 'text')),
       group(t('style.align'), ['left', 'center', 'right'].map(a => button({ icon: `text${a[0].toUpperCase()}${a.slice(1)}`, label: t(`align.${a}`), active: alignNow === a, run: () => { commands.style({ align: a }, kind); closeFloating(); this.render(); } }))),
-      group(t('style.look'), ['italic', 'strike'].map(n => button({ icon: n, label: t(`style.${n}`), active: all(list, el => Boolean(el.style[n])), run: () => { flip(n)(); closeFloating(); } }))),
+      group(t('style.look'), ['italic', 'strike'].map(n => button({ icon: n, label: t(`style.${n}`), active: worn(n), run: () => { flip(n)(); closeFloating(); } }))),
       group(t('style.list'), KINDS.map(k => { const on = all(list, el => listOf(el.text)) === k; return button({ icon: `list${k[0].toUpperCase()}${k.slice(1)}`, label: t(`list.${k}`), active: on, reason: list.some(el => el.text.trim()) ? null : t('list.empty'), run: () => { closeFloating(); commands.makeList(on ? null : k); this.render(); } }); }))]),
-    button({ id: 'bold', icon: 'bold', label: t('style.bold'), key: t('key.bold'), active: all(list, el => Boolean(el.style.bold)), run: flip('bold') })];
+    button({ id: 'bold', icon: 'bold', label: t('style.bold'), key: t('key.bold'), active: worn('bold'), run: flip('bold') }),
+      words && button({ id: 'word-link', icon: 'link', label: t('word.link'), run: n => wordLink(this.app, n, editor.picked() ?? words) })].filter(Boolean);
   }
   special(el) {
     const { app } = this;
     if (el.type === 'image') return [button({ id: 'alt', icon: 'edit', label: app.t('do.alt'), run: () => app.describeImage(el) }), ...pageButtons(app, el)];
-    return [isScreen(el) ? app.design.button({ id: 'play', icon: 'play', label: app.t('proto.play'), run: () => app.play(el.key) }) : button({ id: 'present', icon: 'play', label: app.t('do.presentFrom'), run: () => app.presenter.start(el.key) })];
+    return [isScreen(el) ? app.design.button({ id: 'play', icon: 'play', label: app.t('proto.play'), run: () => app.play(el.key) }) : button({ id: 'present', icon: 'play', label: app.t('do.presentFrom'), run: () => app.presenter.start(el.key) }), !isScreen(el) && button({ id: 'slides', icon: 'rows', label: app.t('slides.title'), menu: true, run: n => slidePanel(app, n, el.key) })].filter(Boolean);
   }
   card(el) {
     const { app } = this;
@@ -146,6 +158,8 @@ export class ContextBar {
     const video = videoOf(el);
     if (video) return [button({ id: 'open', icon: 'play', text: app.t('video.play'), run: () => app.video.play(el) }), button({ id: 'site', icon: 'open', label: app.t('video.site', { site: SITES[video.site] }), run: () => window.open(watchUrl(video), '_blank', 'noopener,noreferrer') }), button({ id: 'edit', icon: 'edit', label: app.t('do.nameLink'), run: () => app.editor.start(el.key) })];
     if (isCalendar(el)) return app.calendars.buttons(el);
+    if (isTable(el)) return app.tables.buttons(el);
+    if (isKanban(el)) return app.kanbans.buttons(el);
     if (el.link?.kind === 'url') return [open, el.link.page ? button({ id: 'page', icon: 'close', text: app.t('page.hide'), run: () => app.pages.toggle(el, false) }) : button({ id: 'page', icon: 'image', text: app.t('page.show'), reason: canPreview(el) ? null : app.t('page.https'), run: () => app.pages.toggle(el, true) }), el.style.image && button({ id: 'unpicture', icon: 'image', label: app.t('page.noPicture'), run: () => { app.store.update([{ key: el.key, style: { image: undefined }, ...(el.link.page ? {} : { w: 260, h: 84 }) }]); app.emit('selection'); } }), button({ id: 'edit', icon: 'edit', label: app.t('do.nameLink'), run: () => app.editor.start(el.key) })];
     return [el.link?.kind === 'row' ? recordButton(app, el) : open, ...(['file', 'chart', 'report'].includes(el.link?.kind) ? fileButtons(app, el) : []), el.link?.kind === 'row' && el.link.cols?.status && button({ id: 'status', icon: 'task', label: app.t('card.status'), menu: true, run: () => app.statusMenu(el.key) })].filter(Boolean);
   }
@@ -166,6 +180,7 @@ export class ContextBar {
     const { app } = this;
     const list = app.selected().filter(canSort);
     if (by === 'who' && !list.some(el => el.style.who)) return app.t('sort.noWho');
+    if (by === 'tag' && !list.some(el => tagsOf(el).length)) return app.t('sort.noTag');
     return by === 'votes' && !list.some(el => app.workshop.countOf(el.key)) ? app.t('sort.noVote') : null;
   }
   arrange() {

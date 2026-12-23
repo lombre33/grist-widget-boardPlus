@@ -2,12 +2,18 @@
 import { drawReport } from './report-draw.js';
 import { shownText } from './branch.js';
 import { INK, PALETTE, colorFor, initials } from './palette.js';
-import { boxOf, capPath, linePath, penPath, textBox, union } from './geometry.js';
-import { LINE, inFont, sizeOf, wrap } from './textfit.js';
+import { boxOf, linePath, penPath, textBox, union } from './geometry.js';
+import { capPath, tipAt, tipsOf } from './route.js';
+import { LINE, inFont, sizeOf, wrap, wrapAt } from './textfit.js';
+import { followed, piecesOf, spansOf, widthIn } from './rich.js';
 import { SHADOWS, boxPath, clips, filtersOf, fontStack, gradientLine, gradientOf, hexOr, imagePlace, imageRadius, inkOf, isSheet, leadingOf, opacityOf, outline, shadowOf, sheetOf } from './design.js';
 import { glyph } from './glyphs.js';
 import { uiHex, uiParts } from './uikit.js';
 import { drawMonth } from './calendar.js';
+import { drawView } from './calendar-views.js';
+import { cut, drawFree, drawLive } from './table.js';
+import { drawTags } from './tags.js';
+import { drawKanban } from './kanban.js';
 import { viewOf } from './activity.js';
 import { drawActivity } from './activity-draw.js';
 
@@ -17,6 +23,23 @@ const FONT = fontStack('system');
 const strong = el => hexOr(el.style.paint, PALETTE[el.color]?.strong ?? INK);
 const soft = el => hexOr(el.style.paint, PALETTE[el.color]?.soft ?? '#ffffff');
 
+// Un texte dont quelques mots ont leur allure : chaque morceau s'écrit à sa place, mesurée ; ainsi l'image et le PDF n'ont rien à deviner.
+function richLines(text, spans, box, { size, bold, italic, strike, color, align = 'left', middle = false, leading = LINE, font = null }, measure) {
+  const widthOf = widthIn(text, spans, size, measure, bold);
+  const lines = wrapAt(text, box.w, widthOf);
+  const top = box.y + (middle ? Math.max(0, (box.h - lines.length * size * leading) / 2) : 0);
+  const hexOfWord = p => (p.c ? PALETTE[p.c].strong : p.u ? PALETTE.blue.strong : color);
+  return lines.map(([from, to], i) => {
+    const w = widthOf(from, to);
+    const x = align === 'center' ? box.x + (box.w - w) / 2 : align === 'right' ? box.x + box.w - w : box.x;
+    const y = top + (i + 0.5) * size * leading + size * 0.35;
+    return piecesOf(text, spans, from, to).filter(p => p.text.trim()).map(p => {
+      const lead = p.text.length - p.text.trimStart().length;
+      const drawn = [(strike || p.s) && 'line-through', p.u && 'underline'].filter(Boolean).join(' ');
+      return `<text x="${n(x + widthOf(from, p.from + lead))}" y="${n(y)}" font-size="${size}"${font ? ` font-family="${esc(fontStack(font))}"` : ''} fill="${hexOfWord(p)}"${bold || p.b ? ' font-weight="700"' : ''}${italic || p.i ? ' font-style="italic"' : ''}${drawn ? ` text-decoration="${drawn}"` : ''}>${esc(p.text.trim())}</text>`;
+    }).join('');
+  }).join('');
+}
 function textLines(text, box, { size, bold, italic, strike, color, align = 'left', middle = false, leading = LINE, font = null }, measure) {
   if (!text) return '';
   const lines = wrap(text, box.w, size, measure, bold);
@@ -26,7 +49,7 @@ function textLines(text, box, { size, bold, italic, strike, color, align = 'left
   const spans = lines.map((l, i) => (l ? `<tspan x="${n(x)}" y="${n(top + (i + 0.5) * size * leading + size * 0.35)}">${esc(l)}</tspan>` : '')).join('');
   return `<text font-size="${size}"${font ? ` font-family="${esc(fontStack(font))}"` : ''} fill="${color}" text-anchor="${{ left: 'start', center: 'middle', right: 'end' }[align]}"${bold ? ' font-weight="700"' : ''}${italic ? ' font-style="italic"' : ''}${strike ? ' text-decoration="line-through"' : ''}>${spans}</text>`;
 }
-const styleText = (el, measure, extra) => { const box = textBox(el); return textLines(shownText(el.text), box, { size: sizeOf(el, box, measure), bold: el.style.bold, italic: el.style.italic, strike: el.style.strike, align: el.style.align, leading: leadingOf(el), font: el.style.font, ...extra, color: inkOf(el) ?? extra?.color ?? INK }, inFont(measure, el)); };
+const styleText = (el, measure, extra) => { const box = textBox(el); const text = shownText(el.text); const spans = el.style.spans && spansOf(followed(el.style.spans, el.text, text), text.length); return (spans?.length ? richLines.bind(null, text, spans) : textLines.bind(null, text))(box, { size: sizeOf(el, box, measure), bold: el.style.bold, italic: el.style.italic, strike: el.style.strike, align: el.style.align, leading: leadingOf(el), font: el.style.font, ...extra, color: inkOf(el) ?? extra?.color ?? INK }, inFont(measure, el)); };
 // Un remplissage : le dégradé de l'élément s'il en a un (déclaré une fois dans <defs>), sinon la couleur donnée.
 function paintOf(el, c, plain) {
   const g = gradientOf(el);
@@ -80,7 +103,11 @@ const DRAW = {
   activity(el, c) { const a = c.activityOf ? c.activityOf(el) : { view: viewOf(el), labels: { kind: '', status: '' } }; return a?.view ? drawActivity(el, a, c.measure, { esc, ink: INK, soft: soft(el), strong: strong(el), textLines: (text, box, style) => textLines(text, box, style, c.measure) }) : ''; },
   card(el, c) {
     const card = c.cardOf(el);
+    if (card.month?.view) return drawView(el, card.month, { esc, ink: INK, palette: PALETTE, measure: c.measure, cut, none: '…' });
     if (card.month) return drawMonth(el, card.month, { esc, ink: INK, palette: PALETTE });
+    if (card.grid) return drawLive(el, card.grid, { esc, ink: INK, measure: c.measure });
+    if (card.free) return drawFree(el, { esc, ink: INK, wrap, line: LINE, measure: c.measure, textLines: (text, box, style) => textLines(text, box, style, c.measure) });
+    if (card.kanban) return drawKanban(el, card.kanban, { esc, ink: INK, measure: c.measure });
     if (card.report) return drawReport(el, card.report, { esc, ink: INK, measure: c.measure });
     const tall = card.poster || card.picture ? Math.max(0, el.h - 38 - 14 * LINE - 14) : 0; // la vignette d'une vidéo ou la capture d'une page, au-dessus de son titre
     const [cx, cy] = [el.w / 2, 30 + tall / 2];
@@ -110,9 +137,10 @@ function faceOf({ title, face }, c) {
 function drawLine(el, c) {
   const p = linePath(el, c.get);
   const width = el.style.width ?? 2;
-  const cap = (kind, at, dir) => { const s = capPath(kind, at, dir, width); return s ? `<path d="${s.d}" fill="${s.fill ? strong(el) : 'none'}" stroke="${strong(el)}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>` : ''; };
+  const cap = (kind, at, dir) => { const s = capPath(kind, at, dir, width); return s ? `<path d="${s.d}" fill="${s.fill === 'open' ? '#ffffff' : s.fill ? strong(el) : 'none'}" stroke="${strong(el)}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>` : ''; };
   const label = el.text ? (() => { const w = Math.min(200, c.measure(el.text, 12, false) + 12); return `<rect x="${n(p.mid.x - w / 2)}" y="${n(p.mid.y - 10)}" width="${n(w)}" height="20" rx="4" fill="#ffffff"/><text x="${n(p.mid.x)}" y="${n(p.mid.y + 4)}" font-size="12" text-anchor="middle" fill="${INK}">${esc(el.text)}</text>`; })() : '';
-  return `<path d="${p.d}" fill="none" stroke="${strong(el)}" stroke-width="${width}" stroke-linecap="round"${dash(el)}/>${cap(el.style.start ?? 'none', p.start, p.dirStart)}${cap(el.style.end ?? 'arrow', p.end, p.dirEnd)}${label}`;
+  const tips = tipsOf(el).map(({ end, text }) => { const w = c.measure(text, 11, false); const q = tipAt(p[end], end === 'start' ? p.dirStart : p.dirEnd, w, 14, width); return `<text x="${n(q.x)}" y="${n(q.y + 4)}" font-size="11" text-anchor="middle" fill="${INK}">${esc(text)}</text>`; }).join('');
+  return `<path d="${p.d}" fill="none" stroke="${strong(el)}" stroke-width="${width}" stroke-linecap="round"${dash(el)}/>${cap(el.style.start ?? 'none', p.start, p.dirStart)}${cap(el.style.end ?? 'arrow', p.end, p.dirEnd)}${label}${tips}`;
 }
 
 export function extentOf(elements, get) {
@@ -138,7 +166,7 @@ export function toSvg(elements, { padding = 32, background = '#ffffff', frame = 
     const s = el.type === 'frame' ? null : SHADOWS[shadowOf(el)];
     const shade = s ? c.def(id => `<filter id="${id}" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="${s.dy}" stdDeviation="${s.blur}" flood-color="#101828" flood-opacity="${s.alpha}"/></filter>`) : null;
     const look = `${opacityOf(el) < 1 ? ` opacity="${opacityOf(el)}"` : ''}${shade ? ` filter="url(#${shade})"` : ''}`;
-    const drawn = `<g transform="translate(${n(el.x)} ${n(el.y)})${el.rot ? ` rotate(${n(el.rot)} ${n(el.w / 2)} ${n(el.h / 2)})` : ''}"${look}>${DRAW[el.type](el, c)}${whoMark(el)}</g>`;
+    const drawn = `<g transform="translate(${n(el.x)} ${n(el.y)})${el.rot ? ` rotate(${n(el.rot)} ${n(el.w / 2)} ${n(el.h / 2)})` : ''}"${look}>${DRAW[el.type](el, c)}${whoMark(el)}${drawTags(el, { esc, measure: c.measure, cut })}</g>`;
     return clip ? `<g clip-path="url(#${clip})">${drawn}</g>` : drawn;
   }).join('\n');
   const back = background ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${background}"/>` : '';

@@ -1,5 +1,6 @@
 // Les composants : un modèle (`style.master`) et ses copies (`style.use`, une copie = un `style.unit`). `style.part` relie chaque morceau d'une copie au morceau du modèle. Changer le modèle met à jour
 // toutes les copies ; une copie garde ce qu'elle a changé de son texte, de sa couleur, de son image et de son lien. Pur.
+import { viaMoved } from './route.js';
 import { canon, newKey, normalize, round, same } from './model.js';
 
 const FIELDS = ['text', 'color'];
@@ -37,6 +38,7 @@ function partFor(now, old, mine, { unit, dx, dy, keyOf, reset = false }) {
   if (now.type === 'line') {
     out.from = now.from ? keyOf(now.from) ?? '' : '';
     out.to = now.to ? keyOf(now.to) ?? '' : '';
+    if (style.via) style.via = viaMoved(style.via, dx, dy);
     for (const p of ['p1', 'p2']) if (Array.isArray(style[p])) style[p] = [round(style[p][0] + dx), round(style[p][1] + dy)];
   }
   if (mine && !reset) for (const f of FIELDS) if (!same(mine[f], (old ?? now)[f])) out[f] = mine[f];
@@ -58,7 +60,7 @@ function rebuild(now, old, unit, mine, { reset = false, topZ = 0 } = {}) {
   });
 }
 // L'allure d'un modèle sans sa place : deux modèles pareils à un déplacement près ne changent rien aux copies.
-const looks = parts => { const o = known(origin(parts)); return parts.map(p => [p.style.part, p.type, round(p.x - o.x), round(p.y - o.y), p.w, p.h, p.rot, p.text, p.color, p.link, p.from, p.to, canon({ ...p.style, locked: undefined, p1: undefined, p2: undefined })]).sort((x, y) => (x[0] < y[0] ? -1 : 1)); };
+const looks = parts => { const o = known(origin(parts)); return parts.map(p => [p.style.part, p.type, round(p.x - o.x), round(p.y - o.y), p.w, p.h, p.rot, p.text, p.color, p.link, p.from, p.to, canon({ ...p.style, locked: undefined, p1: undefined, p2: undefined, via: undefined })]).sort((x, y) => (x[0] < y[0] ? -1 : 1)); };
 
 // Après un geste : `was(clé)` rend l'élément d'avant, `els` les éléments d'après. `put` et `drop` changent `els`.
 export function propagate(ids, was, els, put, drop) {

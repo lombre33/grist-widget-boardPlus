@@ -12,7 +12,7 @@ export const whoOf = el => (typeof el.style.who?.name === 'string' && el.style.w
 export const whoBadge = (el, faces) => { const who = whoOf(el); return who && h('span', { class: 'bp-avatar bp-who', dataset: { color: colorFor(who.name) }, title: who.name }, faces.inside(who)); };
 
 // Les personnes déjà connues, sans rien lire de plus : soi, les présents, celles qui ont déjà quelque chose sur ce tableau.
-function near(app) {
+export function near(app) {
   const all = [app.me, ...app.live.peers, ...app.store.list().map(whoOf)].filter(p => p?.name).map(({ name, email }) => ({ name, ...(email ? { email } : {}) }));
   return [...new Map(all.reverse().map(p => [p.name.toLowerCase(), p])).values()].reverse();
 }

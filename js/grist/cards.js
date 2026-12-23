@@ -12,7 +12,7 @@ export class CardData {
     this.tuesday = new Map();
     if (this.tables.has(TASKS_TABLE)) { try { this.tuesday = tuesdayMappings(await this.port.rows(TASKS_TABLE), model); } catch (error) { /* sans les projets de Tuesday, les colonnes se devinent */ } }
   }
-  used() { return [...new Set(this.store.list().filter(el => ['row', 'data', 'calendar'].includes(el.link?.kind) || (el.type === 'image' && el.style.page?.table)).map(el => (el.type === 'image' && el.style.page?.table) || el.link.table))]; }
+  used() { return [...new Set(this.store.list().filter(el => ['row', 'data', 'calendar', 'table', 'kanban'].includes(el.link?.kind) || (el.type === 'image' && el.style.page?.table)).map(el => (el.type === 'image' && el.style.page?.table) || el.link.table))]; }
   // Les lignes d'une table, et le texte de ses références : les tables visées se lisent en même temps, chacune une fois, même si dix colonnes la visent. `early` reçoit les lignes sans attendre les références.
   async read(table, { early = null } = {}) {
     const t = this.tables.get(table);

@@ -1,6 +1,7 @@
 // Ce que la personne fait à la sélection : un geste = une étape d'annulation. Chaque commande vérifie elle-même qu'elle peut écrire.
 import { align, boxOf, distribute, intersects, lineEnds, tidy } from '../core/geometry.js';
 import { heldBy, isTidy, rootOf, tucked } from '../core/branch.js';
+import { viaMoved } from '../core/route.js';
 import { canon, cloneAll, isLocked, newKey, normalize } from '../core/model.js';
 import { extentOf } from '../core/svg.js';
 import { descendants } from '../core/stack.js';
@@ -12,6 +13,8 @@ import { hideMoves, showMoves } from '../core/hide.js';
 import { canSort, sortLayout } from '../core/sorting.js';
 import { fromTemplate } from '../core/templates.js';
 import { fromText, pack, unpack } from '../core/clipboard.js';
+import { isFree, linesOf } from '../core/table.js';
+import { dress, lookOf } from '../core/look.js';
 import { say } from './widgets.js';
 
 // Un lien copié ou glissé depuis une page porte son titre : `<a href>titre</a>`. Lu dans un document à part, où rien ne s'exécute ni ne se charge.
@@ -40,6 +43,7 @@ export class Commands {
       if (el.type === 'frame') for (const k of heldBy(el, all)) if (!isLocked(this.store.get(k))) out.add(k);
     }
     for (const key of [...out]) { const el = this.store.get(key); if (el.type !== 'frame' && this.store.folded(el)) for (const k of this.#tucked(el)) out.add(k); } // ce qu'un élément replié cache le suit, même quand c'est son cadre qui bouge
+    for (const el of all) if (el.type === 'line' && el.style.via && !isLocked(el) && out.has(el.from) && out.has(el.to)) out.add(el.key); // ses coudes suivent ses deux bouts
     return out;
   }
   endpoint = (line, end) => { const [a, b] = lineEnds(line, k => this.store.get(k)); const p = (end === 'from' ? a : b).p; return [p.x, p.y]; };
@@ -63,6 +67,7 @@ export class Commands {
     const style = {};
     if (!el.from && el.style.p1) style.p1 = [el.style.p1[0] + dx, el.style.p1[1] + dy];
     if (!el.to && el.style.p2) style.p2 = [el.style.p2[0] + dx, el.style.p2[1] + dy];
+    if (el.style.via) style.via = viaMoved(el.style.via, dx, dy);
     return { key: el.key, style };
   }
   // Retirer une pile retire ce qu'elle range.
@@ -88,6 +93,26 @@ export class Commands {
     this.store.update(this.free.filter(filter).map(el => ({ key: el.key, ...fn(el) })));
   }
   style(style, filter) { this.patch(() => ({ style }), filter); }
+  // Le pinceau : l'allure d'un élément, gardée jusqu'à la suivante, appliquée à toute une sélection.
+  copyLook() {
+    const { t } = this.app;
+    if (this.list.length !== 1) { say(t(this.list.length ? 'look.one' : 'look.pick')); return; }
+    this.look = lookOf(this.list[0]);
+    say(t('look.copied'));
+  }
+  // Rien à appliquer, ou rien n'y changerait : la raison du grisé.
+  lookWhy() {
+    const { t } = this.app;
+    if (!this.look) return t('look.none');
+    return this.free.some(el => { const now = lookOf(el).style; const next = dress(el, this.look); return (next.color && next.color !== el.color) || Object.entries(next.style).some(([k, v]) => JSON.stringify(v) !== JSON.stringify(now[k])); }) ? undefined : t('look.same');
+  }
+  pasteLook() {
+    const { t } = this.app;
+    if (!this.look) { say(t('look.none')); return; }
+    if (!this.free.length) { say(t('look.pick')); return; }
+    this.patch(el => dress(el, this.look));
+    this.app.emit('selection');
+  }
   lock(on) {
     if (!this.#can()) return;
     this.store.update(this.list.map(el => ({ key: el.key, style: { locked: on || undefined } })));
@@ -146,7 +171,7 @@ export class Commands {
     const list = this.free.filter(canSort);
     if (!this.#can() || list.length < 2) return;
     const { t, workshop, me } = this.app;
-    const { moves, titles, old } = sortLayout(list, by, { none: t(by === 'who' ? 'who.nobody' : 'sort.none'), author: me.name, all: this.store.list(), votesOf: key => workshop.countOf(key), nameOf: c => t(`color.${c}`) });
+    const { moves, titles, old } = sortLayout(list, by, { none: t({ who: 'who.nobody', tag: 'sort.untagged' }[by] ?? 'sort.none'), author: me.name, all: this.store.list(), votesOf: key => workshop.countOf(key), nameOf: c => t(`color.${c}`) });
     this.store.run(s => { if (old.length) s.remove(old); s.update(this.#together(moves)); const z = s.topZ() + 1; s.addAll(titles.map((el, i) => ({ ...el, z: z + i }))); });
     this.app.select(list.map(el => el.key));
     this.app.fit([...list.map(el => this.store.get(el.key)), ...titles]);
@@ -180,7 +205,7 @@ export class Commands {
     if (!list.length) return false;
     const plain = list.map(el => { const c = { ...el }; if (el.type === 'line') { c.style = { ...el.style, p1: this.endpoint(el, 'from'), p2: this.endpoint(el, 'to') }; } return c; });
     this.shelf = pack(plain);
-    event?.clipboardData?.setData('text/plain', list.map(el => el.text).filter(Boolean).join('\n') || ' ');
+    event?.clipboardData?.setData('text/plain', list.map(el => (isFree(el) ? linesOf(el).map(r => r.join('\t')).join('\n') : el.text)).filter(Boolean).join('\n') || ' ');
     event?.clipboardData?.setData('application/x-boardplus', this.shelf);
     event?.clipboardData?.setData('text/html', '');
     return true;
@@ -201,7 +226,18 @@ export class Commands {
     const list = fromText(text, { color: this.app.options.noteColor, by: this.app.me.name });
     if (name && list.length === 1 && list[0].type === 'card') list[0].text = name;
     this.drop(list, at);
+    if (list.length === 1 && isFree(list[0])) say(this.app.t('table.pasted'), { action: { label: this.app.t('table.asNotes'), run: () => this.tableToNotes(this.store.list().filter(isFree).at(-1)) } });
     if (isImageUrl(text.trim())) this.app.say(this.app.t('image.byLink'), { sticky: true });
+  }
+  // Une table libre redevient des notes, une par case écrite, à la même place dans la grille.
+  tableToNotes(el) {
+    if (!el || !this.#can()) return;
+    const color = this.app.options.noteColor;
+    const notes = linesOf(el).flatMap((r, j) => r.map((text, i) => (text.trim() ? normalize({ type: 'note', x: el.x + i * 200, y: el.y + j * 200, z: el.z + 1 + j * r.length + i, text: text.trim(), color, by: this.app.me.name }) : null))).filter(Boolean);
+    if (!notes.length) { say(this.app.t('list.empty')); return; }
+    this.store.run(s => { s.addAll(notes); s.remove([el.key]); });
+    this.app.select(notes.map(n => n.key));
+    this.app.fit(notes);
   }
   // Le milieu de la place libre à droite de ce qui est déjà là : un fichier ou un modèle ne se pose pas par-dessus le travail en cours.
   beside(list) {

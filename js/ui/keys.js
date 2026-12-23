@@ -47,6 +47,7 @@ export class Keys {
     const c = app.commands;
     const k = e.key.toLowerCase();
     if (ARROWS[e.key]) { const el = app.selected()[0]; if (app.sel.size !== 1 || el.type === 'line') return false; c.sprout(el, { ArrowLeft: 'w', ArrowRight: 'e', ArrowUp: 'n', ArrowDown: 's' }[e.key]); return true; }
+    if (e.altKey && ['KeyC', 'KeyV'].includes(e.code)) { if (e.code === 'KeyC') c.copyLook(); else c.pasteLook(); return true; }
     const map = { z: () => (e.shiftKey ? c.redo() : c.undo()), y: () => c.redo(), d: () => c.duplicate(), a: () => { app.select(app.store.seen().filter(el => !isLocked(el)).map(el => el.key)); app.stage.focus({ preventScroll: true }); }, g: () => (e.shiftKey ? c.ungroup() : c.group()),
       '=': () => app.camera.zoomAt(app.camera.z * 1.25), '+': () => app.camera.zoomAt(app.camera.z * 1.25), '-': () => app.camera.zoomAt(app.camera.z / 1.25), 0: () => app.camera.zoomAt(1), b: () => app.toggleText('bold'), i: () => app.toggleText('italic'), l: () => (e.shiftKey ? c.lock(!app.selected().every(isLocked)) : null), h: () => (e.shiftKey ? (app.selected().length && app.selected().every(el => el.style.hidden) ? c.show(app.selected().map(el => el.key)) : c.hide()) : null), f: () => app.search(), k: () => app.search() };
     if (!map[k]) return false;
@@ -73,6 +74,7 @@ export class Keys {
     if ((k === '-' || k === '+') && app.sel.size) { for (const el of app.selected()) app.map.toggle(el, k === '-'); return true; }
     if (k === 'enter') { const node = e.target.closest?.('.bp-node'); if (node && !app.sel.has(node.dataset.key)) app.pick(node.dataset.key); const el = app.selected()[0]; if (app.sel.size !== 1) return false; if (el.type === 'card') app.openCard(el); else if (el.type === 'activity') app.activities.edit(el); else app.editor.start(el.key); return true; }
     if (k === ']' || k === '[') { c.stack(k === ']'); return true; }
+    if (e.key === '#') { app.tagging.open(app.contextbar.node); return true; }
     if (k === '?') { app.help(); return true; }
     if (k === 'i') { app.insert(); return true; }
     if (k === 's' && !e.altKey) { app.openStudio(!app.studioOpen); return true; }

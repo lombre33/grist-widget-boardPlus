@@ -1,6 +1,6 @@
 # GFS-ETAT : Board+
 
-Mis à jour le 2026-12-23, pour la 0.28.1 (kit 0.53.0).
+Mis à jour le 2026-12-23, pour la 0.29.2 (kit 0.53.0).
 
 ## Consignes
 - 001 · faite · 0.15.0 · « Télécharger » joué dans une copie jetable de GFS (`8c5ca67`, vrai Grist, 700 × 400) : le ZIP porte le `.json` et le PDF, rien n'est écrit dans le document pendant la fabrication (ni élément, ni date, ni présence)
@@ -18,6 +18,9 @@ Mis à jour le 2026-12-23, pour la 0.28.1 (kit 0.53.0).
 - **Un bouton enfoncé** (`aria-pressed`) : fond `--accent-soft`, le kit n'ayant pas cet état.
 
 ## Changements qui touchent GFS
+- 2026-12-23 · 0.29.1 · cartes mentales : cases à cocher et branches repliées gardées à l'import et à l'export. Ni table, ni droit, ni adresse de plus
+- 2026-12-23 · 0.29.0 · mise en forme de quelques mots, étiquettes et icônes, liens entre éléments, connecteurs coudés, citations, préparation d'une présentation, calendrier en semaines et en chronologie : interface et `Style` seulement (une citation est dans le texte du commentaire). Ni table, ni droit, ni adresse de plus. Pas joué dans une copie de GFS
+- 2026-12-23 · 0.29.0 · une table de Grist et un kanban vivants sur un tableau : lisent et écrivent les tables de la personne, avec les droits déjà déclarés, au geste seulement (case corrigée, ligne ajoutée, carte glissée). La table d'une autre app se montre sans s'écrire (cadenas et raison). Ni table, ni droit, ni adresse de plus. Joué dans un vrai Grist 1.7.19 (`test/grist/tables.cjs`), pas dans une copie de GFS
 - 2026-12-23 · 0.28.0 · `actions.importer` : six entrées de plus, `drawio` (`.drawio`, `.dio`), `visio` (`.vsdx`, `.vdx`), `svg` (`.svg`), `tableur` (`.csv`, `.xlsx`), `bpmn` (`.bpmn`), `canevas` (`.canvas`) ; la première s'appelle « Board+, Excalidraw ou Lucid ». GFS n'envoie qu'un fichier à la fois : un SVG de Lucid et son CSV se déposent ensemble dans Board+. À recopier par GFS
 - 2026-12-23 · 0.27.0 · **app seule** : droits par tableau, par des règles d'accès que Board+ pose sur ses tables avec l'accord d'un propriétaire (notes « Board+ : droits · »), et, s'il le garde coché, la structure réservée aux propriétaires. Dans GFS, l'entrée du menu est grisée et rien n'est écrit : le partage de la suite décide. Un document réglé ainsi app seule puis ouvert dans GFS : « Activer le partage » laisse ces tables de côté tant que ces règles ne sont pas retirées ; Board+ le dit. Colonnes facultatives : `CreatedBy`, `Readers`, `Writers` (`Board_Boards`), `BoardReaders`, `BoardWriters` (tables liées), `Access` (`Board_Live`)
 - 2026-12-23 · 0.26.0 · droits : l'app appelle `GfsLink.origins()` à l'accueil (« Lecture seule » sur un tableau, renommer et supprimer grisés). La lecture seule d'un tableau s'arrête quand on le quitte ; un droit rendu ou retiré se voit en une vingtaine de secondes ; un accès perdu ne se dit plus « supprimé ». La fenêtre « Versions » prévient quand sa table n'est pas protégée. Ni table, ni droit, ni adresse de plus. Joué avec deux comptes dans un vrai Grist 1.7.19, règles posées par votre `planSharing` (`2d9bc53`) : `test/grist/droits.cjs`. **Pas joué** : la fenêtre « Partager… » elle-même, `origins()` dans la vraie suite, les groupes et les espaces

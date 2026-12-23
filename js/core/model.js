@@ -3,6 +3,8 @@
 // `style` et `link` sont des objets dont les attributs inconnus sont gardés tels quels (règle 3 du guide des apps : préserver l'inconnu).
 import { colorOr } from './palette.js';
 import { mergeText } from './textmerge.js';
+import { mergeSpans } from './rich.js';
+import { viaMoved } from './route.js';
 
 export const TYPES = Object.freeze(['note', 'text', 'shape', 'frame', 'pen', 'line', 'image', 'card', 'activity', 'icon', 'stack', 'ui']);
 export const SHAPES = Object.freeze(['rect', 'round', 'ellipse', 'diamond', 'triangle', 'parallelogram', 'hexagon', 'cylinder', 'arrow', 'star', 'bubble', 'heart', 'banner', 'burst', 'blob', 'arch', 'ring']);
@@ -74,6 +76,7 @@ export function merge(base, local, remote) {
     else if (f === 'style') out.style = mergeObject(base.style, local.style, remote.style);
     else if (f === 'text') out.text = mergeText(base.text, local.text, remote.text).slice(0, TEXT_MAX);
   }
+  if (base.style?.spans || local.style?.spans || remote.style?.spans) out.style = canon({ ...out.style, spans: mergeSpans(base, local, remote, out.text) }); // la mise en forme de quelques mots suit le texte réuni
   return out;
 }
 
@@ -107,7 +110,9 @@ export function cloneAll(list, { dx = 0, dy = 0, by = '', zFrom = 0, endpoint = 
     const copy = normalize({ ...structuredClone(el), key: keys.get(el.key), x: el.x + dx, y: el.y + dy, z: zFrom + i + 1, by: by || el.by });
     if (el.group) { if (!groups.has(el.group)) groups.set(el.group, newKey()); copy.group = groups.get(el.group); }
     copy.style = follow(copy.style);
+    if (copy.link?.kind === 'board' && keys.has(copy.link.key)) copy.link = { ...copy.link, key: keys.get(copy.link.key) };
     if (el.type === 'line') {
+      if (copy.style.via) copy.style = { ...copy.style, via: viaMoved(copy.style.via, dx, dy) };
       for (const [end, point] of [['from', 'p1'], ['to', 'p2']]) {
         const free = copy.style[point] ?? endpoint?.(el, end);
         if (keys.has(el[end])) copy[end] = keys.get(el[end]);

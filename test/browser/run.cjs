@@ -8,6 +8,7 @@ const engine = require('playwright')[ENGINE];
 const serve = require('./serve.cjs');
 const screen = require('./ecran.cjs');
 const cover = require('./couverture.cjs');
+const host = require('./hote.cjs');
 
 const only = (process.argv[2] ?? '').split('|'); // plusieurs mots : « design|maquette »
 const shots = path.join(__dirname, 'captures');
@@ -49,22 +50,6 @@ async function open(browser, base, { width = 1280, height = 760, theme = 'light'
     async shot(name) { if (!process.env.SHOTS) return; fs.mkdirSync(shots, { recursive: true }); await page.screenshot({ path: path.join(shots, `${name}.png`) }); },
   };
   return t;
-}
-
-// Une suite de théâtre : le cadre parent de l'app est remplacé par un objet qui répond au contrat (contexte, stockage, installation). `window.gfsPlay.extensions([...])` en allume ou en éteint ; `answers` répond à un appel à la place d'un vide.
-function host({ lang, extensions, reader }) {
-  const port = new MessageChannel().port1;
-  const send = data => setTimeout(() => window.dispatchEvent(new MessageEvent('message', { source: port, data: { gfs: 0, ...data } })));
-  window.gfsPlay = { calls: [], told: {}, answers: {}, extensions: list => send({ type: 'evenement', nom: 'extensions', data: { extensions: list } }) };
-  port.postMessage = message => {
-    window.gfsPlay.calls.push(message.nom);
-    window.gfsPlay.told[message.nom] = message.args;
-    // `answers[nom]` : la réponse d'un essai, ou une promesse ; `{ code, message }` est un refus de GFS.
-    const own = message.type === 'appel' && message.id !== undefined && window.gfsPlay.answers[message.nom];
-    if (own) Promise.resolve(own(message.args)).then(data => send(data.code ? { type: 'erreur', id: message.id, ...data } : { type: 'reponse', id: message.id, data }));
-    else if (message.type === 'appel' && message.id !== undefined) send({ type: 'reponse', id: message.id, data: message.nom === 'contexte' ? { langue: lang, extensions, stockage: {}, lectureSeule: reader } : null });
-  };
-  Object.defineProperty(window, 'parent', { configurable: true, get: () => port });
 }
 
 test('note : double-clic, écrire, Tab pour la suivante, annuler', async t => {
@@ -484,11 +469,6 @@ test('exporter en PNG, SVG, Board+ et Excalidraw, puis réimporter', async t => 
   assert.equal(await t.count('note'), notes * 2, 'les notes du fichier Board+');
   assert.ok(await t.count('shape') >= 8 + notes, 'les notes d\'Excalidraw sont des rectangles');
 });
-test('coller une image', async t => {
-  await t.page.setInputFiles('input[type="file"]', { name: 'x.jpg', mimeType: 'image/jpeg', buffer: fs.readFileSync(path.join(__dirname, '../../img/grist-factory-logo.jpg')) });
-  await t.page.waitForSelector('.bp-node[data-type="image"] img');
-  assert.equal(await t.count('image'), 1);
-});
 test('zoom au Ctrl + molette, garder le point sous la souris ; chercher', async t => {
   const a = await t.box('.bp-node[data-type="note"]');
   await t.page.mouse.move(a.x, a.y);
@@ -557,6 +537,12 @@ require('./versions.cjs')(test);
 require('./composants.cjs')(test);
 require('./ux.cjs')(test);
 require('./calendrier.cjs')(test);
+require('./tables.cjs')(test);
+require('./etiquettes.cjs')(test);
+require('./mots.cjs')(test);
+require('./liens.cjs')(test);
+require('./connecteurs.cjs')(test);
+require('./paroles.cjs')(test);
 require('./demande.cjs')(test);
 require('./joindre.cjs')(test);
 require('./acces.cjs')(test);

@@ -4,8 +4,11 @@ import { ModalBase } from '../../kit/js/modal-base.js';
 import { GfsLink } from '../../kit/js/gfs-link.js';
 import { safeUrl } from '../core/clipboard.js';
 import { isCalendar } from '../core/calendar.js';
+import { isTable } from '../core/table.js';
+import { isKanban } from '../core/kanban.js';
 import { videoOf } from '../core/video.js';
 import { RecordWindow } from './record.js';
+import { jump } from './links.js';
 import { heading, say } from './widgets.js';
 import { closeFloating, openMenu, openPanel } from './menu.js';
 import { templateGroups } from './home.js';
@@ -25,7 +28,7 @@ export function help({ t }) {
   const rows = (title, list) => h('section', null, heading(t(title)), h('dl', { class: 'bp-keys' }, list.map(([keys, label]) => h('div', null, h('dt', null, h('kbd', null, keys)), h('dd', null, t(label))))));
   win.body.replaceChildren(h('div', { class: 'bp-help' },
     rows('bar.tools', [['V', 'tool.select'], ['H', 'tool.hand'], ['N', 'tool.note'], ['T', 'tool.text'], ['R', 'tool.shape'], ['O', 'shape.ellipse'], ['L', 'tool.line'], ['F', 'tool.frame'], ['P', 'tool.pen'], ['M', 'tool.marker'], ['E', 'tool.eraser'], ['C', 'tool.comment'], ['Q', 'activity.add'], ['A', 'add.title'], ['D', 'map.new'], ['K', 'add.link'], ['U', 'insert.image'], ['W', 'board.templates'], ['J', 'insert.task'], ['I', 'tool.insert'], ['S', 'tool.studio']]),
-    rows('help.edit', [[t('key.dbl'), 'help.dbl'], ['Tab', 'help.tab'], [t('key.arrows'), 'help.sprout'], ['Alt + ↔', 'help.alt'], [t('key.duplicate'), 'do.duplicate'], [t('key.undo'), 'tool.undo'], [t('key.redo'), 'tool.redo'], [t('key.group'), 'do.group'], [t('key.stack'), 'help.stack2'], [t('key.lock'), 'do.lock'], [t('key.hide'), 'help.hide'], ['[  ]', 'help.stack'], [t('key.paste'), 'help.paste']]),
+    rows('help.edit', [[t('key.dbl'), 'help.dbl'], [t('key.lookCopy'), 'look.copy'], [t('key.lookPaste'), 'look.paste'], ['G', 'add.table'], ['#', 'tags.do'], ['Tab', 'help.tab'], [t('key.arrows'), 'help.sprout'], ['Alt + ↔', 'help.alt'], [t('key.duplicate'), 'do.duplicate'], [t('key.undo'), 'tool.undo'], [t('key.redo'), 'tool.redo'], [t('key.group'), 'do.group'], [t('key.stack'), 'help.stack2'], [t('key.lock'), 'do.lock'], [t('key.hide'), 'help.hide'], ['[  ]', 'help.stack'], [t('key.paste'), 'help.paste']]),
     rows('help.map', [['Tab', 'map.child'], [t('key.enter'), 'map.sibling'], ['F2', 'help.write'], ['−  +', 'help.fold'], ['[ ]', 'help.boxes'], ['-', 'help.bullets']]),
     rows('help.move', [[t('key.space'), 'help.pan'], [t('key.wheel'), 'help.wheel'], [t('key.fit'), 'zoom.fit'], [t('key.fitSelection'), 'zoom.selection'], [t('key.search'), 'top.search'], ['?', 'top.help']])));
   win.show(win.close);
@@ -72,6 +75,9 @@ export async function openCard(app, el) {
   const { t } = app;
   const link = el.link ?? {};
   if (isCalendar(el)) { app.calendars.add(el); return; }
+  if (isTable(el)) { app.tables.enter(el); return; }
+  if (isKanban(el)) { app.kanbans.add(el); return; }
+  if (link.kind === 'board') { jump(app, el); return; }
   if (videoOf(el)) { app.video.play(el); return; }
   if (link.kind === 'url') { const url = safeUrl(link.url); if (url) window.open(url, '_blank', 'noopener,noreferrer'); else say(t('card.badUrl'), { bad: true }); return; }
   if (['file', 'chart', 'report'].includes(link.kind)) { // un graphique s'ouvre dans son rapport

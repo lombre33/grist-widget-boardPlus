@@ -2,6 +2,7 @@
 import { h } from '../../kit/js/dom.js';
 import { COLORS } from '../core/palette.js';
 import { SHAPES } from '../core/model.js';
+import { CAPS, capPath, TIP_MAX } from '../core/route.js';
 import { shapePath } from '../core/geometry.js';
 import { icon, svg } from './icons.js';
 
@@ -16,7 +17,8 @@ export const fills = (t, current, pick) => group(t('style.fill'), ['paper', 'sof
 export const widths = (t, current, pick) => group(t('style.width'), WIDTHS.map(w => tile(t('style.widthOf', { n: w }), current === w, () => pick(w), svg('svg', { viewBox: '0 0 24 24', width: 22, height: 22, class: 'bp-icon', 'aria-hidden': 'true' }, svg('path', { d: 'M3 12h18', class: `bp-w${w}` })))));
 export const dashes = (t, current, pick) => group(t('style.line'), tile(t('style.plain'), !current, () => pick(undefined), icon('minus', 20)), tile(t('style.dashed'), Boolean(current), () => pick(true), icon('dash', 20)));
 export const routes = (t, current, pick) => group(t('style.route'), ['elbow', 'curve', 'straight'].map(r => tile(t(`route.${r}`), (current ?? 'elbow') === r, () => pick(r), icon(r, 20))));
-export const caps = (t, which, current, pick) => group(t(`style.${which}`), ['none', 'arrow', 'triangle', 'dot'].map(c => tile(t(`cap.${c}`), (current ?? (which === 'end' ? 'arrow' : 'none')) === c, () => pick(c), capIcon(c, which === 'start'))));
-const CAPS = { none: 'M4 12h16', arrow: 'M4 12h16M14 6l6 6-6 6', triangle: 'M4 12h9M13 6l7 6-7 6z', dot: 'M4 12h9M13 12a3.500 3.500 0 1 0 7 0a3.500 3.500 0 1 0-7 0' };
-const capIcon = (c, flip) => svg('svg', { viewBox: '0 0 24 24', width: 22, height: 22, class: `bp-icon${flip ? ' bp-flip' : ''}`, 'aria-hidden': 'true' }, svg('path', { d: CAPS[c] }));
+export const caps = (t, which, current, pick) => { const g = group(t(`style.${which}`), CAPS.map(c => tile(t(`cap.${c}`), (current ?? (which === 'end' ? 'arrow' : 'none')) === c, () => pick(c), capIcon(c, which === 'start')))); g.classList.add('bp-cap-tiles'); return g; };
+const capIcon = (c, flip) => { const cap = capPath(c, { x: 21, y: 12 }, [1, 0], 1.4); return svg('svg', { viewBox: '0 0 24 24', width: 22, height: 22, class: `bp-icon${flip ? ' bp-flip' : ''}`, 'aria-hidden': 'true' }, svg('path', { d: 'M3 12h18' }), cap && svg('path', { d: cap.d, class: cap.fill === 'open' ? 'bp-cap-hole' : cap.fill ? 'bp-cap-full' : null })); };
+// Le texte écrit près de chaque bout : une cardinalité, un rôle.
+export const tipFields = (t, start, end, set) => h('div', { class: 'bp-tiles-group' }, h('div', { class: 'bp-menu-title' }, t('tip.title')), h('div', { class: 'bp-tip-fields' }, [['t1', start, 'tip.start'], ['t2', end, 'tip.end']].map(([k, value, name]) => h('input', { class: 'bp-input', type: 'text', maxlength: TIP_MAX, value, placeholder: t(name), 'aria-label': t(name), on: { change: e => set({ [k]: e.target.value.trim() || undefined }) } }))));
 export const sizes = (t, current, pick, auto) => group(t('style.size'), auto && tile(t('style.autoSize'), current === undefined, () => pick(undefined), 'Auto', 'bp-tile-text'), SIZES.map(s => tile(String(s), current === s, () => pick(s), String(s), 'bp-tile-text')));

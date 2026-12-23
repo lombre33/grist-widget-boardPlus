@@ -37,7 +37,9 @@ import { VersionWindow } from './ui/versions.js';
 import { RightsWindow } from './ui/rights.js';
 import { assign, canAssign } from './ui/who.js';
 import { MindWindow } from './ui/mindmap.js';
-import { safeUrl } from './core/clipboard.js';
+import { isFree } from './core/table.js';
+import { canTag } from './core/tags.js';
+import { linkPanel } from './ui/links.js';
 
 const HURRY = 250;
 const OPTIONS = Object.freeze({ noteColor: 'yellow', shape: 'rect', fill: 'paper', shapeColor: 'blue', lineColor: 'gray', route: 'elbow', end: 'arrow', penColor: 'blue', penWidth: 4, markerColor: 'yellow', snap: true, map: true });
@@ -266,7 +268,7 @@ export class App {
   presence() {
     const c = this.cursor && [Math.round(this.cursor.x), Math.round(this.cursor.y)];
     const { private: hush, anonymous } = this.workshop.settings; // montrer qui est sur quelle note dirait qui l'écrit
-    return { c: hush || anonymous ? null : c, s: hush || anonymous ? [] : [...this.sel].slice(0, 30), v: (this.mode === 'play' && this.player.frameBox()) || this.viewState(), e: this.workshop.mine ?? null, k: this.workshop.calling ?? null };
+    return { c: hush || anonymous ? null : c, s: hush || anonymous ? [] : [...this.sel].slice(0, 30), v: (this.mode === 'play' && this.player.frameBox()) || this.viewState(), e: this.workshop.mine ?? null, k: this.workshop.calling ?? null, ...(this.presenter.laser.on ? { l: 1 } : {}) };
   }
   peers(peers) {
     this.workshop.hear(peers);
@@ -375,16 +377,7 @@ export class App {
   toggleText(name) { const list = this.selected().filter(el => ['note', 'text', 'shape'].includes(el.type)); if (list.length) this.commands.style({ [name]: list.every(el => el.style[name]) ? undefined : true }, el => list.some(o => o.key === el.key)); this.emit('selection'); }
   async describeImage(el) { const text = await Dialogs.prompt({ title: this.t('do.alt'), label: this.t('do.altLabel'), value: el.text }); if (text !== null) this.store.set(el.key, { text: text.trim() }); }
   get mind() { this.mindWindow ??= new MindWindow(this); return this.mindWindow; }
-  // Une adresse sur un élément : une pastille l'ouvre d'un clic. Vide : le lien est retiré.
-  async setLink(el) {
-    const now = el.link?.kind === 'url' ? el.link.url : '';
-    const text = (await Dialogs.prompt({ title: this.t('do.link'), label: this.t('do.linkLabel'), value: now }))?.trim();
-    if (text === undefined || text === now || !this.store.has(el.key)) return;
-    const url = text && (safeUrl(text) ?? safeUrl(`https://${text}`));
-    if (text && !url) { say(this.t('card.badUrl'), { bad: true }); return; }
-    this.store.set(el.key, { link: url ? { kind: 'url', url } : null });
-    this.emit('selection');
-  }
+  setLink(el, anchor = this.contextbar.node) { linkPanel(this, el, anchor); }
   makeTasks(notes) { this.taskWindow ??= new TaskWindow(this); return this.taskWindow.open(notes); }
   makeEvents(notes, to) { this.eventWindow ??= new EventWindow(this); return this.eventWindow.open(notes, to); }
   insert(source, at) { this.insertWindow ??= new InsertWindow(this); this.insertWindow.open(source, at); }
@@ -430,15 +423,16 @@ export class App {
     const [one, other] = list;
     const foldable = !other && this.map.canFold(one);
     const folded = foldable && this.store.folded(one);
+    const cells = !other && isFree(one) ? [{ label: t('table.menu'), icon: 'table', reason, sub: () => this.tables.cellMenu(one) }, { label: t('table.asNotes'), icon: 'note', reason, run: () => c.tableToNotes(one) }, null] : [];
     const branch = !other && this.store.kin.kids.has(one.key);
-    return [...(foldable ? [{ label: t(folded ? 'map.unfold' : 'map.fold'), icon: folded ? 'plus' : 'minus', key: folded ? '+' : '−', run: () => this.map.toggle(one) }] : []), ...(branch ? [{ label: t('map.tidy'), icon: 'tidy', reason, run: () => this.map.tidy(one.key) }] : []), foldable ? null : undefined, notes.length > 1 && notes.length <= OPTION_MAX ? { label: t('activity.fromNotes'), icon: 'rapport', run: () => this.activities.fromNotes(notes) } : undefined, { label: t('do.duplicate'), icon: 'copy', key: t('key.duplicate'), reason, run: () => c.duplicate() }, { label: t('do.front'), icon: 'front', key: ']', reason, run: () => c.stack(true) }, { label: t('do.back'), icon: 'back', key: '[', reason, run: () => c.stack(false) }, null, ...design, null,
-      { label: t(locked ? 'do.unlock' : 'do.lock'), icon: locked ? 'unlock' : 'lock', key: t('key.lock'), run: () => c.lock(!locked) }, away ? { label: t('hide.show'), icon: 'eye', key: t('key.hide'), run: () => c.show(list.map(el => el.key)) } : { label: t('hide.do'), icon: 'eyeOff', key: t('key.hide'), reason, run: () => c.hide() }, ...(list.length === 1 && canHoldLink(list[0]) ? [{ label: t('do.link'), icon: 'link', reason, run: () => this.setLink(list[0]) }] : []), ...(list.some(canAssign) ? [{ label: t('do.assign'), icon: 'person', reason, run: () => this.assign(this.contextbar.node) }] : []), { label: t('do.exportSelection'), icon: 'export', run: () => this.exportMenu([...c.moving(), ...this.sel]) }, null,
+    return [...cells, ...(foldable ? [{ label: t(folded ? 'map.unfold' : 'map.fold'), icon: folded ? 'plus' : 'minus', key: folded ? '+' : '−', run: () => this.map.toggle(one) }] : []), ...(branch ? [{ label: t('map.tidy'), icon: 'tidy', reason, run: () => this.map.tidy(one.key) }] : []), foldable ? null : undefined, notes.length > 1 && notes.length <= OPTION_MAX ? { label: t('activity.fromNotes'), icon: 'rapport', run: () => this.activities.fromNotes(notes) } : undefined, { label: t('do.duplicate'), icon: 'copy', key: t('key.duplicate'), reason, run: () => c.duplicate() }, { label: t('do.front'), icon: 'front', key: ']', reason, run: () => c.stack(true) }, { label: t('do.back'), icon: 'back', key: '[', reason, run: () => c.stack(false) }, null, { label: t('look.copy'), icon: 'brush', key: t('key.lookCopy'), reason: other ? t('look.one') : undefined, run: () => c.copyLook() }, { label: t('look.paste'), icon: 'brush', key: t('key.lookPaste'), reason: reason ?? c.lookWhy(), run: () => c.pasteLook() }, null, ...design, null,
+      { label: t(locked ? 'do.unlock' : 'do.lock'), icon: locked ? 'unlock' : 'lock', key: t('key.lock'), run: () => c.lock(!locked) }, away ? { label: t('hide.show'), icon: 'eye', key: t('key.hide'), run: () => c.show(list.map(el => el.key)) } : { label: t('hide.do'), icon: 'eyeOff', key: t('key.hide'), reason, run: () => c.hide() }, ...(list.length === 1 && canHoldLink(list[0]) ? [{ label: t('do.link'), icon: 'link', reason, run: () => this.setLink(list[0]) }] : []), ...(list.some(canTag) ? [{ label: t('tags.do'), icon: 'tag', key: '#', reason, run: () => this.tagging.open(this.contextbar.node) }] : []), ...(list.some(canAssign) ? [{ label: t('do.assign'), icon: 'person', reason, run: () => this.assign(this.contextbar.node) }] : []), { label: t('do.exportSelection'), icon: 'export', run: () => this.exportMenu([...c.moving(), ...this.sel]) }, null,
       { label: t('do.delete'), icon: 'trash', key: t('key.delete'), danger: true, reason, run: () => c.remove() }];
   }
   contextMenu(e, key) {
     const at = { x: e.clientX, y: e.clientY };
     const { t } = this;
-    if (key && !this.readOnly) { const el = this.sel.size === 1 && this.selected()[0]; openMenu(at, [this.adding.entry(this.camera.toWorld(e.clientX, e.clientY), el && !['line', 'frame', 'pen'].includes(el.type) ? el : null), null, ...this.selectionMenu()], { label: t('do.more') }); return; }
+    if (key && !this.readOnly) { this.tables.aim(e, key); const el = this.sel.size === 1 && this.selected()[0]; openMenu(at, [this.adding.entry(this.camera.toWorld(e.clientX, e.clientY), el && !['line', 'frame', 'pen'].includes(el.type) ? el : null), null, ...this.selectionMenu()], { label: t('do.more') }); return; }
     const reason = this.readOnly ? t('state.readOnlyWhy') : undefined;
     const p = this.camera.toWorld(e.clientX, e.clientY);
     openMenu(at, [this.adding.entry(p), null, { label: t('tool.note'), icon: 'note', key: 'N', reason, run: () => this.addNote(p) }, { label: t('tool.text'), icon: 'text', key: 'T', reason, run: () => this.addText(p) }, { label: t('map.new'), icon: 'map', key: 'D', reason, run: () => this.map.root(p) }, { label: t('tool.comment'), icon: 'comment', key: 'C', reason, run: () => this.comments.compose(p) }, null,

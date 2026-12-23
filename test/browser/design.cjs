@@ -188,8 +188,8 @@ module.exports = bare => {
     await t.page.keyboard.type('Le site');
     await t.page.keyboard.press('Escape');
     await t.page.click('[data-id="more"]');
-    await t.page.getByRole('menuitem', { name: 'Lien web…' }).click();
-    await t.page.locator('[role="dialog"]:visible input').fill('example.org');
+    await t.page.getByRole('menuitem', { name: 'Lien…' }).click();
+    await t.page.locator('.bp-panel input').fill('example.org');
     await t.page.keyboard.press('Enter');
     await t.page.waitForTimeout(80);
     const title = await t.box('.bp-frame-title');

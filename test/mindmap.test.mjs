@@ -7,6 +7,7 @@ import { FORMATS, toFreemind, toMarkdown, toXmind } from '../js/core/mindwrite.j
 import { toElements, toMap } from '../js/core/tree.js';
 import { parseXml } from '../js/core/xml.js';
 import { unzip, zip } from '../js/core/zip.js';
+import { hiddenOf } from '../js/core/branch.js';
 import { boxOf, intersects } from '../js/core/geometry.js';
 import { normalize } from '../js/core/model.js';
 import { Store } from '../js/core/store.js';
@@ -30,10 +31,22 @@ test('OPML : arbre, note, entités, adresses sûres seulement', async () => {
 });
 test('Markdown : titres, listes, retraits, cases, liens, code, signes protégés', async () => {
   const map = await readMap(bytes(MD), 'plan.md');
-  assert.deepEqual(map.roots.map(shape), [{ Projet: [{ Un: [{ 'gras et penché': ['lien', 'tabulé'] }, 'a*b*c'] }, { Deux: ['premier', 'second'] }] }]);
+  assert.deepEqual(map.roots.map(shape), [{ Projet: [{ Un: [{ '[ ] gras et penché': ['lien', 'tabulé'] }, 'a*b*c'] }, { Deux: ['premier', 'second'] }] }]);
   assert.equal(map.roots[0].note, 'Une phrase.'); assert.equal(flat(map).find(n => n.text === 'lien').link, 'https://example.org/a_b_c');
-  assert.equal(flat(map).at(-1).note, '# pas un titre'); assert.equal(map.ignored.checks, 1);
+  assert.equal(flat(map).at(-1).note, '# pas un titre'); assert.deepEqual(map.ignored, {}, 'une case reste une case');
   assert.equal(readMarkdown('rien que du texte'), null);
+});
+test('cases et branches repliées : gardées à la lecture, sur le tableau et à l\'écriture', async () => {
+  const list = await readMap(bytes('# Plan\n- [x] fait\n- [ ] reste\n    - détail\n'), 'x.md');
+  const again = await readMap(bytes(toMarkdown(toMap(lay(list)))), 'y.md');
+  assert.deepEqual(again.roots.map(shape), [{ Plan: ['[x] fait', { '[ ] reste': ['détail'] }] }]);
+  const mm = '<map version="1.0.1"><node ID="r" TEXT="Racine"><node ID="a" TEXT="Repliée" FOLDED="true"><node ID="a1" TEXT="un"/><node ID="a2" TEXT="deux"/><node ID="a3" TEXT="trois"/></node><node ID="b" TEXT="Ouverte"><node ID="b1" TEXT="quatre"/></node><node ID="c" TEXT="Seule" FOLDED="true"/></node></map>';
+  const els = lay(await readMap(bytes(mm), 'x.mm'));
+  const named = text => els.find(el => el.text === text);
+  assert.deepEqual(els.filter(el => el.style.fold).map(el => el.text), ['Repliée']);
+  assert.deepEqual([...hiddenOf(els)].map(k => els.find(el => el.key === k).text).filter(Boolean).sort(), ['deux', 'trois', 'un']);
+  assert.ok(named('Ouverte').y - named('Repliée').y - named('Repliée').h < 40, 'la carte est serrée autour du sujet replié');
+  for (const [name, data] of [['z.mm', bytes(toFreemind(toMap(els)))], ['z.xmind', toXmind(toMap(els))]]) assert.deepEqual(flat(await readMap(data, name)).filter(n => n.folded).map(n => n.text), ['Repliée'], name);
 });
 test('Mermaid : formes, icônes, guillemets, parenthèses dans un texte', async () => {
   assert.ok(isMermaid(MERMAID)); assert.ok(!isMermaid('graph TD\nA-->B'));

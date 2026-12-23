@@ -1,4 +1,6 @@
 // Le vrai presse-papiers du navigateur, au clavier : les autres essais collent par un événement fabriqué. Chargé par run.cjs.
+const fs = require('node:fs');
+const path = require('node:path');
 const assert = require('node:assert/strict');
 
 module.exports = test => {
@@ -23,5 +25,10 @@ module.exports = test => {
     await t.page.keyboard.press('Control+v');
     await t.page.keyboard.press('Escape');
     assert.ok((await t.page.locator('.bp-node[data-type="note"] .bp-text').allTextContents()).includes('CopieCopie'), 'le texte se colle dans la note');
+  });
+  test('coller une image', async t => {
+    await t.page.setInputFiles('input[type="file"]', { name: 'x.jpg', mimeType: 'image/jpeg', buffer: fs.readFileSync(path.join(__dirname, '../../img/grist-factory-logo.jpg')) });
+    await t.page.waitForSelector('.bp-node[data-type="image"] img');
+    assert.equal(await t.count('image'), 1);
   });
 };

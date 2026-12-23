@@ -67,6 +67,16 @@ const BORN = {
     await t.page.locator('.bp-calendar').waitFor();
     await clip(t, 300);
   },
+  'table de Grist': async t => {
+    await t.page.keyboard.press('i'); await t.page.getByRole('tab', { name: 'Table', exact: true }).click(); await clip(t);
+    await t.page.locator('.bp-insert-main .gf-btn-primary').click(); await t.page.locator('.bp-live .bp-tab-cell').first().waitFor(); await clip(t, 300);
+  },
+  'table libre': async t => { await t.page.mouse.move(600, 380); await t.page.keyboard.press('g'); await t.page.keyboard.type('Nom'); await t.page.keyboard.press('Tab'); await t.page.keyboard.type('Rôle'); await esc(t, 2); },
+  'tableau collé': async t => { await paste(t, 'Nom\tVille\nZoé\tBordeaux'); await clip(t, 200); },
+  'kanban': async t => {
+    await t.page.keyboard.press('i'); await t.page.getByRole('tab', { name: 'Kanban', exact: true }).click(); await clip(t);
+    await t.page.locator('.bp-insert-main .gf-btn-primary').click(); await t.page.locator('.bp-kan-card').first().waitFor(); await clip(t, 300);
+  },
   'organigramme fléché': async t => {
     for (const [x, y] of [[400, 200], [300, 420], [560, 420]]) { await t.page.keyboard.press('r'); await t.page.mouse.click(x, y); await t.page.keyboard.type('Case'); await esc(t, 2); }
     for (const to of [[300, 420], [560, 420]]) { await t.page.keyboard.press('l'); await t.drag([400, 230], to); await esc(t, 2); }
@@ -99,6 +109,8 @@ const ACTIONS = {
   'tourné': pull('.bp-rotate', 70, 40),
   'dupliqué': key('Control+d'),
   'copié, collé': async t => { await t.page.evaluate(() => { const d = new DataTransfer(); document.dispatchEvent(new ClipboardEvent('copy', { clipboardData: d, bubbles: true, cancelable: true })); document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }); await clip(t); },
+  'étiqueté et marqué, puis filtré': async t => { await t.page.keyboard.press('#'); const box = t.page.locator('.bp-tag-list'); if (!(await box.count())) return; await t.page.keyboard.type('Urgent'); await t.page.keyboard.press('Enter'); await t.page.locator('.bp-mark-tiles .bp-tile').first().click(); await esc(t); await t.page.click('[data-id="filter"]'); await t.page.locator('.bp-menu-item').first().click(); await esc(t); },
+  'quelques mots en gras et en couleur': async t => { await t.page.keyboard.press('Enter'); if (!(await t.page.locator('.bp-editing').count())) { await esc(t, 2); return; } await t.page.keyboard.press('End'); await t.page.keyboard.type(' et puis'); for (let i = 0; i < 4; i++) await t.page.keyboard.press('Shift+ArrowLeft'); await t.page.keyboard.press('Control+b'); await t.page.keyboard.press('Control+i'); await t.page.keyboard.press('ArrowRight'); await t.page.keyboard.type(' fin'); await t.page.keyboard.press('Escape'); },
   'gras, italique': key('Control+b', 'Control+i'),
   'couleur': bar('color', '.bp-panel .bp-tile:not([aria-pressed="true"])'),
   'forme changée': bar('shape', '.bp-panel .bp-tile:not([aria-pressed="true"])'),
@@ -147,7 +159,7 @@ function monkeys(test) {
     const pick = dice(seed);
     const told = [];
     await t.clear();
-    const births = Object.entries(BORN).filter(([n]) => !/calendrier|rapport|tâches|sondage/.test(n) && !BORN[n].options);
+    const births = Object.entries(BORN).filter(([n]) => !/calendrier|rapport|tâches|sondage|Grist|kanban$/.test(n) && !BORN[n].options);
     try {
       const first = births[pick(births.length)];
       told.push(first[0]);

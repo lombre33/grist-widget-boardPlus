@@ -20,6 +20,39 @@ const day = n => `.bp-cal-day[data-day="${month}-${String(n).padStart(2, '0')}"]
 const low = b => ({ x: b.x + b.width / 2, y: b.y + b.height - 6 });
 
 module.exports = test => {
+  for (const [name, options] of [['clair', {}], ['700 x 400 sombre anglais', { width: 700, height: 400, theme: 'dark', lang: 'en-US' }]]) test(`calendrier en semaine et en chronologie ${name} : changer de vue, tourner, ranger`, options, async t => {
+    await pose(t, 'Events'); await place(t);
+    const view = async word => { await t.page.click('[data-id="cal-view"]'); await t.page.locator('.bp-menu-item', { hasText: word }).first().click(); await t.page.waitForTimeout(150); };
+    await view(/^(Semaine|Week)/); await t.shot(`semaine-${name}`);
+    assert.equal(await t.page.locator('.bp-cal-col').count(), 7); const title = await t.page.locator('.bp-cal-head b').innerText();
+    await t.page.click('[data-id="cal-next"]'); assert.notEqual(await t.page.locator('.bp-cal-head b').innerText(), title);
+    await t.page.click('[data-id="cal-now"]'); assert.equal(await t.page.locator('.bp-cal-head b').innerText(), title);
+    await view(/^(Chronologie|Timeline)/); await t.shot(`chronologie-${name}`); assert.ok(await t.page.locator('.bp-cal-bar').count() > 0);
+    await view(/^(Quatre semaines|Four weeks)/); await t.shot(`chronologie-courte-${name}`);
+    await view(/^(Mois|Month)/); assert.equal(await t.page.locator('.bp-cal-week').count() > 3, true);
+  });
+  test('en chronologie et en semaine : une note lâchée sur un jour devient un événement, sa barre se déplace', {}, async t => {
+    await pose(t, 'Events'); await place(t);
+    const view = async word => { await t.page.click('[data-id="cal-view"]'); await t.page.locator('.bp-menu-item', { hasText: word }).first().click(); await t.page.waitForTimeout(150); };
+    await view(/^Chronologie/); await view(/^Quatre semaines/);
+    for (let i = 0; i < 6; i++) await t.page.click('[data-id="cal-next"]');
+    const line = await t.box('.bp-cal-line'); const cal = await t.box('.bp-calendar'); const spot = (i, y = 60) => ({ x: line.x + line.width / 28 * (i + 0.5), y: line.y + y });
+    await t.page.keyboard.press('Escape');
+    const side = { x: cal.x + cal.width + 90, y: cal.y + 160 };
+    await put(t, side.x, side.y, 'Visite'); await drag(t, side, spot(10), 'chronologie-glisser');
+    const bar = () => t.page.locator('.bp-cal-bar', { hasText: 'Visite' }).boundingBox();
+    const near = async i => assert.ok(Math.abs((await bar()).x - (line.x + line.width / 28 * i)) < 4, `${(await bar()).x} au jour ${i}`);
+    await near(10); await t.shot('chronologie-depose');
+    const b = await bar(); await drag(t, { x: b.x + 5, y: b.y + 6 }, spot(3, 90)); await near(3);
+    await t.page.locator('.bp-toast-act').last().click(); await t.page.waitForTimeout(300); await near(10);
+    await t.page.locator('.bp-cal-head b').click(); await t.page.locator('.bp-cal-head b').click({ modifiers: [] });
+    if (!(await t.page.locator('[data-id="cal-view"]').count())) await t.page.locator('.bp-cal-head b').click();
+    await view(/^Semaine/); for (let i = 0; i < 13; i++) if (!(await t.page.locator('.bp-cal-event', { hasText: 'Visite' }).count())) await t.page.click('[data-id="cal-next"]');
+    const event = '.bp-cal-timed:has-text("Visite")'; const from = await t.page.locator(event).evaluate(n => n.closest('.bp-cal-day').dataset.day);
+    const cols = await t.page.locator('.bp-cal-col').evaluateAll(l => l.map(n => n.dataset.day)); const to = cols[(cols.indexOf(from) + 2) % 7];
+    await drag(t, mid(await t.box(event)), low(await t.box(`.bp-cal-col[data-day="${to}"]`)), 'semaine-glisser');
+    assert.equal(await t.page.locator(event).evaluate(n => n.closest('.bp-cal-day').dataset.day), to); assert.match(await t.page.locator(event).innerText(), /09:00/);
+  });
   for (const [name, options] of [['clair', {}], ['700 x 400 sombre anglais', { width: 700, height: 400, theme: 'dark', lang: 'en-US' }]]) test(`calendrier ${name} : poser un mois, le tourner`, options, async t => {
     await pose(t);
     await t.shot(`calendrier-choix-${name}`);

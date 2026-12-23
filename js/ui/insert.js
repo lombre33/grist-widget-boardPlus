@@ -3,6 +3,7 @@ import { h } from '../../kit/js/dom.js';
 import { ModalBase } from '../../kit/js/modal-base.js';
 import { GfsLink } from '../../kit/js/gfs-link.js';
 import { calendarTab } from './calendar.js';
+import { kanbanTab, tableTab } from './live-tabs.js';
 import { chartsTab, filesTab } from './apps.js';
 import { cardLines, guessAll, isOwnTable, kindOf, viewOf } from '../core/cards.js';
 import { safeUrl } from '../core/clipboard.js';
@@ -13,7 +14,7 @@ import { normalize } from '../core/model.js';
 import { icon } from './icons.js';
 import { button, empty, field, grey, say, select, waiting } from './widgets.js';
 
-const SOURCES = [['file', 'document'], ['chart', 'rapport'], ['task', 'task'], ['event', 'event'], ['calendar', 'month'], ['person', 'person'], ['row', 'row'], ['image', 'image'], ['link', 'link'], ['activity', 'words']];
+const SOURCES = [['file', 'document'], ['chart', 'rapport'], ['task', 'task'], ['event', 'event'], ['calendar', 'month'], ['grid', 'table'], ['kanban', 'kanban'], ['person', 'person'], ['row', 'row'], ['image', 'image'], ['link', 'link'], ['activity', 'words']];
 const LIMIT = 200;
 export class InsertWindow {
   constructor(app) { this.app = app; this.source = 'file'; this.tableOf = {}; }
@@ -42,6 +43,8 @@ export class InsertWindow {
     else if (source === 'chart') chartsTab(this);
     else if (source === 'image') this.main.replaceChildren(empty('image', t('insert.image'), t('insert.imageWhy'), button({ text: t('insert.pickImage'), icon: 'import', kind: 'primary', run: () => { this.win.hide(); this.app.files.pick('image', this.at); } })));
     else if (source === 'calendar') { this.main.replaceChildren(); calendarTab(this); }
+    else if (source === 'grid') tableTab(this);
+    else if (source === 'kanban') kanbanTab(this);
     else if (source === 'link') this.link();
     else if (source === 'activity') this.main.replaceChildren(empty('rapport', t('insert.activity'), t('insert.activityWhy'), button({ text: t('activity.prepare'), icon: 'plus', kind: 'primary', run: () => { this.win.hide(); this.app.activities.create(); } })));
     else this.rows();

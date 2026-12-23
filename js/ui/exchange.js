@@ -1,4 +1,6 @@
 // Venir d'un autre outil, et y repartir : draw.io, Visio, Lucid, Miro, Klaxoon, tout SVG… Lit le fichier, prépare ses images, dit ce qui n'a pas pu être repris ; écrit les mêmes formats, et montre le guide outil par outil.
+import { isTable } from '../core/table.js';
+import { isKanban } from '../core/kanban.js';
 import { h } from '../../kit/js/dom.js';
 import { fromExcalidraw } from '../core/excalidraw.js';
 import { closedOf, fromJson, isDrawioPicture, readForeign, readSvg, WRITERS } from '../core/foreign/index.js';
@@ -72,7 +74,7 @@ export class Exchange {
   }
 
   // ---------- écrire ----------
-  textOf(el) { const { app } = this; return app.workshop.veils(el) ? '' : el.type === 'activity' ? app.activities.asText(el) : el.type === 'card' ? app.titleOf(el) : el.text; }
+  textOf(el) { const { app } = this; return app.workshop.veils(el) ? '' : el.type === 'activity' ? app.activities.asText(el) : isTable(el) || isKanban(el) ? app.renderer.cardContent(el).lines.join('\n') : el.type === 'card' ? app.titleOf(el) : el.text; }
   // Les images et les icônes en PNG, à leur taille : les autres outils ne lisent pas tous le WebP, ni nos recadrages.
   async pngs(list) {
     const out = new Map();

@@ -41,6 +41,7 @@ export function openFloating(anchor, node, { side = 'below', focus = true, edge 
   const away = e => { if (!node.contains(e.target) && !open?.sub?.node.contains(e.target) && !(anchor instanceof Element && anchor.contains(e.target))) closeFloating(false); };
   document.addEventListener('pointerdown', away, true);
   node.addEventListener('keydown', e => keys(e, node));
+  if (!focus) node.addEventListener('pointerdown', e => { if (!e.target.closest('input, textarea, select')) e.preventDefault(); }); // le texte en cours d'écriture garde le clavier et ses mots choisis
   open = { node, anchor, id, away, back: document.activeElement, rect, side };
   if (focus) (node.querySelector('[aria-checked="true"], [aria-pressed="true"]') ?? node.querySelector('button, input, select, textarea'))?.focus({ preventScroll: true });
   return true;

@@ -87,7 +87,7 @@ module.exports = test => {
     const to = await cell.boundingBox();
     await t.page.mouse.move(x, y); await t.page.mouse.down(); await t.page.mouse.move(x - 20, y + 9);
     await t.page.mouse.move(to.x + to.width / 2, to.y + to.height - 6, { steps: 6 });
-    assert.equal(await t.page.locator('.bp-cal-over').count(), 1);
+    assert.equal(await t.page.locator('.bp-land-over').count(), 1);
     await t.page.mouse.up();
     await t.page.locator('#bp-events li').waitFor();
     assert.equal(await t.page.locator('#bp-events input[type="datetime-local"]').inputValue(), `${day}T09:00`);

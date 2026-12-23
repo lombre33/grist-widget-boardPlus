@@ -1,15 +1,20 @@
 // Les éléments à l'écran : un nœud par élément, mis à jour seulement quand il change. Tout texte est posé par textContent, jamais comme du HTML.
 import { h } from '../../kit/js/dom.js';
 import { icon, hasIcon, svg } from './icons.js';
-import { boxOf, capPath, intersects, linePath, penPath, textBox } from '../core/geometry.js';
+import { boxOf, intersects, linePath, penPath, textBox } from '../core/geometry.js';
+import { capPath, tipAt, tipsOf } from '../core/route.js';
 import { sizeOf } from '../core/textfit.js';
 import { clipPolygon, cssFilter, fontStack, gradientLine, gradientOf, hexOr, imagePlace, imageRadius, inkOf, isSheet, leadingOf, opacityOf, outline, radiusOf, shadowOf, sheetOf } from '../core/design.js';
 import { glyph } from '../core/glyphs.js';
 import { uiParts } from '../core/uikit.js';
+import { isLinked, linkTitle } from './links.js';
+import { richNodes } from './rich.js';
 import { canHoldLink, isKnown } from '../core/model.js';
 import { boxLines, hasBoxes, heldBy, isShutOn, sidesOf, tucked, unitOf } from '../core/branch.js';
 import { canPicture, pageOf, SITES, videoOf } from '../core/video.js';
 import { isCalendar } from '../core/calendar.js';
+import { isTable } from '../core/table.js';
+import { isKanban } from '../core/kanban.js';
 import { cardLines } from '../core/cards.js';
 import { colorFor, initials } from '../core/palette.js';
 import { canAssign, whoBadge } from './who.js';
@@ -128,7 +133,7 @@ export class Renderer {
     n.dataset.color = el.color;
     this.look(n, el);
     this.place(n, el);
-    if (el.type === 'line') { this.line(n, el); this.fold(key, n); return; }
+    if (el.type === 'line') { this.line(n, el); this.fold(key, n); this.app.tagging?.badge(n, el); return; }
     const tall = el.type === 'frame' && el.style.fold && !this.app.store.folded(el) ? el.style.tall ?? 300 : el.h; // déplié pour cet écran seulement
     Object.assign(n.style, { width: `${el.w}px`, height: `${tall}px`, transform: `translate(${el.x}px, ${el.y}px)${el.rot ? ` rotate(${el.rot}deg)` : ''}` });
     if (this.editing === key) { const field = n.querySelector('.bp-text'); if (field) this.type(field, el); return; } // le titre d'une carte n'est pas un bloc de texte : rien à remettre à sa taille
@@ -162,9 +167,17 @@ export class Renderer {
     if (el.type !== 'frame') Object.assign(node.parentElement.style, { left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px`, height: `${box.h}px`, color: el.type === 'ui' ? '' : inkOf(el) ?? '' });
     return node;
   }
-  // Une ligne « [ ] » se montre en case ; en écrivant, le texte redevient tel qu'il est.
-  boxes(text) { return boxLines(text).flatMap((l, i) => [i ? '\n' : '', ...(l.box ? [l.lead, h('button', { type: 'button', tabindex: -1, class: 'bp-tick', dataset: { line: i }, role: 'checkbox', 'aria-checked': String(l.on), 'aria-label': l.text }, l.on ? '☑' : '☐'), l.on ? h('s', null, ` ${l.text}`) : ` ${l.text}`] : [l.text])]); }
-  textIn(el) { const t = h('div', { class: 'bp-text' }, hasBoxes(el.text) ? this.boxes(el.text) : el.text); const wrap = h('div', { class: 'bp-textbox' }, t); this.type(t, el); return wrap; }
+  // Une ligne « [ ] » se montre en case ; en écrivant, le texte redevient tel qu'il est. Le texte d'une ligne en est toujours la fin : quelques mots mis en forme y gardent leur place.
+  boxes(text, spans) {
+    let at = 0;
+    return boxLines(text).flatMap((l, i) => {
+      const end = at + text.split('\n')[i].length;
+      const words = richNodes(text, spans, end - l.text.length, end);
+      at = end + 1;
+      return [i ? '\n' : '', ...(l.box ? [l.lead, h('button', { type: 'button', tabindex: -1, class: 'bp-tick', dataset: { line: i }, role: 'checkbox', 'aria-checked': String(l.on), 'aria-label': l.text }, l.on ? '☑' : '☐'), l.on ? h('s', null, ' ', words) : ' ', ...(l.on ? [] : words)] : words)];
+    });
+  }
+  textIn(el) { const t = h('div', { class: 'bp-text' }, hasBoxes(el.text) ? this.boxes(el.text, el.style.spans) : richNodes(el.text, el.style.spans)); const wrap = h('div', { class: 'bp-textbox' }, t); this.type(t, el); return wrap; }
   label(n, word, text) { n.setAttribute('aria-label', text ? `${word} : ${text}` : word); }
 
   note(n, el) { n.replaceChildren(this.textIn(el), ...(el.by && el.h >= 110 ? [h('span', { class: 'bp-by' }, el.by)] : [])); this.label(n, this.app.t('el.note'), el.text); }
@@ -256,19 +269,23 @@ export class Renderer {
     const p = linePath(el, k => this.app.store.get(k));
     const width = el.style.width ?? 2;
     n.style.transform = 'none';
-    const cap = (kind, at, dir) => { const c = capPath(kind, at, dir, width); return c && svg('path', { d: c.d, class: c.fill ? 'bp-cap bp-cap-fill' : 'bp-cap', 'stroke-width': width }); };
+    const cap = (kind, at, dir) => { const c = capPath(kind, at, dir, width); return c && svg('path', { d: c.d, class: `bp-cap${c.fill === 'open' ? ' bp-cap-open' : c.fill ? ' bp-cap-fill' : ''}`, 'stroke-width': width }); };
     const drawing = svg('svg', { class: 'bp-svg', width: 1, height: 1, 'aria-hidden': 'true' }, svg('path', { d: p.d, class: 'bp-hit', 'stroke-width': halo(width) }), svg('path', { d: p.d, class: 'bp-line-path', 'stroke-width': width, 'stroke-dasharray': this.dash(el) }), cap(el.style.start ?? 'none', p.start, p.dirStart), cap(el.style.end ?? 'arrow', p.end, p.dirEnd));
     if (this.editing === el.key) { n.querySelector('.bp-svg').replaceWith(drawing); return; }
     const label = el.text ? h('div', { class: 'bp-text bp-line-label' }, el.text) : null;
     if (label) label.style.transform = `translate(${p.mid.x}px, ${p.mid.y}px) translate(-50%, -50%)`;
-    n.replaceChildren(...[drawing, label].filter(Boolean));
-    this.label(n, this.app.t('el.line'), el.text);
+    // Le texte d'un bout : une cardinalité, un rôle.
+    const tips = tipsOf(el).map(({ end, text }) => { const w = Math.ceil(measure(text, 11, false)) + 6; const q = tipAt(p[end], end === 'start' ? p.dirStart : p.dirEnd, w, 14, width); const tip = h('div', { class: 'bp-endtext' }, text); tip.style.transform = `translate(${q.x}px, ${q.y}px) translate(-50%, -50%)`; return tip; });
+    n.replaceChildren(...[drawing, label, ...tips].filter(Boolean));
+    this.label(n, this.app.t('el.line'), [el.text, ...tipsOf(el).map(x => x.text)].filter(Boolean).join(', '));
   }
 
   // ---------- cartes ----------
   card(n, el) {
     if (isCalendar(el)) { this.app.calendars.paint(n, el); return; }
     if (isReport(el.link)) { this.app.reports.paint(n, el); return; }
+    if (isTable(el)) { this.app.tables.paint(n, el); return; }
+    if (isKanban(el)) { this.app.kanbans.paint(n, el); return; }
     const c = this.cardContent(el);
     const page = this.app.pages.poster(n, el); // déjà chargé, il ne bouge pas : un cadre déplacé dans la page se recharge
     for (const x of [...n.childNodes]) if (x !== page) x.remove();
@@ -290,6 +307,8 @@ export class Renderer {
     if (video) return { picture, icon: 'play', kind: t('video.kind', { site: SITES[video.site] }), title: el.text || t('video.untitled'), lines: [link.url], poster: el.h >= 140, body: el.h >= 140 ? null : h('div', { class: 'bp-card-sub' }, link.url) };
     if (link.kind === 'url') { let host = ''; try { host = new URL(link.url).hostname || link.url; } catch (error) { host = String(link.url ?? ''); } return { icon: 'link', kind: t('card.url'), title: el.text || host, lines: [link.url], page: Boolean(pageOf(el)), picture, body: h('div', { class: 'bp-card-sub' }, link.url) }; }
     if (isCalendar(el)) return this.app.calendars.content(el);
+    if (isTable(el)) return this.app.tables.content(el);
+    if (isKanban(el)) return this.app.kanbans.content(el);
     if (link.kind === 'file') return fileContent(this.app, el);
     if (isReport(link)) return this.app.reports.card(el);
     if (link.kind === 'chart') return chartContent(this.app, el);
@@ -308,9 +327,10 @@ export class Renderer {
   }
 
   badge(n, el) {
+    this.app.tagging?.badge(n, el);
     const who = canAssign(el) && whoBadge(el, this.app.faces);
     if (who) n.append(who);
-    if (el.link?.kind === 'url' && canHoldLink(el)) n.append(h('button', { type: 'button', tabindex: -1, class: 'bp-link', dataset: { act: 'link' }, title: `${this.app.t('do.openLink')} : ${el.link.url}` }, icon('link', 12)));
+    if (isLinked(el) && canHoldLink(el)) n.append(h('button', { type: 'button', tabindex: -1, class: 'bp-link', dataset: { act: 'link' }, title: linkTitle(this.app, el) }, icon(el.link.kind === 'url' ? 'link' : 'target', 12)));
     const old = el.type === 'image' && staleBadge(this.app, el);
     if (old) n.append(old);
     const total = this.app.workshop?.countOf(el.key) ?? 0;
