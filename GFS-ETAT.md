@@ -1,10 +1,10 @@
 # GFS-ETAT : Board+
 
-Mis à jour le 2026-12-23, pour la 0.16.0 (kit 0.52.0).
+Mis à jour le 2026-12-23, pour la 0.17.0 (kit 0.52.0).
 
 ## Consignes
 - 001 · faite · 0.15.0 · « Télécharger » joué dans une copie jetable de GFS (`8c5ca67`, vrai Grist, 700 × 400) : le ZIP porte le `.json` et le PDF, rien n'est écrit dans le document pendant la fabrication (ni élément, ni date, ni présence)
-- 002 · faite · 0.16.0 · mesuré par `test/browser/composants.cjs` à 700 × 400, clair français et sombre anglais : au plus un bleu plein par écran, un seul grisé (tirets, aucune transparence, 4,5:1 au moins, la raison en infobulle et au clic), plus aucun bouton `disabled`. Pas rejoué dans GFS même
+- 002 · faite · 0.17.0 · mesuré par `test/browser/composants.cjs` à 700 × 400, clair français et sombre anglais : au plus un bleu plein par écran, un seul grisé (tirets, aucune transparence, 4,5:1 au moins, la raison en infobulle et au clic), plus aucun bouton `disabled`. Pas rejoué dans GFS même
 
 ### Ce que Board+ garde de différent (002) : au porteur de décider
 - **La fenêtre « Faire participer » et ses cartes** : une couleur par sorte (sondage, quiz…), sur la liste de gauche, les pastilles et le bouton « Lancer » de la carte, qui n'est donc pas le bleu plein. Demande du porteur : l'ancienne fenêtre était terne.
@@ -14,7 +14,7 @@ Mis à jour le 2026-12-23, pour la 0.16.0 (kit 0.52.0).
 - **Un bouton enfoncé** (`aria-pressed`) : fond `--accent-soft`, le kit n'ayant pas cet état.
 
 ## Changements qui touchent GFS
-- 2026-12-23 · 0.16.0 · kit 0.52.0, `kit/css/composants.css` chargée en dernier (son grisé l'emporte) ; `gfs.json` : `design` pèse 96. Ni table, ni droit, ni adresse de plus
+- 2026-12-23 · 0.17.0 · kit 0.52.0, `kit/css/composants.css` chargée en dernier (son grisé l'emporte) ; `gfs.json` : `design` pèse 96. Ni table, ni droit, ni adresse de plus
 - 2026-12-23 · 0.15.0 · `gfs.json` : `suppression.liees` (les six tables de la 001, et `Board_Versions`, arrivée en 0.11.0) ; un essai refuse une table de contenu oubliée
 - 2026-12-23 · 0.15.0 · `gfs.json` : `actions.exporter` `{ "tableau": ["json", "pdf"] }` ; `GfsLink.onFabriquer` répond aux deux, en lecture seule. Un tableau vide rend son `.json`, et dit pour le PDF qu'il n'y a rien à exporter
 - 2026-12-23 · 0.15.0 · `gfs.json` : poids des extensions justes (`design` 97, `polices` 9, `graphique` 1, en milliers d'octets) ; `graphique` a son dossier, `extensions/graphique/`
