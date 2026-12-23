@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TYPES, canHoldLink, cloneAll, merge, normalize } from '../js/core/model.js';
 import { below, foldFrame, hiddenOf, kinship } from '../js/core/branch.js';
+import { hiddenHeads, hideMoves, showMoves } from '../js/core/hide.js';
 import { pack, unpack } from '../js/core/clipboard.js';
 import { fromExcalidraw, toExcalidraw } from '../js/core/excalidraw.js';
 import { isCalendar, monthView } from '../js/core/calendar.js';
@@ -33,7 +34,7 @@ const KINDS = {
   'lien illustré': { type: 'card', w: 320, h: 268, text: 'Une page', style: { image: 'img1' }, link: { kind: 'url', url: 'https://example.org/page' } },
   'lien avec aperçu': { type: 'card', w: 480, h: 400, text: 'Une page', link: { kind: 'url', url: 'https://example.org/page', page: true } },
   'sujet replié': { type: 'shape', text: 'Sujet', style: { shape: 'round', mind: true, fold: true } }, 'sujet replié d\'un côté': { type: 'shape', text: 'Sujet', style: { shape: 'round', mind: true, fold: 'w' } }, 'liste à cocher': { type: 'note', text: '[ ] pain\n- [x] lait' },
-  'cadre replié': { type: 'frame', text: 'Plié', w: 900, h: 44, x: -50, y: -50, style: { fold: true, tall: 700 } },
+  'note cachée': { type: 'note', text: 'Cachée', style: { hidden: true } }, 'cadre replié': { type: 'frame', text: 'Plié', w: 900, h: 44, x: -50, y: -50, style: { fold: true, tall: 700 } },
   'projet de Tuesday': { type: 'card', w: 280, h: 140, link: { kind: 'file', app: 'tuesday', id: '1', type: 'projet', name: 'Accueil' } }, 'document de Publipostage+': { type: 'card', w: 260, h: 100, link: { kind: 'file', app: 'publipostage', id: '7', type: 'document', name: 'Lettre' } },
   'événement répété': { type: 'card', link: { kind: 'row', table: 'Calendrier_Events', row: 2, as: 'event', name: 'Point', cols: { title: 'Title', start: 'Start' } } }, 'réponse en note': { type: 'note', w: 170, h: 170, text: 'Le binôme' },
   'graphique de Grist BI': { type: 'card', w: 420, h: 320, link: { kind: 'chart', app: 'bi', id: '1', tile: 'c1', name: 'Tâches par statut' } },
@@ -53,6 +54,23 @@ const finite = el => { for (const v of [el.x, el.y, el.w, el.h]) assert.ok(Numbe
 const sinks = { imageOf: () => 'data:image/png;base64,AAAA', cardOf: el => ({ ...(isCalendar(el) ? { month: monthView(el.link, null, [], new Map(), 'fr') } : isReport(el.link) ? { report: REPORT_VIEW } : {}), kind: 'Carte', title: el.text || el.link?.name || '', face: el.link?.as === 'person' ? { photo: null } : undefined, lines: [], picture: el.link?.kind === 'chart' ? 'data:image/png;base64,AAAA' : null }) };
 
 const OPERATIONS = {
+  'cacher et remontrer'(list) {
+    const s = new Store(); s.load(list); s.update(showMoves(null, list)); s.load(s.list()); const start = s.list(); const all = () => hiddenHeads(s.list()).map(el => el.key);
+    s.update(hideMoves(['k1'], s.list(), s.kin));
+    assert.deepEqual(all(), ['k1']); assert.ok(!s.seen().some(el => ['k1', 'l1'].includes(el.key)), 'ni lui ni son trait');
+    s.see(true); assert.ok(s.seen().some(el => el.key === 'k1') && s.unseen.has('k1'), 'en transparence : vu ici, jamais exporté'); s.see(false);
+    assert.equal(toSvg(s.list().filter(el => !s.unseen.has(el.key)), { get: getter(s.list()), measure: estimate, ...sinks }).svg.includes('vers'), false);
+    // Ce qui part avec lui revient avec lui, y compris dans une copie et après une version.
+    for (const el of s.list()) assert.deepEqual(fromRow({ id: 1, ...toRow(el) }), el);
+    assert.equal(hiddenHeads(cloneAll(s.list())).length, 1);
+    assert.deepEqual(readVersion(writeVersion(s.list())).map(el => el.style.hidden), s.list().map(el => el.style.hidden));
+    s.update(showMoves(null, s.list())); assert.deepEqual(s.list(), start); s.undo(); assert.deepEqual(all(), ['k1']); s.undo(); assert.deepEqual(s.list(), start);
+    // Dans un cadre caché : il part et revient avec lui ; ce qu'on pose ensuite à la même place se voit.
+    const [el] = list; s.add(normalize({ key: 'box', type: 'frame', x: el.x - 200, y: el.y - 200, w: el.w + 400, h: el.h + 400 }));
+    s.update(hideMoves(['box'], s.list(), s.kin)); assert.ok(s.away.has('k1') && s.away.has('box')); assert.deepEqual(all(), ['box']);
+    s.add(normalize({ key: 'new', type: 'note', x: el.x, y: el.y, w: 20, h: 20 })); assert.ok(!s.hidden.has('new'));
+    s.remove(['box']); assert.ok(all().includes('k1'), 'sans son cadre, il reste dans la liste'); s.update(showMoves(all(), s.list())); assert.equal(s.away.size, 0);
+  },
   'la ligne de Grist'(list) { for (const el of list) assert.deepEqual(fromRow({ id: 1, ...toRow(el) }), el); },
   'le presse-papiers et la copie'(list) {
     const copy = cloneAll(unpack(pack(list)), { dx: 24 });

@@ -6,7 +6,7 @@
 .bp-app .bp-world .bp-node.bp-on-sheet[data-color] { --c-line: var(--c-strong); }
 .bp-app .bp-world .bp-node.bp-on-sheet:not([data-type="frame"]) { --text: var(--u-text); --text-muted: var(--u-muted); --surface: var(--u-surface); --surface-sunken: var(--u-sunken); --border: var(--u-border); --border-strong: var(--u-borderStrong); --bp-paper: var(--bp-sheet); --bp-canvas: var(--bp-sheet); }
 .bp-shade-soft { filter: drop-shadow(var(--bp-shade-soft)); } .bp-shade-strong { filter: drop-shadow(var(--bp-shade-strong)); }
-.bp-node.bp-hidden-el { visibility: hidden; }
+.bp-node.bp-ghost { opacity: .35; }
 .bp-glyph path { fill: none; stroke: var(--c-line); stroke-linecap: round; stroke-linejoin: round; }
 .bp-ui-mark { stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .bp-node[data-type="stack"].bp-bare { outline: 1px dashed var(--border-strong); outline-offset: -1px; }

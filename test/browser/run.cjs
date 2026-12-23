@@ -541,6 +541,7 @@ require('./apps.cjs')(test);
 require('./rapport.cjs')(test);
 require('./fabriquer.cjs')(test);
 require('./plier.cjs')(test);
+require('./cacher.cjs')(test);
 require('./pdf.cjs')(test);
 require('./versions.cjs')(test);
 require('./composants.cjs')(test);

@@ -60,6 +60,16 @@ const FEATURES = {
       if (!same) { await travel(t, 'Control+z', '[]', 'l\'import s\'annule'); continue; }
     }
   },
+  async 'tout cacher, en transparence, tout réafficher'(t, start) {
+    const eye = async name => { await quiet(t); await t.page.click('.bp-zoom [data-id="hidden"]'); await t.page.locator('.bp-menu-item', { hasText: name }).first().click(); await wait(t); };
+    const shown = () => t.page.evaluate(() => [...document.querySelectorAll('.bp-stage .bp-node')].filter(n => n.checkVisibility()).length);
+    const all = await shown();
+    await t.page.keyboard.press('Control+a'); await t.page.keyboard.press('Control+Shift+h'); await wait(t);
+    assert.equal(await shown(), 0, 'tout est caché'); await t.check('tout caché');
+    await eye(/en transparence/); assert.equal(await shown(), all, 'tout se voit en transparence'); await t.check('en transparence');
+    await eye(/^Tout réafficher/); assert.equal(await shown(), all); assert.equal(await t.page.locator('.bp-zoom [data-id="hidden"]').count(), 0);
+    sameBoard(await state(t), start, 'réafficher rend tout'); await t.check('réaffiché');
+  },
   async 'version gardée, tout effacé, restaurée'(t, start) {
     await menu(t, 'name', /^Versions/);
     await t.page.locator('#bp-versions .gf-empty, #bp-versions .bp-version').first().waitFor();

@@ -24,8 +24,8 @@ function swot(t) {
   return lay([title(0, -120, t('tpl.swot')), ...colors.flatMap((c, i) => { const x = (i % 2) * 580; const y = Math.floor(i / 2) * 440; return [frame(x, y, 540, 380, t(`tpl.swot.${i + 1}`)), note(x + 30, y + 40, '', c)]; })]);
 }
 function empathy(t) {
-  const who = shape('ellipse', 440, 310, 220, 160, t('tpl.empathy.who'), 'blue');
-  const places = [[0, 0], [580, 0], [0, 420], [580, 420]];
+  const who = shape('ellipse', 440, 262, 220, 150, t('tpl.empathy.who'), 'blue');
+  const places = [[0, 0], [580, 0], [0, 520], [580, 520]]; // entre les deux rangées, la place des titres du bas, même vus de loin
   return lay([title(0, -120, t('tpl.empathy')), ...places.flatMap(([x, y], i) => [frame(x, y, 520, 360, t(`tpl.empathy.${i + 1}`)), note(x + (i % 2 ? 320 : 30), y + (i > 1 ? 170 : 40), '', ['yellow', 'green', 'pink', 'purple'][i])]), who]);
 }
 function timeline(t) {

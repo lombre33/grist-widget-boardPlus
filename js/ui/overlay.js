@@ -143,9 +143,14 @@ export class Overlay {
   drawPins() {
     const { app } = this;
     const list = app.comments?.visiblePins() ?? [];
+    // Le titre d'un cadre est juste au-dessus de lui : une pastille qui le cacherait passe sous son point.
+    const tops = app.store.frames().map(f => ({ ...app.camera.toScreen(f), w: f.w * app.camera.z }));
+    const hides = p => tops.some(f => p.x > f.x - 26 && p.x < f.x + f.w - 4 && p.y > f.y - 28 && p.y < f.y + 24);
     this.pins.replaceChildren(...list.map(c => {
       const n = h('button', { type: 'button', class: `bp-pin${c.row.Resolved ? ' bp-pin-done' : ''}`, dataset: { comment: c.row.Key }, 'aria-label': app.t('comment.pin', { who: c.row.Author || '?' }) }, icon('comment', 14), c.count > 1 ? String(c.count) : null);
-      return place(n, app.camera.toScreen(c.at));
+      const p = app.camera.toScreen(c.at);
+      n.classList.toggle('bp-pin-under', hides(p));
+      return place(n, p);
     }));
   }
   refresh() { this.drawSelection(); this.drawPeers(); this.drawPins(); }

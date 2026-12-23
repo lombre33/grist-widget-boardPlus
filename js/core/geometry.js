@@ -351,3 +351,20 @@ export function snap(box, others, tolerance) {
   return { dx: best.x?.d ?? 0, dy: best.y?.d ?? 0, guides: ['x', 'y'].filter(a => best[a]).map(axis => ({ axis, at: best[axis].at, from: best[axis].from, to: best[axis].to })) };
 }
 export const boxesOf = list => list.filter(isBox).map(boxOf);
+
+// ---------- cadrer ----------
+// La vue { x, y, z } qui montre `box` en entier dans `rect`, marges [haut, droite, bas, gauche] retirées. `avoid` { left, top } : un coin en bas à droite que rien ne doit recouvrir ; on se décale vers le haut ou vers la gauche, selon ce qui garde le plus grand zoom.
+export function fitView(rect, box, { max = 1.25, min = 0.01, pad = [72, 72, 72, 72], avoid = null } = {}) {
+  const view = ([t, r, b, l]) => {
+    const w = Math.max(80, rect.width - l - r);
+    const h = Math.max(80, rect.height - t - b);
+    const z = Math.max(min, Math.min(max, w / Math.max(1, box.w), h / Math.max(1, box.h)));
+    return { x: l + w / 2 - (box.x + box.w / 2) * z, y: t + h / 2 - (box.y + box.h / 2) * z, z };
+  };
+  const plain = view(pad);
+  if (!avoid || plain.x + (box.x + box.w) * plain.z <= avoid.left || plain.y + (box.y + box.h) * plain.z <= avoid.top) return plain;
+  const [t, r, b, l] = pad;
+  const above = view([t, r, Math.max(b, rect.height - avoid.top + 6), l]);
+  const beside = view([t, Math.max(r, rect.width - avoid.left + 6), b, l]);
+  return beside.z > above.z ? beside : above;
+}

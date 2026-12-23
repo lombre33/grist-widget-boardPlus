@@ -106,6 +106,8 @@ const ACTIONS = {
   'verrouillé, déverrouillé': key('Control+Shift+l', 'Control+Shift+l'),
   'derrière, devant': key('[', ']', '['),
   'replié': key('-'), 'replié, déplié': key('-', '+'),
+  'caché': key('Control+Shift+h'),
+  'caché, réaffiché': async t => { await key('Control+Shift+h')(t); const b = t.page.locator('.bp-toast-act'); if (await b.count()) await b.last().click(); },
   'tout groupé': key('Control+a', 'Control+g'),
   'réécrit': async t => { await t.page.keyboard.press('F2'); if (await t.page.locator('.bp-editing').count()) { await t.page.keyboard.press('Control+a'); await t.page.keyboard.type('Un texte bien plus long que celui d\'avant, sur plusieurs lignes'); await esc(t); } },
   'supprimé': key('Delete'),
