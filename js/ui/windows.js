@@ -31,8 +31,8 @@ export function help({ t }) {
 export function pickTemplate(app) {
   const win = reader('templates', 'lg', app.t);
   win.title.textContent = app.t('board.templates');
-  const pick = id => { win.hide(); app.design.addTemplate(id); };
-  win.body.replaceChildren(h('div', { class: 'bp-groups' }, templateGroups(app.t, pick)));
+  const pick = id => { win.hide(); app.commands.addTemplate(id); };
+  win.body.replaceChildren(h('div', { class: 'bp-groups' }, templateGroups(app, pick)));
   win.show();
 }
 export function search(app, anchor) {

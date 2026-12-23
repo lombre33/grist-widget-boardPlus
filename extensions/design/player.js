@@ -1,14 +1,15 @@
 // Lire une maquette : un écran à la fois, à la taille de la fenêtre ; ses liens se cliquent, les cases se cochent. Les éléments sont ceux du tableau, recopiés : un changement fait par une autre personne se voit tout de suite.
 import { h } from '../../kit/js/dom.js';
 import { GfsLink } from '../../kit/js/gfs-link.js';
-import { inFrame } from '../core/geometry.js';
-import { Walk, goOf, screensOf } from '../core/proto.js';
-import { button, refill, say } from './widgets.js';
+import { inFrame } from '../../js/core/geometry.js';
+import { Walk, goOf, screensOf } from '../../js/core/proto.js';
+import { button, refill, say } from '../../js/ui/widgets.js';
 
 const PAD = { x: 24, top: 16, bottom: 64 };
 export class Player {
-  constructor(app) {
+  constructor(app, design) {
     this.app = app;
+    this.design = design;
     this.view = h('div', { class: 'bp-play-view' });
     this.bar = h('div', { class: 'bp-present bp-float-bar' });
     this.node = h('div', { class: 'bp-reader', role: 'region', hidden: true }, this.view, this.bar);

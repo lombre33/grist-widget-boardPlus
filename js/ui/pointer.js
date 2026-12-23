@@ -50,7 +50,7 @@ export class Pointer {
     this.gesture = this.begin(e);
     app.gesture = Boolean(this.gesture && !this.gesture.quiet);
   }
-  spot(e) { const top = document.elementsFromPoint(e.clientX, e.clientY).find(n => n.closest('.bp-node, .bp-float-bar')); return top?.closest('.bp-link, .bp-play, .bp-page-show') ?? null; }
+  spot(e) { const top = document.elementsFromPoint(e.clientX, e.clientY).find(n => n.closest('.bp-node, .bp-float-bar, .bp-studio, .bp-props')); return top?.closest('.bp-link, .bp-play, .bp-page-show') ?? null; }
   begin(e) {
     const { app } = this;
     // La pastille d'un lien et le bouton d'une vidéo répondent au premier clic, même sous la bordure de la sélection.

@@ -1,48 +1,27 @@
 // Ce que le design et les maquettes ajoutent aux gestes : poser un cadre à format, un texte de style, une icône ou un élément d'interface ; empiler ; faire un composant et ses copies ; ranger les calques.
 import { Dialogs } from '../../kit/js/dialogs.js';
-import { cloneAll, isLocked, newKey, normalize, round } from '../core/model.js';
-import { boxOf, frameOf, intersects } from '../core/geometry.js';
-import { fromTemplate } from '../core/templates.js';
-import { FORMATS, SCREENS, gradientOf, hexOr, inkOn, isSheet, roleStyle } from '../core/design.js';
-import { STACK, childrenOf, stackAround } from '../core/stack.js';
-import { asMaster, detached, masterParts, resetUnit, unitsOf } from '../core/components.js';
-import { UI_KINDS } from '../core/uikit.js';
-import { textHeight } from '../core/textfit.js';
-import { extentOf } from '../core/svg.js';
-import { measure } from './render.js';
-import { say } from './widgets.js';
+import { cloneAll, isLocked, newKey, normalize, round } from '../../js/core/model.js';
+import { boxOf } from '../../js/core/geometry.js';
+import { FORMATS, SCREENS, gradientOf, hexOr, inkOn, isSheet, roleStyle } from '../../js/core/design.js';
+import { STACK, childrenOf, stackAround } from '../../js/core/stack.js';
+import { asMaster, detached, masterParts, resetUnit, unitsOf } from '../../js/core/components.js';
+import { UI_KINDS } from '../../js/core/uikit.js';
+import { textHeight } from '../../js/core/textfit.js';
+import { extentOf } from '../../js/core/svg.js';
+import { measure } from '../../js/ui/render.js';
+import { say } from '../../js/ui/widgets.js';
 
-export class Design {
+export class Gestures {
   constructor(app) { this.app = app; }
   get store() { return this.app.store; }
   get brand() { return this.app.brand.value; }
-  sheetOf(el) { return el ? (isSheet(el) ? el : frameOf(el, this.store.frames().filter(isSheet))) : null; }
-  // Le cadre où l'on travaille : celui de la sélection, à défaut celui du milieu de l'écran.
-  current() {
-    const [first] = this.app.selected();
-    const c = this.app.middle;
-    return this.sheetOf(first) ?? this.store.frames().filter(isSheet).reverse().find(s => c.x >= s.x && c.x <= s.x + s.w && c.y >= s.y && c.y <= s.y + s.h) ?? null;
-  }
+  sheetOf(el) { return this.app.design.sheetOf(el); }
+  current() { return this.app.design.current(); }
 
   // ---------- poser ----------
   // Ce qui vient d'être posé est choisi, et le clavier passe au tableau : Suppr et les flèches agissent dessus tout de suite.
   #show(keys) { this.app.select(keys); this.app.stage.focus({ preventScroll: true }); }
-  // Le centre d'une place libre pour une page : le milieu de l'écran, ou à droite de tout quand quelque chose y est déjà.
-  #free(w, h) {
-    const c = this.app.middle;
-    const all = extentOf(this.store.list(), k => this.store.get(k));
-    if (!all || !this.store.list().some(el => intersects({ x: c.x - w / 2, y: c.y - h / 2 - 28, w, h: h + 28 }, boxOf(el)))) return c;
-    return { x: all.x + all.w + 120 + w / 2, y: all.y + h / 2 };
-  }
-  addTemplate(id) {
-    const { app } = this;
-    const list = fromTemplate(id, app.t);
-    const map = new Map(list.map(el => [el.key, el]));
-    const u = extentOf(list, k => map.get(k));
-    app.commands.drop(list, this.#free(u.w, u.h));
-    app.fit(app.selected());
-    app.stage.focus({ preventScroll: true });
-  }
+  addTemplate(id) { this.app.commands.addTemplate(id); }
   // Un cadre de plus se pose à droite des autres de sa sorte ; le premier, au milieu de l'écran.
   addSheet(kind, id) {
     const { app } = this;
@@ -50,7 +29,7 @@ export class Design {
     const { w, h } = (kind === 'screen' ? SCREENS : FORMATS)[id];
     const others = this.store.frames().filter(f => f.style.kind === kind);
     const last = others.reduce((a, b) => (!a || b.x + b.w > a.x + a.w ? b : a), null);
-    const free = this.#free(w, h);
+    const free = this.app.commands.room(w, h);
     const name = app.t(`format.${id}`);
     const same = others.filter(f => f.text.startsWith(name)).length;
     const el = this.store.add({ type: 'frame', x: round(last ? last.x + last.w + 80 : free.x - w / 2), y: round(last ? last.y : free.y - h / 2), w, h, text: same ? `${name} ${same + 1}` : name, z: this.store.topZ() + 1, by: app.me.name, style: { kind } });
@@ -85,6 +64,41 @@ export class Design {
     const el = normalize({ type: 'text', text: this.app.t(`role.${role}`), w: Math.min(Math.max(280, style.size * 9), sheet ? sheet.w * 0.9 : 600), style });
     this.#place({ ...el, h: textHeight(el, measure) });
   }
+  // Un titre et son sous-titre, posés l'un sous l'autre et groupés.
+  addPair({ id, title, sub }) {
+    const { app } = this;
+    const sheet = this.current();
+    const back = sheet && (gradientOf(sheet)?.from ?? hexOr(sheet.style.paint));
+    const ink = back && inkOn(back) === '#ffffff' ? { ink: '#ffffff' } : {};
+    const w = Math.round(sheet ? Math.min(sheet.w * 0.86, 900) : 560);
+    const group = newKey();
+    const words = app.t(`pair.${id}`).split('\n');
+    // Sur une petite page, la paire rétrécit pour y tenir en une ou deux lignes.
+    const k = Math.min(1.6, Math.max(0.3, w / 560));
+    let y = 0;
+    const list = [[title, 'title'], [sub, 'subtitle']].map(([look, role], i) => {
+      const el = normalize({ type: 'text', text: words[i], x: 0, y, w, group, by: app.me.name, style: { ...look, size: Math.round(look.size * k), role, align: 'center', ...ink } });
+      const tall = textHeight(el, measure);
+      y += tall + 4;
+      return { ...el, h: tall };
+    });
+    app.commands.drop(list);
+    app.stage.focus({ preventScroll: true });
+  }
+  // Un fond pour la page en cours : une couleur ou un dégradé. Une image de fond le cacherait : elle s'en va avec.
+  ground({ paint, paint2, angle }) {
+    const sheet = this.current();
+    if (!sheet || !this.app.canEdit()) return;
+    this.store.set(sheet.key, { style: { paint, paint2, angle, fill: paint2 ? 'gradient' : undefined, image: undefined } });
+  }
+  // Contre un bord de sa page, ou au milieu.
+  alignIn(el, how) {
+    const sheet = this.sheetOf(el);
+    if (!sheet || !this.app.canEdit()) return;
+    const b = boxOf(el);
+    const [dx, dy] = { left: [sheet.x - b.x, 0], centerX: [sheet.x + (sheet.w - b.w) / 2 - b.x, 0], right: [sheet.x + sheet.w - b.x - b.w, 0], top: [0, sheet.y - b.y], centerY: [0, sheet.y + (sheet.h - b.h) / 2 - b.y], bottom: [0, sheet.y + sheet.h - b.y - b.h] }[how];
+    this.store.update([...this.app.commands.moving([el.key])].map(k => this.app.commands.shifted(this.store.get(k), dx, dy)));
+  }
   addShape(shape) { const paint = this.brand.colors[0]; this.#place({ type: 'shape', w: 160, h: 120, color: this.app.options.shapeColor, style: { shape, fill: 'solid', width: 0, ...(paint ? { paint } : {}) } }); }
   addIcon(name) { const paint = this.brand.colors[0]; this.#place({ type: 'icon', style: { icon: name, ...(paint ? { paint } : {}) } }); }
   // Une barre prend la largeur de l'écran où elle se pose.
@@ -98,18 +112,9 @@ export class Design {
   }
 
   // ---------- piles ----------
-  // Pourquoi la sélection ne peut pas devenir une pile ou un composant ; null si elle le peut.
-  whyNot(use) {
-    const { app } = this;
-    const list = app.selected().filter(el => !isLocked(el));
-    if (app.readOnly) return app.t('state.readOnlyWhy');
-    if (!list.length) return app.t('props.none');
-    if (list.some(el => el.type === 'frame')) return app.t('why.frameIn');
-    if (use === 'component' && this.#whole(list).some(el => el.style.master || el.style.use)) return app.t('why.already');
-    return null;
-  }
-  // La sélection et ce que ses piles contiennent.
-  #whole(list) { return [...this.app.commands.moving(list.map(el => el.key))].map(k => this.store.get(k)).filter(el => el && el.type !== 'frame'); }
+  // Pourquoi la sélection ne peut pas devenir une pile ou un composant : le socle le sait déjà, son menu le montre.
+  whyNot(use) { return this.app.design.whyNot(use); }
+  #whole(list) { return this.app.design.whole(list); }
   makeStack() {
     const why = this.whyNot('stack');
     if (why) { say(why); return; }

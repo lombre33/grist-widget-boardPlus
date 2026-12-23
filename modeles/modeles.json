@@ -213,7 +213,10 @@
       }
     ],
     "vignette": "poster.webp",
-    "tables": true
+    "tables": true,
+    "extensions": [
+      "design"
+    ]
   },
   {
     "id": "invitation",
@@ -237,7 +240,10 @@
       }
     ],
     "vignette": "invitation.webp",
-    "tables": true
+    "tables": true,
+    "extensions": [
+      "design"
+    ]
   },
   {
     "id": "post",
@@ -261,7 +267,10 @@
       }
     ],
     "vignette": "post.webp",
-    "tables": true
+    "tables": true,
+    "extensions": [
+      "design"
+    ]
   },
   {
     "id": "story",
@@ -285,7 +294,10 @@
       }
     ],
     "vignette": "story.webp",
-    "tables": true
+    "tables": true,
+    "extensions": [
+      "design"
+    ]
   },
   {
     "id": "cover",
@@ -309,7 +321,10 @@
       }
     ],
     "vignette": "cover.webp",
-    "tables": true
+    "tables": true,
+    "extensions": [
+      "design"
+    ]
   },
   {
     "id": "badge",
@@ -333,7 +348,91 @@
       }
     ],
     "vignette": "badge.webp",
-    "tables": true
+    "tables": true,
+    "extensions": [
+      "design"
+    ]
+  },
+  {
+    "id": "deck",
+    "type": "tableau",
+    "nom": {
+      "fr": "Présentation",
+      "en": "Slides"
+    },
+    "description": {
+      "fr": "Trois diapositives : ouverture, chiffres, étapes",
+      "en": "Three slides: opening, figures, steps"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "présentation",
+        "en": "slides"
+      }
+    ],
+    "vignette": "deck.webp",
+    "tables": true,
+    "extensions": [
+      "design"
+    ]
+  },
+  {
+    "id": "banner",
+    "type": "tableau",
+    "nom": {
+      "fr": "Bannière",
+      "en": "Banner"
+    },
+    "description": {
+      "fr": "L'en-tête d'une page ou d'un événement",
+      "en": "The header of a page or an event"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "réseaux",
+        "en": "social"
+      }
+    ],
+    "vignette": "banner.webp",
+    "tables": true,
+    "extensions": [
+      "design"
+    ]
+  },
+  {
+    "id": "certificate",
+    "type": "tableau",
+    "nom": {
+      "fr": "Attestation",
+      "en": "Certificate"
+    },
+    "description": {
+      "fr": "Une attestation par personne, depuis une table",
+      "en": "One certificate per person, from a table"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "publipostage",
+        "en": "mail merge"
+      }
+    ],
+    "vignette": "certificate.webp",
+    "tables": true,
+    "extensions": [
+      "design"
+    ]
   },
   {
     "id": "app",
@@ -357,7 +456,37 @@
       }
     ],
     "vignette": "app.webp",
-    "tables": true
+    "tables": true,
+    "extensions": [
+      "design"
+    ]
+  },
+  {
+    "id": "site",
+    "type": "tableau",
+    "nom": {
+      "fr": "Site web",
+      "en": "Website"
+    },
+    "description": {
+      "fr": "Un accueil et sa page de contact, reliés",
+      "en": "A home page and its contact page, linked"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "maquette",
+        "en": "mockup"
+      }
+    ],
+    "vignette": "site.webp",
+    "tables": true,
+    "extensions": [
+      "design"
+    ]
   },
   {
     "id": "widget",
@@ -381,6 +510,9 @@
       }
     ],
     "vignette": "widget.webp",
-    "tables": true
+    "tables": true,
+    "extensions": [
+      "design"
+    ]
   }
 ]

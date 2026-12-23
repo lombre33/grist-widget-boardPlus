@@ -2,10 +2,16 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
-module.exports = test => {
-  const studio = async (t, tab) => { if (!(await t.page.locator('.bp-studio:visible').count())) { await t.tool('studio'); await t.page.waitForSelector('.bp-studio'); } await t.page.click(`[data-id="tab-${tab}"]`); };
+module.exports = bare => {
+  // Ces fonctions appartiennent à l'extension « design » : l'app est jouée dans une suite de théâtre qui la dit active (host, run.cjs).
+  const test = (name, options, fn) => bare(name, { gfs: ['design'], ...(fn ? options : {}) }, fn ?? options);
+  const studio = async (t, tab) => {
+    if (!(await t.page.locator('.bp-studio:visible').count())) { await t.tool('studio'); await t.page.waitForSelector('.bp-studio'); }
+    const b = t.page.locator(`[data-id="tab-${tab}"]`);
+    if ((await b.getAttribute('aria-pressed')) !== 'true') await b.click();
+  };
   const template = async (t, name) => { await t.clear(); await studio(t, 'models'); await t.page.locator('.bp-studio').getByRole('button', { name }).click(); await t.page.waitForTimeout(450); };
-  const props = async t => { if (!(await t.page.locator('.bp-props:visible').count())) { await t.page.click('[data-id="props"]'); await t.page.waitForSelector('.bp-props'); } await t.page.waitForTimeout(80); };
+  const props = async (t, tab = 'style') => { if (!(await t.page.locator('.bp-props:visible').count())) { await t.page.click('[data-id="props"]'); await t.page.waitForSelector('.bp-props'); } await t.page.waitForTimeout(80); await t.page.click(`[data-id="props-${tab}"]`); };
   const ui = (t, text) => t.page.locator('.bp-node[data-type="ui"]').filter({ hasText: text });
   const download = async (t, run) => { const [d] = await Promise.all([t.page.waitForEvent('download'), run()]); return { name: d.suggestedFilename(), data: fs.readFileSync(await d.path()) }; };
 
@@ -15,12 +21,12 @@ module.exports = test => {
     await t.page.getByRole('button', { name: 'A4 portrait' }).click();
     await t.page.waitForTimeout(400);
     assert.equal(await t.page.locator('.bp-sheet').count(), 1);
-    await t.page.click('[data-id="tab-items"]');
+    await studio(t, 'text');
     await t.page.click('.bp-role-title');
     await props(t);
-    await t.page.locator('[data-prop="ink"]').getByRole('button', { name: '#b42318' }).click();
+    await t.page.locator('[data-prop="ink"]').getByRole('button', { name: '#d92d20' }).click();
     const color = () => t.page.locator('.bp-node[data-type="text"] .bp-textbox').evaluate(n => getComputedStyle(n).color);
-    assert.equal(await color(), 'rgb(180, 35, 24)');
+    assert.equal(await color(), 'rgb(217, 45, 32)');
     await t.page.locator('.bp-props [data-id="size"]').fill('90');
     await t.page.keyboard.press('Enter');
     const size = () => t.page.locator('.bp-node[data-type="text"] .bp-text').evaluate(n => n.style.fontSize);
@@ -29,8 +35,8 @@ module.exports = test => {
     for (let i = 0; i < 3; i++) await t.page.keyboard.press('ArrowLeft');
     assert.equal(await t.page.locator('.bp-node[data-type="text"]').evaluate(n => n.style.opacity), '0.85');
     await t.shot('design-reglages');
-    await t.page.click('[data-id="undo"]'); await t.page.click('[data-id="undo"]'); await t.page.click('[data-id="undo"]');
-    await t.page.click('[data-id="undo"]');
+    await t.page.click('[data-id="rail-undo"]'); await t.page.click('[data-id="rail-undo"]'); await t.page.click('[data-id="rail-undo"]');
+    await t.page.click('[data-id="rail-undo"]');
     assert.equal(await size(), '64px');
   });
   test('design : un cadre s\'exporte seul, à ses bords, en PNG, JPG et PDF au vrai format', async t => {
@@ -52,11 +58,12 @@ module.exports = test => {
     for (const [x, text] of [[420, 'A'], [640, 'B']]) { await t.page.keyboard.press('n'); await t.page.mouse.click(x, 350); await t.page.keyboard.type(text); await t.page.keyboard.press('Escape'); }
     await t.page.keyboard.press('Control+a');
     await t.page.keyboard.press('Shift+A');
+    await t.page.waitForSelector('.bp-node[data-type="stack"]');
     assert.equal(await t.count('stack'), 1);
     const gap = async () => { const [a, b] = [await t.box('.bp-node[data-type="note"]'), await t.box('.bp-node[data-type="note"]', 1)]; return Math.round(b.x - a.x - a.width); };
     const before = await gap();
     await t.page.locator('.bp-node[data-type="note"]').first().click();
-    await props(t);
+    await props(t, 'place');
     await t.page.locator('.bp-props [data-id="w"]').fill('300');
     await t.page.keyboard.press('Enter');
     await t.page.waitForTimeout(80);
@@ -64,6 +71,7 @@ module.exports = test => {
     const s = await t.box('.bp-node[data-type="stack"]');
     await t.page.mouse.click(s.cx, s.y + s.height - 4);
     await t.page.waitForTimeout(80);
+    await props(t, 'place');
     await t.page.click('.bp-props [data-id="component"]');
     await t.page.keyboard.type('Duo');
     await t.page.keyboard.press('Enter');
@@ -83,7 +91,7 @@ module.exports = test => {
   });
   test('design : les calques montrent, masquent et rangent', async t => {
     await template(t, 'Affiche');
-    await t.page.click('[data-id="tab-layers"]');
+    await studio(t, 'layers');
     const f = await t.box('.bp-frame-title');
     await t.page.mouse.click(f.x + 8, f.y + 6);
     await t.page.waitForTimeout(100);
@@ -111,11 +119,11 @@ module.exports = test => {
     assert.ok(await t.page.getByText('Board_Brand').count());
     await t.page.locator('.pp-modal .pp-modal-primary:visible').click();
     await t.page.waitForSelector('.bp-toast');
-    await t.page.click('[data-id="tab-items"]');
+    await studio(t, 'text');
     await t.page.click('.bp-role-title');
     assert.match(await t.page.locator('.bp-node[data-type="text"] .bp-text').evaluate(n => n.style.fontFamily), /Charter/);
     await props(t);
-    assert.equal(await t.page.locator('[data-prop="paint"] .bp-color').nth(1).getAttribute('title'), '#0a7d5c');
+    assert.equal(await t.page.locator('[data-prop="ink"] .bp-color').nth(1).getAttribute('title'), '#0a7d5c');
     await t.shot('design-marque');
   });
   test('une page par ligne : un badge par personne, en PDF puis en cadres', async t => {
@@ -140,7 +148,7 @@ module.exports = test => {
   test('maquette : lire, suivre un lien, cocher, revenir, quitter', async t => {
     await template(t, 'Application mobile');
     await t.page.locator('.bp-node[data-type="ui"]').nth(3).click();
-    await props(t);
+    await props(t, 'click');
     assert.ok(await t.page.locator('.bp-wires path').count() > 0);
     await t.shot('maquette');
     await t.page.click('.bp-props [data-id="play"]');
@@ -160,7 +168,7 @@ module.exports = test => {
     assert.equal(await name(), 'Demandes');
     await t.page.keyboard.press('Escape');
     assert.equal(await t.page.locator('.bp-reader:visible').count(), 0);
-    assert.equal(await t.page.locator('.bp-toolbar:visible').count(), 1);
+    assert.equal(await t.page.locator('.bp-studio:visible').count(), 1);
   });
   test('maquette et V1 : un sondage se remplit pendant la lecture, une adresse s\'ouvre', async t => {
     await t.clear();
@@ -206,7 +214,7 @@ module.exports = test => {
     await t.page.keyboard.down('Control');
     for (let i = 0; i < 60; i++) await t.page.mouse.wheel(0, 100);
     await t.page.keyboard.up('Control');
-    await studio(t, 'items');
+    await studio(t, 'text');
     await t.page.click('.bp-role-title');
     const b = await t.box('.bp-node[data-type="text"]');
     assert.ok(b.height > 20, String(b.height));
@@ -217,7 +225,7 @@ module.exports = test => {
     await studio(t, 'frames');
     await t.page.getByRole('button', { name: 'Téléphone' }).click();
     await t.page.getByRole('button', { name: 'Téléphone' }).click();
-    await t.page.click('[data-id="tab-ui"]');
+    await studio(t, 'ui');
     await t.page.locator('.bp-studio').getByRole('button', { name: 'Liste', exact: false }).first().click();
     await props(t);
     await t.page.selectOption('.bp-props [data-id="data-table"]', 'People');
@@ -225,6 +233,7 @@ module.exports = test => {
     const words = await t.page.locator('.bp-node[data-type="ui"] svg text').allTextContents();
     assert.ok(words.length && !words.includes('Camille Exemple | Ressources humaines'));
     await t.shot('maquette-donnees');
+    await props(t, 'click');
     await t.page.locator('.bp-props [data-id="go"]').selectOption({ index: 2 });
     await t.page.waitForTimeout(80);
     assert.equal(await t.page.locator('.bp-wires path').count(), 1);
@@ -257,19 +266,21 @@ module.exports = test => {
       const fits = async sel => { const b = await t.box(sel); assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.width <= width + 0.5 && b.y + b.height <= height + 0.5, `${sel} ${JSON.stringify(b)}`); return b; };
       await t.tool('studio');
       await t.page.waitForSelector('.bp-studio');
-      const [tools, left] = [await fits('.bp-toolbar'), await fits('.bp-studio')];
-      assert.ok(tools.x + tools.width <= left.x, 'les outils et le volet se recouvrent');
-      for (const tab of ['frames', 'models', 'items', 'ui', 'components', 'layers', 'brand']) { await t.page.click(`[data-id="tab-${tab}"]`); await t.page.waitForTimeout(60); assert.equal(await t.page.locator('.bp-studio .bp-drawer-body').evaluate(n => n.scrollWidth > n.clientWidth + 1), false, tab); await t.shot(`studio-${tab}-${slug}`); }
-      await t.page.click('[data-id="tab-models"]');
-      await t.page.locator('.bp-studio .bp-tpl').last().click();
+      const [left, bar] = [await fits('.bp-studio'), await fits('.bp-top')];
+      assert.equal(await t.page.locator('.bp-toolbar:visible').count(), 0);
+      assert.ok(left.x + left.width <= bar.x, 'le volet et la barre du haut se recouvrent');
+      const [first, last] = [await t.box('.bp-top-left'), await t.box('.bp-top-right')];
+      assert.ok(first.x + first.width <= last.x + 0.5 && last.x + last.width <= width, 'la barre du haut déborde');
+      await fits('.bp-rail [data-id="rail-redo"]');
+      for (const tab of ['models', 'frames', 'items', 'text', 'ui', 'components', 'layers', 'brand']) { await studio(t, tab); await t.page.waitForTimeout(60); assert.equal(await t.page.locator('.bp-studio .bp-side-body').evaluate(n => n.scrollWidth > n.clientWidth + 1), false, tab); await t.shot(`studio-${tab}-${slug}`); }
+      await studio(t, 'models');
+      await t.page.locator('.bp-studio .bp-model').last().click();
       await t.page.waitForTimeout(450);
       const [, second] = [0, t.page.locator('.bp-node[data-type="ui"]').nth(1)];
       await second.click({ force: true });
-      await props(t);
+      for (const tab of ['style', 'place', 'code', 'click']) { await props(t, tab); await t.shot(`reglages-${tab}-${slug}`); assert.equal(await t.page.locator('.bp-props .bp-side-body').evaluate(n => n.scrollWidth > n.clientWidth + 1), false, tab); }
       await fits('.bp-props'); await fits('.bp-zoom');
       assert.equal(await t.page.locator('.bp-studio:visible').count(), width < 1000 ? 0 : 1);
-      assert.equal(await t.page.locator('.bp-props .bp-drawer-body').evaluate(n => n.scrollWidth > n.clientWidth + 1), false);
-      await t.shot(`reglages-${slug}`);
       await t.page.locator('.bp-props [data-id="play"]').click();
       await t.page.waitForSelector('.bp-reader:visible');
       await t.page.waitForTimeout(100);
@@ -277,4 +288,71 @@ module.exports = test => {
       await t.shot(`lecture-${slug}`);
     });
   }
+  test('studio : une paire de titres, un fond, l\'alignement dans la page, le volet replié', async t => {
+    await t.clear();
+    await studio(t, 'frames');
+    await t.page.locator('.bp-studio').getByRole('button', { name: /^Carré/ }).click();
+    await t.page.waitForTimeout(400);
+    await studio(t, 'items');
+    await t.page.locator('.bp-ground').nth(10).click();
+    assert.match(await t.page.locator('.bp-sheet').evaluate(n => getComputedStyle(n).backgroundImage), /gradient/);
+    await studio(t, 'text');
+    await t.page.locator('.bp-pair').first().click();
+    assert.equal(await t.count('text'), 2);
+    assert.equal(await t.page.locator('.bp-node[data-type="text"] .bp-textbox').first().evaluate(n => getComputedStyle(n).color), 'rgb(255, 255, 255)');
+    await studio(t, 'items');
+    await t.page.fill('[data-id="find"]', 'étoile');
+    await t.page.locator('.bp-studio .bp-tile').last().click();
+    assert.equal(await t.count('icon'), 1);
+    await props(t, 'place');
+    await t.page.click('[data-id="at-left"]'); await t.page.click('[data-id="at-top"]');
+    const [page, star] = [await t.box('.bp-sheet'), await t.box('.bp-node[data-type="icon"]')];
+    assert.ok(Math.abs(page.x - star.x) < 1.5 && Math.abs(page.y - star.y) < 1.5);
+    await t.shot('studio-ensemble');
+    const wide = (await t.box('.bp-studio')).width;
+    await t.page.click('[data-id="tab-items"]');
+    assert.ok((await t.box('.bp-studio')).width < wide / 3);
+    await t.page.click('[data-id="studio-close"]');
+    assert.equal(await t.page.locator('.bp-toolbar:visible').count(), 1);
+  });
+  test('extension éteinte en cours de route : les volets se ferment, la page reste, le clic mène à l\'installation', async t => {
+    await template(t, 'Affiche');
+    const n = await t.page.locator('.bp-node').count();
+    await t.page.evaluate(() => window.gfsPlay.extensions([]));
+    await t.page.waitForTimeout(150);
+    assert.equal(await t.page.locator('.bp-studio:visible, .bp-props:visible').count(), 0);
+    assert.equal(await t.page.locator('.bp-node').count(), n);
+    assert.equal(await t.page.locator('[data-id="tool-studio"]').getAttribute('aria-disabled'), 'true');
+    await t.page.click('[data-id="tool-studio"]', { force: true });
+    await t.page.waitForTimeout(100);
+    assert.ok((await t.page.evaluate(() => window.gfsPlay.calls)).some(c => /install/i.test(c)));
+    await t.page.evaluate(() => window.gfsPlay.extensions(['design']));
+    await t.page.waitForTimeout(150);
+    await t.tool('studio');
+    assert.equal(await t.page.locator('.bp-studio:visible').count(), 1);
+  });
+  bare('app seule : le design est grisé et dit où le trouver, son code ne se charge pas', async t => {
+    const asked = [];
+    t.page.on('request', r => { if (r.url().includes('/extensions/')) asked.push(r.url()); });
+    const b = t.page.locator('[data-id="tool-studio"]');
+    assert.equal(await b.getAttribute('aria-disabled'), 'true');
+    await b.click({ force: true });
+    await t.page.waitForSelector('.pp-modal:visible');
+    await t.shot('extension-seule');
+    await t.page.keyboard.press('Escape');
+    await t.page.keyboard.press('Control+a');
+    await t.page.click('[data-id="more"]');
+    assert.equal(await t.page.getByRole('menuitem', { name: /Empiler/ }).getAttribute('aria-disabled'), 'true');
+    await t.page.keyboard.press('Escape');
+    assert.deepEqual(asked, []);
+  });
+  bare('app seule : l\'accueil montre les designs grisés, un modèle de tableau reste libre', { hash: '#home' }, async t => {
+    const card = t.page.locator('.bp-tpl', { hasText: 'Affiche' });
+    assert.equal(await card.getAttribute('aria-disabled'), 'true');
+    await card.click({ force: true });
+    await t.page.waitForSelector('.pp-modal:visible');
+    await t.page.keyboard.press('Escape');
+    assert.equal(await t.page.locator('.bp-home:visible').count(), 1);
+    assert.equal(await t.page.locator('.bp-tpl').first().getAttribute('aria-disabled'), null);
+  });
 };

@@ -134,7 +134,28 @@
       }
     }
   },
-  "extensions": [],
+  "extensions": [
+    {
+      "id": "design",
+      "nom": {
+        "fr": "Design et maquettes",
+        "en": "Design and mockups"
+      },
+      "texte": {
+        "fr": "Des pages à format (affiche, badge, publication), des modèles, des composants, et des écrans reliés à lire au clic. Aucune bibliothèque.",
+        "en": "Sized pages (poster, badge, social post), templates, components, and linked screens to click through. No library."
+      },
+      "icone": "palette",
+      "poids": 125,
+      "dossier": "extensions/design/",
+      "pointsEntree": [
+        {
+          "genre": "bouton",
+          "id": "tool-studio"
+        }
+      ]
+    }
+  ],
   "dependances": "package.json",
   "ouverture": {
     "fichier": true,

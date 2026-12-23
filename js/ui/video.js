@@ -67,7 +67,7 @@ export class VideoPlayer {
     if (!at) { this.stop(); return; }
     if (this.box) return;
     const { rect: r } = at;
-    const over = [[0.5, 0.5], [0.1, 0.1], [0.9, 0.1], [0.1, 0.9], [0.9, 0.9]].some(([a, b]) => { const top = document.elementFromPoint(r.x + r.largeur * a, r.y + r.hauteur * b); return Boolean(top?.closest('.bp-float, .pp-modal, .bp-float-bar')); });
+    const over = [[0.5, 0.5], [0.1, 0.1], [0.9, 0.1], [0.1, 0.9], [0.9, 0.9]].some(([a, b]) => { const top = document.elementFromPoint(r.x + r.largeur * a, r.y + r.hauteur * b); return Boolean(top?.closest('.bp-float, .pp-modal, .bp-float-bar, .bp-studio, .bp-props')); });
     if (over !== this.hidden) { this.hidden = over; GfsLink.tell('lecteur.masquer', { id: ID, masque: over }); }
   }
   stop() {

@@ -1,11 +1,11 @@
 // « Une page par ligne » : un cadre à variables rempli avec les lignes cochées d'une table, en un seul PDF ou en cadres posés sur le tableau.
 import { h } from '../../kit/js/dom.js';
 import { ModalBase } from '../../kit/js/modal-base.js';
-import { cellText, isOwnTable } from '../core/cards.js';
-import { cloneAll } from '../core/model.js';
-import { fillAll, strays, variablesOf } from '../core/merge.js';
-import { spread } from '../core/design.js';
-import { button, empty, field, say, select } from './widgets.js';
+import { cellText, isOwnTable } from '../../js/core/cards.js';
+import { cloneAll } from '../../js/core/model.js';
+import { fillAll, strays, variablesOf } from '../../js/core/merge.js';
+import { spread } from '../../js/core/design.js';
+import { button, empty, field, say, select } from '../../js/ui/widgets.js';
 
 const SHOWN = 500;
 const FRAMES = 50; // au-delà, un tableau se lit mal : le PDF, lui, prend toutes les lignes

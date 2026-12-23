@@ -19,8 +19,8 @@ function walk(dir, filter, out = []) {
   }
   return out;
 }
-const sources = walk('js', /\.js$/);
-const sheets = walk('css', /\.css$/);
+const sources = [...walk('js', /\.js$/), ...walk('extensions', /\.js$/)];
+const sheets = [...walk('css', /\.css$/), ...walk('extensions', /\.css$/)]; // celles de l'extension se chargent avec elle
 const code = s => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1').replace(/'(?:[^'\\\n]|\\.)*'/g, "''");
 const css = s => s.replace(/\/\*[\s\S]*?\*\//g, '');
 
@@ -31,7 +31,7 @@ test('ni HTML par chaîne, ni eval, ni boîte du navigateur, ni attribut style, 
     assert.doesNotMatch(c, /\beval\s*\(|new Function\s*\(/, file);
     assert.doesNotMatch(c, /(^|[^.\w])(prompt|confirm|alert)\s*\(/, file);
     assert.doesNotMatch(c, /\.style\.cssText|console\.(log|debug|info)|\bonmessage\s*=|document\.referrer/, file);
-    if (file.startsWith('js/ui/')) assert.doesNotMatch(c, /\.style\s*=\s*['`]|setAttribute\(''\s*,\s*'style/, file);
+    if (!file.startsWith('js/core/')) assert.doesNotMatch(c, /\.style\s*=\s*['`]|setAttribute\(''\s*,\s*'style/, file);
     assert.doesNotMatch(c, /localStorage|sessionStorage|indexedDB|document\.cookie/, `${file} : le stockage passe par le kit`);
   }
 });
@@ -46,7 +46,7 @@ test('couleurs en dur seulement dans palette.css ; jamais de z-index en dur ; ar
     if (file !== 'css/palette.css') assert.doesNotMatch(c, /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/, file);
     assert.doesNotMatch(c, /z-index\s*:\s*-?\d/, file);
     assert.doesNotMatch(c, /border-radius:\s*\d+px/, file);
-    assert.ok(read('index.html').includes(`href="${file}?v=`), `${file} n'est pas liée`);
+    assert.equal(read('index.html').includes(`href="${file}?v=`), file.startsWith('css/'), `${file} : liée si elle est du socle, jamais si elle est d'une extension`);
   }
 });
 test('palette.css et palette.js disent les mêmes couleurs', () => {

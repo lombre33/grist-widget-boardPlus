@@ -12,10 +12,9 @@ import { settle } from './core/settle.js';
 import { isScreen } from './core/design.js';
 import { scaleAt } from './core/geometry.js';
 import { OPTION_MAX } from './core/activity.js';
-import { fromTemplate } from './core/templates.js';
+import { TEMPLATES, fromTemplate } from './core/templates.js';
 import { Store } from './core/store.js';
 import { Boards } from './grist/boards.js';
-import { BrandStore } from './grist/brand.js';
 import { BoardSync } from './grist/sync.js';
 import { CardData } from './grist/cards.js';
 import { Live } from './grist/live.js';
@@ -39,7 +38,6 @@ export class App {
     this.t = (key, vars) => I18n.t(key, vars);
     this.say = say;
     this.store.settle = (before, els) => settle(before, els, { textHeight: el => textHeight(el, measure) });
-    this.brand = new BrandStore(port);
     this.sync = new BoardSync(port, this.store);
     this.sync.author = () => this.me.name;
     this.sync.held = key => Boolean(this.editor?.key === key || (this.pointer?.gesture && this.store.busy && this.sel.has(key)));
@@ -97,7 +95,7 @@ export class App {
     try { await this.readModel(); this.boards = this.hasTables ? await this.listing.list() : []; } catch (error) { this.failure = { denied: isDenied(error) }; }
     this.emit('state');
   }
-  async readModel() { this.model = await this.port.model(); await this.cards.setModel(this.model); try { await this.brand.load(this.model); } catch (error) { /* sans la marque, les couleurs du tableau suffisent */ } }
+  async readModel() { this.model = await this.port.model(); await this.cards.setModel(this.model); await this.design.code?.readBrand(); }
   get hasTables() { return missingTables(this.model ?? [], { needed: true }).length === 0; }
   // Les tables de l'app : créées une fois, avec l'accord de la personne.
   async ensureTables() {
@@ -113,6 +111,7 @@ export class App {
   // Un tableau neuf : à l'écran tout de suite, dans le document au premier geste (un tableau où rien n'a été fait ne laisse rien).
   async newBoard(template = null) {
     if (this.readOnly) { say(this.t('state.readOnlyWhy')); return false; }
+    if (this.design.reason && TEMPLATES.find(m => m.id === template)?.kind) { await this.design.explain(); return false; }
     if (!(await this.ensureTables()) || !(await this.leave())) return false;
     this.sync.draft();
     this.board = { id: null, name: template ? this.t(`tpl.${template}`) : this.t('board.untitled'), settings: {} };
@@ -306,21 +305,10 @@ export class App {
   makeTasks(notes) { this.taskWindow ??= new TaskWindow(this); return this.taskWindow.open(notes); }
   makeEvents(notes) { this.eventWindow ??= new EventWindow(this); return this.eventWindow.open(notes); }
   insert(source) { this.insertWindow ??= new InsertWindow(this); this.insertWindow.open(source); }
-  // ---------- design et maquettes : chargés à la première demande ----------
+  // ---------- l'extension « Design et maquettes » (js/ui/design-entry.js) ----------
   get studioOpen() { return Boolean(this.studio?.wanted); }
-  async #drawer(name, load, on, args) {
-    if (!this[name]) {
-      if (!on) return;
-      this[`${name}Load`] ??= load();
-      let made;
-      try { made = await this[`${name}Load`]; } catch (error) { this[`${name}Load`] = null; this.failed(error, false); return; }
-      if (!this[name]) { this[name] = made; this.root.append(made.node); }
-    }
-    this[name].toggle(on, ...args);
-  }
-  // Dans un panneau étroit, un seul volet à la fois : le tableau doit rester visible.
-  async openStudio(on, tab = null) { if (on && innerWidth < 1000) await this.openProps(false); await this.#drawer('studio', async () => new (await import('./ui/studio.js')).Studio(this), on, [tab]); this.drawers(); }
-  async openProps(on) { if (on && innerWidth < 1000 && this.studioOpen) await this.openStudio(false); await this.#drawer('props', async () => new (await import('./ui/props.js')).Props(this), on, []); this.drawers(); }
+  async openStudio(on, tab = null) { if (on) await this.design.run('openStudio', true, tab); else this.design.code?.openStudio(false); }
+  async openProps(on) { if (on) await this.design.run('openProps', true); else this.design.code?.openProps(false); }
   // Un volet qui s'ouvre ne cache pas ce qui est choisi : la vue glisse juste assez.
   reveal() {
     const box = this.sel.size ? extentOf(this.selected(), k => this.store.get(k)) : null;
@@ -332,10 +320,9 @@ export class App {
     if (w > r.width - left - right) { if (p.x > r.width - right || p.x + w < left) this.fit(this.selected()); return; }
     this.camera.pan(p.x + w > r.width - right ? r.width - right - p.x - w : p.x < left ? left - p.x : 0, 0);
   }
-  drawers() { this.root.dataset.props = this.props?.open ? 'on' : 'off'; this.camera.resize(); this.reveal(); this.emit('drawers'); }
-  async play(key = null) { if (!this.player) { const { Player } = await import('./ui/player.js'); if (!this.player) { this.player = new Player(this); this.root.append(this.player.node); } } if (this.editing) this.editor.stop(); this.player.start(key); }
-  playButton(key = null) { return button({ id: 'play', icon: 'play', text: this.t('proto.play'), kind: 'wide', reason: this.store.frames().some(isScreen) ? null : this.t('proto.noScreens'), run: () => this.play(key) }); }
-  async fuse(key) { this.fuseWindow ??= new (await import('./ui/fuse.js')).FuseWindow(this); this.fuseWindow.open(key); }
+  drawers() { this.root.dataset.props = this.props?.open ? 'on' : 'off'; this.root.dataset.studio = !this.studio?.open ? 'off' : this.studio.folded ? 'rail' : 'on'; this.camera.resize(); this.reveal(); this.emit('drawers'); }
+  play(key = null) { return this.design.run('play', key); }
+  playButton(key = null) { return this.design.button({ id: 'play', icon: 'play', text: this.t('proto.play'), kind: 'wide', reason: this.store.frames().some(isScreen) ? null : this.t('proto.noScreens'), run: () => this.play(key) }); }
   help() { windows.help(this); }
   pickTemplate() { windows.pickTemplate(this); }
   search() { windows.search(this, this.root.querySelector('[data-id="search"]')); }
@@ -348,7 +335,10 @@ export class App {
     const list = this.selected();
     const locked = list.every(isLocked);
     const reason = locked ? t('why.locked') : undefined;
-    const design = locked ? [] : ['stack', 'component'].map(use => ({ label: t(use === 'stack' ? 'stack.make' : 'comp.make'), icon: use, key: use === 'stack' ? t('key.stack') : undefined, reason: this.design.whyNot(use) ?? undefined, run: () => (use === 'stack' ? this.design.makeStack() : this.design.makeComponent()) }));
+    const off = this.design.reason;
+    const more = off ? { reason: off, explain: () => this.design.explain() } : {};
+    const design = locked ? [] : [...['stack', 'component'].map(use => ({ label: t(use === 'stack' ? 'stack.make' : 'comp.make'), icon: use, key: use === 'stack' ? t('key.stack') : undefined, reason: this.design.whyNot(use) ?? undefined, run: () => this.design.run(use === 'stack' ? 'makeStack' : 'makeComponent'), ...more })),
+      { label: t('props.open'), icon: 'settings', run: () => this.openProps(true), ...more }];
     const notes = list.filter(el => ['note', 'text', 'shape'].includes(el.type) && el.text.trim());
     return [notes.length > 1 && notes.length <= OPTION_MAX ? { label: t('activity.fromNotes'), icon: 'rapport', run: () => this.activities.fromNotes(notes) } : undefined, { label: t('do.duplicate'), icon: 'copy', key: t('key.duplicate'), reason, run: () => c.duplicate() }, { label: t('do.front'), icon: 'front', key: ']', reason, run: () => c.stack(true) }, { label: t('do.back'), icon: 'back', key: '[', reason, run: () => c.stack(false) }, null, ...design, null,
       { label: t(locked ? 'do.unlock' : 'do.lock'), icon: locked ? 'unlock' : 'lock', key: t('key.lock'), run: () => c.lock(!locked) }, ...(list.length === 1 && canHoldLink(list[0]) ? [{ label: t('do.link'), icon: 'link', reason, run: () => this.setLink(list[0]) }] : []), { label: t('do.exportSelection'), icon: 'export', run: () => this.exportMenu([...c.moving(), ...this.sel]) }, null,

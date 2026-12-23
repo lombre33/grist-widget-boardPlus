@@ -80,7 +80,7 @@ module.exports = test => {
     await t.page.locator('.bp-toast', { hasText: 'YouTube ou Vimeo' }).waitFor();
     assert.equal(await t.page.locator('.bp-node').count(), 2);
   });
-  test('vidéo × maquette : elle se lit sur l\'écran lu, Échap la ferme avant de quitter', async t => {
+  test('vidéo × maquette : elle se lit sur l\'écran lu, Échap la ferme avant de quitter', { gfs: ['design'] }, async t => {
     await fake(t);
     await t.clear();
     if (!(await t.page.locator('.bp-studio:visible').count())) { await t.tool('studio'); await t.page.waitForSelector('.bp-studio'); }
@@ -96,12 +96,14 @@ module.exports = test => {
     await t.page.waitForSelector('.bp-reader:visible');
     await t.page.waitForTimeout(200);
     await t.page.click('.bp-reader .bp-play');
-    await t.page.waitForSelector('.bp-reader .bp-player iframe');
-    const [a, b] = [await t.box('.bp-reader .bp-poster'), await t.box('.bp-player')];
-    near(a.x, b.x, 1.5, 'x'); near(a.y, b.y, 1.5, 'y'); near(a.width, b.width, 1.5, 'largeur');
+    // Dans la suite, c'est elle qui montre la vidéo : on lui dit où.
+    await t.page.waitForSelector('.bp-reader .bp-player-close');
+    const [a, told] = [await t.box('.bp-reader .bp-poster'), await t.page.evaluate(() => window.gfsPlay.told['lecteur.afficher'])];
+    assert.equal(told.video, 'aB3-_xyz012');
+    near(a.x, told.rect.x, 1.5, 'x'); near(a.y, told.rect.y, 1.5, 'y'); near(a.width, told.rect.largeur, 1.5, 'largeur');
     await t.shot('maquette-video');
     await t.page.keyboard.press('Escape');
-    assert.equal(await t.page.locator('.bp-player').count(), 0);
+    assert.equal(await t.page.locator('.bp-player-close').count(), 0);
     assert.equal(await t.page.locator('.bp-reader:visible').count(), 1);
     await t.page.keyboard.press('Escape');
     assert.equal(await t.page.locator('.bp-reader:visible').count(), 0);
@@ -135,7 +137,7 @@ module.exports = test => {
     await inside.locator('h1').waitFor();
     assert.equal(asked.length, 2);
   });
-  test('aperçu d\'une page × maquette : il attend aussi un clic sur l\'écran lu', async t => {
+  test('aperçu d\'une page × maquette : il attend aussi un clic sur l\'écran lu', { gfs: ['design'] }, async t => {
     const asked = [];
     await t.context.route('https://example.org/**', r => { asked.push(r.request().url()); return r.fulfill({ contentType: 'text/html', body: '<h1>Une page</h1>' }); });
     await t.clear();

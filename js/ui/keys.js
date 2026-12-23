@@ -65,7 +65,7 @@ export class Keys {
     if (k === '?') { app.help(); return true; }
     if (k === 'i') { app.insert(); return true; }
     if (k === 'd') { app.openStudio(!app.studioOpen); return true; }
-    if (k === 'a' && e.shiftKey) { app.design.makeStack(); return true; }
+    if (k === 'a' && e.shiftKey) { app.design.run('makeStack'); return true; }
     if (k === 'q' && !e.altKey) { app.activities.create(); return true; }
     if (TOOL_KEYS[k] && !e.altKey) { app.setTool(TOOL_KEYS[k]); return true; }
     return false;

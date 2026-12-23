@@ -1,11 +1,12 @@
 // Ce que la personne fait à la sélection : un geste = une étape d'annulation. Chaque commande vérifie elle-même qu'elle peut écrire.
-import { align, boxOf, distribute, frameOf, lineEnds, tidy } from '../core/geometry.js';
+import { align, boxOf, distribute, frameOf, intersects, lineEnds, tidy } from '../core/geometry.js';
 import { canon, cloneAll, isLocked, newKey, normalize } from '../core/model.js';
 import { extentOf } from '../core/svg.js';
 import { descendants } from '../core/stack.js';
 import { masterParts } from '../core/components.js';
 import { isMermaid, isOutline, readMap } from '../core/mindread.js';
 import { isImageUrl } from '../core/video.js';
+import { fromTemplate } from '../core/templates.js';
 import { fromText, pack, unpack } from '../core/clipboard.js';
 
 // Un lien copié ou glissé depuis une page porte son titre : `<a href>titre</a>`. Lu dans un document à part, où rien ne s'exécute ni ne se charge.
@@ -98,6 +99,25 @@ export class Commands {
   undo() { if (this.app.editing) this.app.editor.stop(); this.#travel(this.store.undo()); }
   redo() { this.#travel(this.store.redo()); }
   #travel(keys) { if (!keys || !this.app.canEdit()) return; this.app.select(keys.filter(k => this.store.has(k))); }
+
+  // ---------- modèles ----------
+  // Le centre d'une place libre pour une page : le milieu de l'écran, ou à droite de tout quand quelque chose y est déjà.
+  room(w, h) {
+    const c = this.app.middle;
+    const all = extentOf(this.store.list(), k => this.store.get(k));
+    if (!all || !this.store.list().some(el => intersects({ x: c.x - w / 2, y: c.y - h / 2 - 28, w, h: h + 28 }, boxOf(el)))) return c;
+    return { x: all.x + all.w + 120 + w / 2, y: all.y + h / 2 };
+  }
+  addTemplate(id) {
+    const { app } = this;
+    if (!this.#can()) return;
+    const list = fromTemplate(id, app.t);
+    const map = new Map(list.map(el => [el.key, el]));
+    const u = extentOf(list, k => map.get(k));
+    this.drop(list, this.room(u.w, u.h));
+    app.fit(app.selected());
+    app.stage.focus({ preventScroll: true });
+  }
 
   // ---------- presse-papiers ----------
   copy(event) {
