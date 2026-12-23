@@ -2,16 +2,21 @@
 import { h } from '../../kit/js/dom.js';
 import { Dialogs } from '../../kit/js/dialogs.js';
 import { GfsLink } from '../../kit/js/gfs-link.js';
-import { inFrame, readingOrder } from '../core/geometry.js';
+import { inFrame } from '../core/geometry.js';
+import { notesOf, shownSlides } from '../core/slides.js';
 import { ZOOM } from './camera.js';
-import { bar, button } from './widgets.js';
+import { bar, button, say } from './widgets.js';
+import { Laser } from './slides.js';
 
 export class Presenter {
-  constructor(app) { this.app = app; this.node = h('div', { class: 'bp-present bp-float-bar', hidden: true }); app.on('language', () => this.render()); app.on('state', () => { if (app.mode !== 'present') this.node.hidden = true; }); }
+  constructor(app) { this.app = app; this.node = h('div', { class: 'bp-present bp-float-bar', hidden: true }); this.laser = new Laser(app); this.notes = h('div', { class: 'bp-present-notes', role: 'note', hidden: true }); this.reading = false; app.on('language', () => this.render()); app.on('state', () => { if (app.mode !== 'present') this.node.hidden = true; }); }
   async start(from = null) {
     const { app } = this;
     app.store.see(false);
-    this.slides = readingOrder(app.store.frames().filter(f => !app.store.folded(f) && !app.store.hidden.has(f.key))).map(f => f.key);
+    const frames = app.store.frames().filter(f => !app.store.folded(f) && !app.store.hidden.has(f.key));
+    this.slides = shownSlides(frames).map(f => f.key);
+    if (from && frames.some(f => f.key === from) && !this.slides.includes(from)) this.slides = [from]; // présenter à partir d'un écran passé : lui seul
+    if (frames.length && !this.slides.length) { say(app.t('slides.allSkipped')); return; }
     if (!this.slides.length) {
       const go = await Dialogs.confirm({ title: app.t('present.empty'), message: app.t('present.emptyWhy'), confirmLabel: app.t('present.makeFrame') });
       if (go && app.canEdit()) app.setTool('frame');
@@ -36,6 +41,7 @@ export class Presenter {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     GfsLink.hideBar(false);
     this.only(null);
+    this.laser.set(false);
     app.store.unpeek();
     app.setMode('edit');
     this.render(); // la barre s'en va avec la présentation
@@ -67,14 +73,21 @@ export class Presenter {
   render() {
     const { app } = this;
     this.node.hidden = app.mode !== 'present';
+    this.notes.hidden = true;
     if (this.node.hidden) return;
     const { t } = app;
+    const notes = notesOf(app.store.get(this.slides[this.index]));
     const [n, total] = [this.index + 1, this.slides.length];
     bar(this.node, button({ id: 'prev', icon: 'left', label: t('present.prev'), key: '←', reason: n === 1 ? t('present.first') : null, run: () => this.go(-1) }), h('span', { class: 'bp-present-count' }, `${n} / ${total}`), button({ id: 'next', icon: 'right', label: t('present.next'), key: '→', reason: n === total ? t('present.last') : null, run: () => this.go(1) }),
-      h('span', { class: 'bp-present-name' }, app.store.get(this.slides[this.index])?.text ?? ''), button({ id: 'stop', icon: 'close', text: t('present.stop'), run: () => this.stop() }));
+      h('span', { class: 'bp-present-name' }, app.store.get(this.slides[this.index])?.text ?? ''), button({ id: 'laser', icon: 'laser', label: t('laser.do'), key: 'L', active: this.laser.on, run: () => this.lase() }), button({ id: 'notes', icon: 'note', label: t('notes.do'), key: 'N', active: this.reading && Boolean(notes), reason: notes ? null : t('notes.none'), run: () => this.read() }), button({ id: 'stop', icon: 'close', text: t('present.stop'), run: () => this.stop() }));
+    this.notes.hidden = !this.reading || !notes;
+    this.notes.textContent = notes;
   }
+  lase() { this.laser.set(!this.laser.on); this.render(); }
+  read() { this.reading = !this.reading; this.render(); }
   key(e) {
     const step = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, ' ': 1, Enter: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 }[e.key];
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && ['l', 'n'].includes(e.key.toLowerCase())) { e.preventDefault(); if (e.key.toLowerCase() === 'l') this.lase(); else if (notesOf(this.app.store.get(this.slides[this.index]))) this.read(); else say(this.app.t('notes.none')); return; }
     if (e.key === 'Escape' && this.app.video.stop()) { e.preventDefault(); return; }
     if (e.key === 'Escape') { e.preventDefault(); this.stop(); } else if (step && !(e.target.closest?.('button') && [' ', 'Enter'].includes(e.key))) { e.preventDefault(); this.go(step); }
   }

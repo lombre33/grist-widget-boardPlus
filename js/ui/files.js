@@ -8,7 +8,8 @@ import { MARK, unpack } from '../core/clipboard.js';
 import { isTable } from '../core/table.js';
 import { isKanban } from '../core/kanban.js';
 import { fromExcalidraw, toExcalidraw } from '../core/excalidraw.js';
-import { inFrame, readingOrder } from '../core/geometry.js';
+import { inFrame } from '../core/geometry.js';
+import { slidesOf } from '../core/slides.js';
 import { canPicture, pictured } from '../core/video.js';
 import { toSvg } from '../core/svg.js';
 import { isSheet } from '../core/design.js';
@@ -181,7 +182,7 @@ export class Files {
   inside(frame) { return this.scene().filter(o => inFrame(frame, o, k => this.app.store.get(k))); }
   // Une page par cadre, dans l'ordre de la présentation ; sans cadre, tout sur une page.
   pdf(list) {
-    const frames = readingOrder(list.filter(el => el.type === 'frame'));
+    const frames = slidesOf(list.filter(el => el.type === 'frame'));
     return this.book((frames.length ? frames : [null]).map(f => ({ frame: f, list: f ? list.filter(o => inFrame(f, o, k => this.app.store.get(k))) : list })));
   }
   // Un PDF, une page par { frame, list }. Un cadre à format sort à sa vraie taille ; le reste, au grand côté d'un A4. Le module d'écriture ne se charge qu'ici.

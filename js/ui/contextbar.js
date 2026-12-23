@@ -10,6 +10,7 @@ import { defOf, isWritten } from '../core/activity.js';
 import { hexOr, isScreen, isSheet } from '../core/design.js';
 import { canPreview, SITES, videoOf, watchUrl } from '../core/video.js';
 import { KINDS, listOf } from '../core/listing.js';
+import { slidePanel } from './slides.js';
 import { isLinked, linkTitle } from './links.js';
 import { canTag, tagsOf } from '../core/tags.js';
 import { canSort, SORTS } from '../core/sorting.js';
@@ -143,7 +144,7 @@ export class ContextBar {
   special(el) {
     const { app } = this;
     if (el.type === 'image') return [button({ id: 'alt', icon: 'edit', label: app.t('do.alt'), run: () => app.describeImage(el) }), ...pageButtons(app, el)];
-    return [isScreen(el) ? app.design.button({ id: 'play', icon: 'play', label: app.t('proto.play'), run: () => app.play(el.key) }) : button({ id: 'present', icon: 'play', label: app.t('do.presentFrom'), run: () => app.presenter.start(el.key) })];
+    return [isScreen(el) ? app.design.button({ id: 'play', icon: 'play', label: app.t('proto.play'), run: () => app.play(el.key) }) : button({ id: 'present', icon: 'play', label: app.t('do.presentFrom'), run: () => app.presenter.start(el.key) }), !isScreen(el) && button({ id: 'slides', icon: 'rows', label: app.t('slides.title'), menu: true, run: n => slidePanel(app, n, el.key) })].filter(Boolean);
   }
   card(el) {
     const { app } = this;

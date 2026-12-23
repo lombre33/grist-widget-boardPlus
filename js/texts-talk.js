@@ -1,0 +1,8 @@
+// Les textes des personnes citées et de la présentation : [clé, français, anglais], réunis par js/texts.js.
+export const TALK_ROWS = [
+  ['cite.hint', '@ pour citer une personne', '@ to mention someone'], ['cite.list', 'Personnes à citer', 'People to mention'], ['cite.free', 'Citer « {name} »', 'Mention “{name}”'], ['cite.title', 'On vous attend', 'Waiting for you'], ['cite.count', '{n} {n|commentaire vous attend|commentaires vous attendent}', '{n} {n|comment is|comments are} waiting for you'],
+  ['cite.new', '{who} vous cite dans un commentaire', '{who} mentioned you in a comment'], ['cite.open', 'Voir', 'View'],
+  ['slides.title', 'Préparer la présentation', 'Prepare the presentation'], ['slides.open', 'Préparer la présentation…', 'Prepare the presentation…'], ['slides.order', 'Ordre des écrans', 'Screen order'], ['slides.up', 'Avancer', 'Move up'], ['slides.down', 'Reculer', 'Move down'], ['slides.first', 'C\'est le premier', 'This is the first one'], ['slides.last', 'C\'est le dernier', 'This is the last one'],
+  ['slides.skip', 'Passer cet écran', 'Skip this screen'], ['slides.show', 'Montrer cet écran', 'Show this screen'], ['slides.hasNotes', 'Avec des notes', 'With notes'], ['slides.notesOf', 'Notes : {name}', 'Notes: {name}'], ['slides.notesHint', 'Ce que vous voulez dire sur cet écran', 'What you want to say on this screen'], ['slides.allSkipped', 'Tous les écrans sont passés. Montrez-en au moins un.', 'Every screen is skipped. Show at least one.'],
+  ['laser.do', 'Pointeur laser', 'Laser pointer'], ['notes.do', 'Notes, sur cet écran', 'Notes, on this screen'], ['notes.none', 'Aucune note sur cet écran', 'No notes on this screen'],
+];

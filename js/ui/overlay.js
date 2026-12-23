@@ -139,6 +139,7 @@ export class Overlay {
       let n = this.cursors.get(p.client);
       if (!n) { n = h('div', { class: 'bp-cursor', dataset: { color: p.color } }, svg('svg', { viewBox: '0 0 24 24', width: 20, height: 20 }, svg('path', { d: 'M4 2l16 9-7 1.6L9.6 20z' })), h('span', null, p.name)); this.cursors.set(p.client, n); this.peers.append(n); }
       n.lastChild.textContent = p.name;
+      n.classList.toggle('bp-cursor-laser', Boolean(p.laser));
       place(n, app.camera.toScreen({ x: p.cursor[0], y: p.cursor[1] }));
     }
     for (const [client, n] of this.cursors) if (!alive.has(client)) { n.remove(); this.cursors.delete(client); }

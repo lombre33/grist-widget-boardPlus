@@ -242,7 +242,7 @@ export class App {
   presence() {
     const c = this.cursor && [Math.round(this.cursor.x), Math.round(this.cursor.y)];
     const { private: hush, anonymous } = this.workshop.settings; // montrer qui est sur quelle note dirait qui l'écrit
-    return { c: hush || anonymous ? null : c, s: hush || anonymous ? [] : [...this.sel].slice(0, 30), v: (this.mode === 'play' && this.player.frameBox()) || this.viewState(), e: this.workshop.mine ?? null, k: this.workshop.calling ?? null };
+    return { c: hush || anonymous ? null : c, s: hush || anonymous ? [] : [...this.sel].slice(0, 30), v: (this.mode === 'play' && this.player.frameBox()) || this.viewState(), e: this.workshop.mine ?? null, k: this.workshop.calling ?? null, ...(this.presenter.laser.on ? { l: 1 } : {}) };
   }
   peers(peers) {
     this.workshop.hear(peers);

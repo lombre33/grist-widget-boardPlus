@@ -66,11 +66,12 @@ export class Pointer {
     app.commands.next = null;
     const link = e.button === 0 && ['select', 'hand'].includes(app.tool) && this.spot(e);
     if (link) { const el = this.store.get(link.closest('.bp-node').dataset.key); if (el && link.matches('.bp-tab-turn')) app.tables.turn(el, link.dataset.act); else if (el && link.matches('.bp-fold')) app.map.toggle(el, null, el.type === 'frame' ? null : link.dataset.side); else if (el && link.matches('.bp-tick')) app.map.check(el, Number(link.dataset.line)); else if (el && link.matches('.bp-page-show')) app.pages.show(el); else if (el) app.openCard(el); return null; }
-    if (e.button === 1 || e.button === 2 || this.space || app.tool === 'hand' || app.mode === 'present') return e.button === 2 ? this.menu(e) : this.pan(e);
+    if (e.button === 1 || e.button === 2 || this.space || app.tool === 'hand' || app.mode === 'present') return app.presenter.laser.on ? null : e.button === 2 ? this.menu(e) : this.pan(e);
     if (e.button !== 0) return null;
     const act = e.target.closest('[data-act]')?.dataset.act;
     const key = this.keyAt(e);
-    if (app.tool === 'comment') { app.comments.compose(this.at(e), key); return null; }
+    // Au relâché : à l'appui, le navigateur donnerait ensuite le clavier à l'élément visé, et l'on écrirait dans la note.
+    if (app.tool === 'comment') { const at = this.at(e); return { quiet: true, up: () => app.comments.compose(at, key) }; }
     const month = act && key && app.tool === 'select' && isCalendar(this.store.get(key)) ? this.store.get(key) : null;
     if (month && act.startsWith('month-')) { app.calendars.turn(month, act); return null; }
     if (month && act === 'rest') { app.calendars.rest(month, e.target); return null; }
