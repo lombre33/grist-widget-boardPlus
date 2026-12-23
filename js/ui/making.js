@@ -29,6 +29,8 @@ export class Maker {
     app.emit('extras');
     if (format === 'pdf' && !files.seen().length) throw refusal('GFS_ECHEC', t('export.empty'));
     await Promise.all([app.cards.refresh(true), app.apps.refresh(true)]);
+    await app.faces.learn();
+    await app.faces.ready(files.seen());
     return { fichier: await FORMATS[format](files) };
   }
 }

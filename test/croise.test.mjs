@@ -46,7 +46,7 @@ const line = () => normalize({ key: 'l1', type: 'line', from: 'k2', to: 'k1', te
 const scene = name => [make(name), other(), ...(make(name).type === 'frame' ? [] : [line()])];
 const getter = list => k => list.find(el => el.key === k);
 const finite = el => { for (const v of [el.x, el.y, el.w, el.h]) assert.ok(Number.isFinite(v)); };
-const sinks = { imageOf: () => 'data:image/png;base64,AAAA', cardOf: el => ({ ...(isCalendar(el) ? { month: monthView(el.link, null, [], new Map(), 'fr') } : {}), kind: 'Carte', title: el.text || el.link?.name || '', lines: [], picture: el.link?.kind === 'chart' ? 'data:image/png;base64,AAAA' : null }) };
+const sinks = { imageOf: () => 'data:image/png;base64,AAAA', cardOf: el => ({ ...(isCalendar(el) ? { month: monthView(el.link, null, [], new Map(), 'fr') } : {}), kind: 'Carte', title: el.text || el.link?.name || '', face: el.link?.as === 'person' ? { photo: null } : undefined, lines: [], picture: el.link?.kind === 'chart' ? 'data:image/png;base64,AAAA' : null }) };
 
 const OPERATIONS = {
   'la ligne de Grist'(list) { for (const el of list) assert.deepEqual(fromRow({ id: 1, ...toRow(el) }), el); },

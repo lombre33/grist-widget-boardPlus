@@ -7,11 +7,11 @@ const fold = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '
 const NAMES = {
   title: /(titre|title|^nom|^name|tache|task|intitule|libelle|objet|sujet|summary)/, status: /(statut|status|etat|^state|avancement|progress)/, person: /(responsable|assign|personne|^person|owner|pilote|charge|qui)/,
   start: /(debut|start|^date)/, end: /(^fin|_fin|^end|date.?fin)/, due: /(echeance|^due|deadline|limite|date.?fin|^fin|^end)/, place: /(lieu|place|salle|location|room)/,
-  email: /(e-?mail|courriel|^mel)/, role: /(fonction|poste|^role|metier|job|title$|titre$)/, phone: /(tel|phone|mobile)/, first: /(prenom|first)/,
+  email: /(e-?mail|courriel|^mel)/, role: /(fonction|poste|^role|metier|job|title$|titre$)/, phone: /(tel|phone|mobile)/, photo: /(photo|avatar|portrait|visage|image|picture|trombi)/, first: /(prenom|first)/,
 };
 const TYPES = { title: ['Text', 'Any'], status: ['Choice'], person: ['Ref', 'RefList', 'Text', 'Choice', 'ChoiceList'], start: ['Date', 'DateTime'], end: ['Date', 'DateTime'], due: ['Date', 'DateTime'], place: ['Text', 'Choice', 'Ref'],
-  email: ['Text', 'Any'], role: ['Text', 'Choice', 'Ref'], phone: ['Text', 'Any'], first: ['Text'] };
-export const ROLES = Object.freeze({ task: ['title', 'status', 'person', 'due'], event: ['title', 'start', 'end', 'place'], person: ['title', 'first', 'role', 'email', 'phone'], row: ['title'] });
+  email: ['Text', 'Any'], role: ['Text', 'Choice', 'Ref'], phone: ['Text', 'Any'], photo: ['Attachments'], first: ['Text'] };
+export const ROLES = Object.freeze({ task: ['title', 'status', 'person', 'due'], event: ['title', 'start', 'end', 'place'], person: ['title', 'first', 'role', 'email', 'phone', 'photo'], row: ['title'] });
 
 export const isOwnTable = id => /^(Board_|GFS_|Tuesday_|_grist_|Publipostage_|FormPlus_|BI_|Automation)/.test(id) || id === 'Calendrier_Agendas';
 export const columnsFor = (table, role) => table.columns.filter(c => TYPES[role].includes(c.base));
@@ -92,6 +92,9 @@ export function viewOf(link, table, row, refs, lang = 'fr', now = Date.now() / 1
   const date = role => { const c = col(role); return c ? dateText(row[c.id], c, lang) : ''; };
   const as = link.as ?? 'row';
   const out = { as, title: [text('first'), text('title')].filter(Boolean).join(' '), missing: false, person: text('person'), place: text('place'), role: text('role'), email: text('email'), phone: text('phone') };
+  // Une carte posée avant que la table n'ait des photos les trouve quand même.
+  const photo = as === 'person' && table.columns.find(c => c.id === guess(table, 'photo'));
+  if (photo) { const cell = row[photo.id]; out.photo = Array.isArray(cell) && Number.isInteger(cell[1]) ? cell[1] : null; }
   const status = col('status');
   if (status) { const label = cellText(row[status.id], status, refs); const o = status.choiceOptions?.[label] ?? {}; out.status = { label, fill: o.fillColor ?? null, text: o.textColor ?? null }; }
   if (as === 'event') out.dates = spanText(coming(row, col('start'), col('end'), now), col('start'), col('end'), lang);

@@ -5,7 +5,7 @@
     "fr": "Board+",
     "en": "Board+"
   },
-  "version": "0.14.0",
+  "version": "0.15.0",
   "entree": "index.html",
   "tables": {
     "prefixe": "Board_"
@@ -141,6 +141,13 @@
         "en": "Your email address and name, to show who is on the board, sign notes and comments, and count votes per person."
       }
     },
+    "jeton": {
+      "lectureSeule": true,
+      "pourquoi": {
+        "fr": "Montrer sur les cartes la photo des personnes, gardée en pièce jointe dans votre document.",
+        "en": "Show on the cards the photo of each person, kept as an attachment in your document."
+      }
+    },
     "gristInterne": [
       {
         "tables": [
@@ -267,6 +274,9 @@
       "choisir": true
     },
     "ranger": [
+      "pdf"
+    ],
+    "joindre": [
       "pdf"
     ],
     "importer": [

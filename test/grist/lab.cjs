@@ -16,6 +16,8 @@ function serveur() {
       const f = path.join(racine, url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname));
       if (!f.startsWith(racine) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; }
       res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' });
+      // Le Grist du labo n'est pas de ceux que la page nomme : on l'ajoute à sa politique, et rien d'autre, pour essayer les pièces jointes.
+      if (path.basename(f) === 'index.html') { res.end(fs.readFileSync(f, 'utf8').replace("connect-src 'self'", `connect-src 'self' ${process.env.BOARD_SANS_PIECES ? '' : new URL(GRIST).origin}`)); return; }
       fs.createReadStream(f).pipe(res);
     }).listen(0, () => resolve(s));
   });

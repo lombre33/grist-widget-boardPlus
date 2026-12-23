@@ -29,6 +29,8 @@ Au premier tableau, Board+ demande votre accord avant de créer ses tables (`Boa
 - **Relier à vos données** : tâches, événements, personnes et lignes de n'importe quelle table deviennent des cartes à jour ; le statut d'une tâche se change depuis sa carte ; des notes deviennent des tâches en deux clics.
 - **Un calendrier sur le tableau** : un mois de n'importe quelle table datée ou d'un agenda. Une note glissée sur un jour devient un événement ; un événement se glisse d'un jour à l'autre, ou se pose en carte.
 - **Un organigramme en deux clics** : des personnes (ou toute table dont une colonne désigne la ligne au-dessus) posées en cartes reliées.
+- **La photo des personnes** sur leur carte, leurs pastilles et leurs présences, quand la table des personnes a une colonne de pièces jointes. Sans photo, les initiales.
+- **Joindre le PDF à une ligne** : la sélection ou le tableau entier va dans une cellule « Pièces jointes » de votre document.
 - **Présenter** : chaque cadre est un écran.
 - **Voir une vidéo** : collez un lien YouTube ou Vimeo (ou son code « intégrer ») ; elle se lit sur le tableau, et rien n'est demandé à ces sites avant votre clic.
 - **Voir un site** : sur la carte d'un lien, « Aperçu de la page » montre le site figé, sans ses scripts. Certains sites le refusent : collez alors une capture sur la carte.

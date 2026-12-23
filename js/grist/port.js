@@ -1,4 +1,5 @@
 // Le port de données vers Grist (API des widgets, accès complet) : un adaptateur mince. Seul endroit de l'app qui nomme `grist`. Tout ce qui se calcule est dans js/core/.
+import { createAttachments } from './attachments.js';
 import { OPTIONAL, rowsOf, SCHEMA, TABLES } from '../core/rows.js';
 
 const parse = text => { try { return JSON.parse(text) || {}; } catch (error) { return {}; } };
@@ -53,6 +54,7 @@ export function createGristPort(grist, { hosted = false } = {}) {
   grist.onOptions?.((values, settings) => { options = values ?? {}; for (const fn of listeners) fn(settings); });
   return {
     demo: false, hosted,
+    files: createAttachments({ api }),
     async model() { const [t, c] = await Promise.all([api.fetchTable('_grist_Tables'), api.fetchTable('_grist_Tables_column')]); return documentModel(t, c); },
     async rows(table) { return rowsOf(await api.fetchTable(table)); },
     async apply(actions) { return (await api.applyUserActions(actions))?.retValues ?? []; },

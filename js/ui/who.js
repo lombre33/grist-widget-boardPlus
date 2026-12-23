@@ -3,13 +3,13 @@ import { h } from '../../kit/js/dom.js';
 import { GfsLink } from '../../kit/js/gfs-link.js';
 import { colorFor } from '../core/palette.js';
 import { guessAll, kindOf, viewOf } from '../core/cards.js';
-import { button, initials, say } from './widgets.js';
+import { button, say } from './widgets.js';
 import { closeFloating, openPanel, refit } from './menu.js';
 
 const MOST = 12;
 export const canAssign = el => ['note', 'shape', 'text', 'image'].includes(el.type);
 export const whoOf = el => (typeof el.style.who?.name === 'string' && el.style.who.name ? el.style.who : null);
-export const whoBadge = el => { const who = whoOf(el); return who && h('span', { class: 'bp-avatar bp-who', dataset: { color: colorFor(who.name) }, title: who.name }, initials(who.name)); };
+export const whoBadge = (el, faces) => { const who = whoOf(el); return who && h('span', { class: 'bp-avatar bp-who', dataset: { color: colorFor(who.name) }, title: who.name }, faces.inside(who)); };
 
 // Les personnes déjà connues, sans rien lire de plus : soi, les présents, celles qui ont déjà quelque chose sur ce tableau.
 function near(app) {
@@ -38,7 +38,7 @@ export function assign(app, anchor) {
   const fill = () => {
     const typed = input.value.trim();
     const hits = found();
-    box.replaceChildren(...hits.map(p => h('button', { type: 'button', role: 'option', class: 'bp-menu-item', on: { click: () => set(p) } }, h('span', { class: 'bp-avatar', dataset: { color: colorFor(p.name) } }, initials(p.name)), h('span', { class: 'bp-menu-label' }, p.name, p.email && h('small', null, p.email)))),
+    box.replaceChildren(...hits.map(p => h('button', { type: 'button', role: 'option', class: 'bp-menu-item', on: { click: () => set(p) } }, h('span', { class: 'bp-avatar', dataset: { color: colorFor(p.name) } }, app.faces.inside(p)), h('span', { class: 'bp-menu-label' }, p.name, p.email && h('small', null, p.email)))),
       ...(typed && !hits.some(p => fold(p.name) === fold(typed)) ? [h('button', { type: 'button', class: 'bp-menu-item', on: { click: () => set({ name: typed.slice(0, 120) }) } }, h('span', { class: 'bp-menu-label' }, t('who.free', { name: typed })))] : []));
   };
   const input = h('input', { class: 'bp-input', type: 'search', placeholder: t('who.search'), 'aria-label': t('who.search'), on: { input: fill, keydown: e => { if (e.key === 'Enter') { e.preventDefault(); const [first] = found(); if (first) set(first); else if (input.value.trim()) set({ name: input.value.trim().slice(0, 120) }); } else if (e.key === 'ArrowDown') { e.preventDefault(); box.querySelector('button')?.focus(); } } } });

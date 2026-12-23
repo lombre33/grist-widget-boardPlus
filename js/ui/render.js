@@ -11,6 +11,7 @@ import { boxLines, hasBoxes, heldBy, isShutOn, sidesOf, tucked, unitOf } from '.
 import { canPicture, pageOf, SITES, videoOf } from '../core/video.js';
 import { isCalendar } from '../core/calendar.js';
 import { cardLines } from '../core/cards.js';
+import { colorFor, initials } from '../core/palette.js';
 import { canAssign, whoBadge } from './who.js';
 import { chartContent, fileContent } from './apps.js';
 
@@ -269,6 +270,8 @@ export class Renderer {
     const page = this.app.pages.poster(n, el); // déjà chargé, il ne bouge pas : un cadre déplacé dans la page se recharge
     for (const x of [...n.childNodes]) if (x !== page) x.remove();
     const parts = [h('div', { class: 'bp-card-head' }, icon(c.icon, 14), h('span', { class: 'bp-card-kind' }, c.kind), c.live && h('span', { class: 'bp-card-live', title: this.app.t('card.live') })), ...(c.page ? [page ?? this.app.pages.make(el)] : c.poster || c.picture ? [h('div', { class: 'bp-poster' }, c.picture && h('img', { src: c.picture, alt: '', draggable: 'false' }), c.poster && h('button', { type: 'button', tabindex: -1, class: 'bp-play', dataset: { act: 'play' }, title: this.app.t('video.play') }, icon('play', 22)))] : []), h('div', { class: 'bp-card-title' }, c.title), ...(c.body ? [c.body] : [])];
+    n.classList.toggle('bp-with-face', Boolean(c.face));
+    if (c.face) parts.unshift(h('span', { class: 'bp-avatar bp-face', dataset: { color: colorFor(c.title) } }, c.face.photo ? h('img', { src: c.face.photo, alt: '', draggable: 'false' }) : initials(c.title)));
     const at = parts.indexOf(page);
     if (at < 0) n.replaceChildren(...parts); else { page.before(...parts.slice(0, at)); page.after(...parts.slice(at + 1)); }
     n.classList.toggle('bp-video', Boolean(c.poster || c.page || c.picture));
@@ -286,11 +289,12 @@ export class Renderer {
     if (isCalendar(el)) return this.app.calendars.content(el);
     if (link.kind === 'file') return fileContent(this.app, el);
     if (link.kind === 'chart') return chartContent(this.app, el);
-    if (link.kind === 'person') return { icon: 'person', kind: t('kind.person'), title: link.name ?? '', lines: [link.role, link.email, link.phone].filter(Boolean), body: h('div', { class: 'bp-card-sub' }, [link.role, link.email, link.phone].filter(Boolean).join(' · ')) };
+    if (link.kind === 'person') return { icon: 'person', kind: t('kind.person'), title: link.name ?? '', face: { photo: this.app.faces.of(link) }, lines: [link.role, link.email, link.phone].filter(Boolean), body: h('div', { class: 'bp-card-sub' }, [link.role, link.email, link.phone].filter(Boolean).join(' · ')) };
     const v = cards.view(link, lang);
     const kind = `${t(`kind.${v.as}`)} · ${link.table}`;
     if (v.missing) return { icon: 'row', kind, title: v.title || t('card.row'), lines: [], missing: cards.loaded(link), body: h('div', { class: 'bp-card-sub' }, t(cards.loaded(link) ? 'card.gone' : 'image.loading')) };
-    return { icon: v.as, kind, live: true, title: v.title || t('card.untitled'), lines: cardLines(v), body: this.rowBody(v) };
+    const face = v.as === 'person' ? { photo: this.app.faces.photo(v.photo) } : null;
+    return { icon: v.as, kind, live: true, face, title: v.title || t('card.untitled'), lines: cardLines(v), body: this.rowBody(v) };
   }
   rowBody(v) {
     const status = v.status && h('button', { type: 'button', class: 'bp-pill', tabindex: -1, dataset: { act: 'status' }, title: this.app.t('card.status') }, v.status.label || '—');
@@ -300,7 +304,7 @@ export class Renderer {
   }
 
   badge(n, el) {
-    const who = canAssign(el) && whoBadge(el);
+    const who = canAssign(el) && whoBadge(el, this.app.faces);
     if (who) n.append(who);
     if (el.link?.kind === 'url' && canHoldLink(el)) n.append(h('button', { type: 'button', tabindex: -1, class: 'bp-link', dataset: { act: 'link' }, title: `${this.app.t('do.openLink')} : ${el.link.url}` }, icon('link', 12)));
     const total = this.app.workshop?.countOf(el.key) ?? 0;

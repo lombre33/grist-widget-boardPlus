@@ -77,7 +77,7 @@ test('politique de sécurité : tout fermé par défaut, aucune adresse ouverte 
   for (const d of ['default-src', 'object-src', 'base-uri', 'form-action']) assert.deepEqual(policy.get(d), ["'none'"], d);
   assert.deepEqual(policy.get('frame-src'), ['https:'], 'l\'aperçu d\'un lien : un cadre seulement, exception à S3 accordée par le porteur');
   assert.match(readFileSync(join(root, 'js/ui/pages.js'), 'utf8'), /sandbox: ''/, 'l\'aperçu d\'une page reste fermé à tout');
-  assert.deepEqual(policy.get('connect-src'), ["'self'", 'https://cdn.jsdelivr.net/npm/@fontsource/'], 'les polices de l\'extension « Polices libres », rien d\'autre');
+  assert.deepEqual(policy.get('connect-src'), ["'self'", 'https://docs.getgrist.com', 'https://grist.numerique.gouv.fr', 'https://cdn.jsdelivr.net/npm/@fontsource/'], 'deux serveurs Grist, pour les pièces jointes, et les polices de l\'extension « Polices libres », rien d\'autre');
   assert.deepEqual(policy.get('style-src'), ["'self'"]);
   assert.deepEqual(policy.get('img-src'), ["'self'", 'data:', 'blob:']);
   for (const v of policy.get('script-src')) assert.ok(["'self'", "'unsafe-eval'", 'https://docs.getgrist.com/grist-plugin-api.js', ECHARTS].includes(v) || /^'sha256-/.test(v), v);

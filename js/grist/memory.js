@@ -3,7 +3,7 @@ import { missingTables } from './port.js';
 
 const column = (id, type, more = {}) => { const [base, arg] = type.split(':'); return { id, label: id, type, base, refTable: base.startsWith('Ref') ? arg : null, visible: null, isFormula: false, choices: [], choiceOptions: {}, ...more }; };
 
-export function createMemoryPort(tables = [], { hosted = false } = {}) {
+export function createMemoryPort(tables = [], { hosted = false, files = [] } = {}) {
   const data = new Map(tables.map(t => [t.id, { columns: t.columns.map(c => column(c[0], c[1], c[2])), rows: new Map(t.rows.map((r, i) => [i + 1, { id: i + 1, ...r }])), next: t.rows.length + 1 }]));
   const table = id => { const t = data.get(id); if (!t) throw new Error(`Table not found: ${id}`); return t; };
   const act = {
@@ -15,8 +15,10 @@ export function createMemoryPort(tables = [], { hosted = false } = {}) {
   const each = (name, id, rows, cols) => rows.map((row, i) => act[name](id, row, cols && Object.fromEntries(Object.entries(cols).map(([c, v]) => [c, v[i]]))));
   Object.assign(act, { BulkAddRecord: (id, rows, cols) => each('AddRecord', id, rows, cols), BulkUpdateRecord: (id, rows, cols) => { each('UpdateRecord', id, rows, cols); return null; }, BulkRemoveRecord: (id, rows) => { each('RemoveRecord', id, rows); return null; } });
   const wait = () => new Promise(resolve => { setTimeout(resolve, 5); });
+  const kept = new Map(files.map((read, i) => [i + 1, read])); // les pièces jointes : numéro -> ce qui rend leur Blob
   const port = {
     demo: true, hosted,
+    files: { async reachable() { return true; }, async read(id) { await wait(); return (await kept.get(id)?.()) ?? null; }, async upload(file) { kept.set(kept.size + 1, () => file); return kept.size; } },
     async model() { return [...data].map(([id, t], i) => ({ ref: i + 1, id, columns: t.columns })).filter(t => !t.id.startsWith('_grist')); },
     async rows(id) { await wait(); return [...table(id).rows.values()].map(r => structuredClone(r)); },
     async apply(actions) { await wait(); return structuredClone(actions).map(([name, ...args]) => act[name](...args)); },
