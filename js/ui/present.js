@@ -37,6 +37,7 @@ export class Presenter {
     this.only(null);
     app.store.unpeek();
     app.setMode('edit');
+    this.render(); // la barre s'en va avec la présentation
     app.camera.goto(this.before.x, this.before.y, this.before.z);
   }
   // On ne montre que le cadre présenté et ce qu'il contient ; `null` remontre tout.

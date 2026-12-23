@@ -1,4 +1,4 @@
-// Chaque modèle livré traverse les fonctions du tableau entier : exports relus, versions, présentation, tri, séance privée, vote, commentaires, repli, thème, langue, petit écran, lecture seule. À la vraie souris, dans les vrais menus. Chargé par run.cjs.
+// Chaque modèle livré traverse les fonctions du tableau entier : exports relus, versions, présentation, tri, séance privée, vote, commentaires, repli, thème, langue, petit écran, lecture seule. À la vraie souris, dans les vrais menus. Chargé par run.cjs. FEATURE=vote ne joue que la fonction dont le nom contient le mot ; SLOW=1 dit le temps de chacune.
 // Une fonction neuve qui touche tout le tableau s'ajoute à FEATURES ; un modèle neuf entre tout seul (la liste vient de js/core/templates.js).
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -13,7 +13,7 @@ async function menu(t, id, ...names) {
   await t.page.click(`.bp-top [data-id="${id}"]`);
   for (const name of names) await t.page.locator('.bp-menu-item', { hasText: name }).first().click();
 }
-const accept = async t => { const ok = t.page.locator('.pp-modal:visible .pp-modal-primary'); await wait(t); if (await ok.count()) { await ok.last().click(); await wait(t); } };
+const accept = async t => { const ok = t.page.locator('.pp-modal:visible:not(#bp-versions) .pp-modal-primary'); await wait(t); if (await ok.count()) { await ok.last().click(); await wait(t); } };
 // Le fichier que la personne reçoit, par le menu « Exporter ».
 async function file(t, name) {
   const got = t.page.waitForEvent('download', { timeout: 20000 });
@@ -92,6 +92,7 @@ const FEATURES = {
     await esc(t);
     await wait(t, 350);
     assert.equal(await t.page.evaluate(() => window.bpApp.mode), 'edit');
+    assert.ok(await t.page.locator('.bp-present').isHidden(), 'la barre de présentation part avec elle');
     sameBoard(await state(t), start, 'présenter ne change rien');
     await t.check('après la présentation');
   },
@@ -122,13 +123,14 @@ const FEATURES = {
     }
   },
   async 'séance privée, vote et commentaire sur un élément'(t, start) {
-    await menu(t, 'workshop', /^Démarrer|privée/);
+    await menu(t, 'workshop', /^Écrire en privé|^Séance privée|privé/);
     await accept(t);
     assert.ok(await t.page.evaluate(() => Boolean(window.bpApp.board.settings?.private)), 'la séance est ouverte');
     await t.check('en séance privée');
-    await t.page.evaluate(() => window.bpApp.workshop.setPrivate(false));
-    await t.page.evaluate(() => window.bpApp.workshop.startVote());
-    await wait(t);
+    await menu(t, 'workshop', /^Révéler/); await accept(t);
+    assert.ok(!(await t.page.evaluate(() => window.bpApp.board.settings?.private)), 'la séance est finie');
+    await menu(t, 'workshop', /^(Lancer|Ouvrir|Démarrer) (un|le) vote|^Voter/); await accept(t);
+    assert.ok(await t.page.evaluate(() => Boolean(window.bpApp.workshop.voting)), 'le vote est ouvert');
     await t.check('pendant un vote');
     const k = await t.page.evaluate(() => { const app = window.bpApp; const el = app.store.seen().find(o => o.type !== 'line'); app.comments.compose({ x: el.x + 5, y: el.y + 5 }, el.key); return el.key; });
     await t.page.locator('.bp-compose textarea').fill('À revoir'); await t.page.keyboard.press('Enter');
@@ -141,6 +143,8 @@ const FEATURES = {
     if (!JSON.parse(start).find(el => el.key === k).style.pile) assert.equal(now[0] - was[0], dx, 'le commentaire suit son élément');
     await t.page.keyboard.press('Control+z');
     await t.check('avec un commentaire');
+    await menu(t, 'workshop', /^(Terminer|Arrêter|Clore|Finir) le vote/);
+    await t.page.locator('#bp-votes').waitFor(); await esc(t);
     sameBoard(await state(t), start, 'l\'atelier ne touche pas aux éléments');
   },
   async 'chaque cadre replié puis déplié'(t, start) {
@@ -154,7 +158,8 @@ const FEATURES = {
   },
   async 'sombre, anglais, petit écran'(t, start) {
     await t.page.emulateMedia({ colorScheme: 'dark' });
-    await menu(t, 'name', /^Affichage/, /^English/);
+    const alone = !BORN[`modèle ${t.name}`].options; // dans GFS, la langue vient de la suite
+    if (alone) await menu(t, 'name', /^Affichage/, /^English/);
     await t.page.setViewportSize({ width: 700, height: 400 });
     await wait(t, 250);
     await t.page.evaluate(() => window.bpApp.fit(null, false));
@@ -172,7 +177,7 @@ const FEATURES = {
     if (bar) assert.ok(bar[0] >= 0 && bar[1] >= 0 && bar[2] <= 700 && bar[3] <= 400, `la barre sort de l'écran : ${bar}`);
     await esc(t);
     await t.shot(`traversee-${t.name}`);
-    await menu(t, 'name', /^Display/, /^Français/);
+    if (alone) await menu(t, 'name', /^Display/, /^Français/);
     await t.page.setViewportSize({ width: 1280, height: 800 });
     await t.page.emulateMedia({ colorScheme: 'light' });
     sameBoard(await state(t), start, 'l\'affichage ne change pas le tableau');
@@ -180,6 +185,7 @@ const FEATURES = {
   // En dernier : la lecture seule ne se quitte pas.
   async 'lecture seule : aucune action ne change rien'(t, start) {
     await t.page.evaluate(() => window.bpApp.setReadOnly(true));
+    t.page.setDefaultTimeout(300); // un bouton grisé ne se clique pas : inutile de l'attendre
     const some = await t.page.evaluate(() => { const seen = new Map(); for (const el of window.bpApp.store.seen()) if (el.type !== 'line' && !seen.has(el.type)) seen.set(el.type, el.key); return [...seen]; });
     for (const [type, k] of some) for (const [name, act] of Object.entries(ACTIONS)) {
       if (['couleur', 'forme changée', 'taille du texte'].includes(name) && !(await t.page.locator(`.bp-context [data-id]`).count())) continue;
@@ -189,19 +195,24 @@ const FEATURES = {
       await esc(t);
       sameBoard(await state(t), start, `en lecture seule, ${type} « ${name} » a changé le tableau`);
     }
+    t.page.setDefaultTimeout(5000);
     await t.check('en lecture seule');
   },
 };
 
+const only = process.env.FEATURE; // FEATURE=vote : cette seule fonction
 module.exports = test => {
   for (const [born, make] of Object.entries(BORN).filter(([n]) => n.startsWith('modèle '))) test(`traversée : ${born} × chaque fonction du tableau`, { height: 800, ...make.options }, async t => {
     t.page.setDefaultTimeout(5000);
     t.name = born.replace('modèle ', '');
     const bad = [];
     for (const [name, run] of Object.entries(FEATURES)) {
+      if (only && !name.includes(only)) continue;
+      const since = Date.now();
       await quiet(t); await esc(t, 2);
       await t.clear(); await make(t); await esc(t, 2);
-      try { await run(t, await state(t)); } catch (error) { bad.push(`${name} : ${error.message.split('\n').slice(0, 7).join(' ').slice(0, 500)}`); await t.page.setViewportSize({ width: 1280, height: 800 }); await esc(t, 3); await t.page.evaluate(() => { const app = window.bpApp; if (app.mode !== 'edit') app.presenter.stop(); document.querySelectorAll('.pp-modal-cancel').forEach(b => b.click()); }); }
+      try { await run(t, await state(t)); } catch (error) { bad.push(`${name} : ${error.message.split('\n').slice(0, 14).join(' ').slice(0, 900)}`); await t.page.setViewportSize({ width: 1280, height: 800 }); await esc(t, 3); await t.page.evaluate(() => { const app = window.bpApp; if (app.mode !== 'edit') app.presenter.stop(); document.querySelectorAll('.pp-modal-cancel').forEach(b => b.click()); }); }
+      if (process.env.SLOW) process.stdout.write(`     ${t.name} ${name} : ${Date.now() - since} ms\n`);
     }
     assert.deepEqual(bad, []);
   });

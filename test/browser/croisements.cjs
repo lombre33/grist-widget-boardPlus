@@ -16,7 +16,9 @@ const clip = (t, more = 0) => t.page.waitForTimeout(150 + more);
 
 // nom → comment l'élément naît, comme le fait une personne.
 const BORN = {
-  'note au double-clic': async t => { await t.page.mouse.dblclick(600, 380); await t.page.keyboard.type('Une note'); },
+  'note au double-clic': async t => { await t.page.mouse.dblclick(600, 170); await t.page.keyboard.type('Une note'); },
+  'départ « note »': async t => { await t.page.click('[data-id="start-note"]'); await t.page.keyboard.type('Départ'); },
+  'départ « carte »': async t => { await t.page.click('[data-id="start-map"]'); await t.page.keyboard.press('Control+a'); await t.page.keyboard.type('Centre'); },
   'note à l\'outil': async t => { await t.page.keyboard.press('n'); await t.page.mouse.click(600, 380); },
   'texte': async t => { await t.page.keyboard.press('t'); await t.page.mouse.click(600, 380); await t.page.keyboard.type('Un texte'); },
   'forme tirée': async t => { await t.page.keyboard.press('r'); await t.drag([500, 320], [680, 430]); await t.page.keyboard.type('Forme'); },
