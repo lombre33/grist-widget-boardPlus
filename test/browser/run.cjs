@@ -538,6 +538,7 @@ require('./fabriquer.cjs')(test);
 require('./plier.cjs')(test);
 require('./pdf.cjs')(test);
 require('./versions.cjs')(test);
+require('./composants.cjs')(test);
 require('./calendrier.cjs')(test);
 require('./joindre.cjs')(test);
 require('./acces.cjs')(test);

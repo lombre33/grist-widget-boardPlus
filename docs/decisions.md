@@ -59,6 +59,7 @@ Les choix pris en autonomie le 23/12/2026, avec leur raison. Chacun peut être r
 | Lire un PDF est une extension (`pdf`), avec le pdf.js que GFS porte déjà pour Publipostage+ | Règle du porteur : aucune bibliothèque dans l'app, la même version que les autres apps | App seule : l'entrée reste visible et dit d'ouvrir la suite. Les pages deviennent des images : leur texte ne se cherche pas |
 | Une personne chargée est un nom et une adresse dans `Style.who` | Marche avec n'importe quelle table de personnes, l'annuaire de la suite ou un nom libre | Renommer la personne dans sa table ne change pas la pastille |
 | « Télécharger » dans GFS : l'app cachée passe en lecture seule, sans présence | Fabriquer un fichier ne doit ni écrire dans le document ni montrer quelqu'un sur le tableau | Des lignes à rattacher après une restauration ne le sont qu'à la vraie ouverture |
+| Boutons, grisés, écrans vides, onglets et titres viennent du kit ; « Présenter » est le seul bleu plein du tableau | Un seul jeu dans la suite, et une seule action mise en avant | « Envoyer » un commentaire est un bouton ordinaire ; « Lancer » prend la couleur de sa carte |
 
 Le format Excalidraw est lu et écrit ; son moteur n'est pas utilisé. tldraw est écarté (licence).
 

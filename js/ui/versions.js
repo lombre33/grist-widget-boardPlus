@@ -6,7 +6,7 @@ import { isOf, ownedBy, TABLES } from '../core/rows.js';
 import { compare, pack, restore, unpack } from '../core/versions.js';
 import { extentOf, toSvg } from '../core/svg.js';
 import { measure } from './render.js';
-import { ago, button, empty, say } from './widgets.js';
+import { ago, button, empty, grey, say } from './widgets.js';
 
 const now = () => Math.floor(Date.now() / 1000);
 export class VersionWindow {
@@ -43,8 +43,7 @@ export class VersionWindow {
     const body = !this.rows ? h('div', { class: 'bp-wait' }, t('home.loading')) : this.rows.length ? h('div', { class: 'bp-insert' }, h('div', { class: 'bp-insert-side bp-version-list' }, list), h('div', { class: 'bp-insert-main' }, this.view())) : empty('timer', t(this.failed ? 'version.unreadable' : 'version.none'), t(this.failed ? 'version.unreadableWhy' : 'version.noneWhy'));
     this.win.body.replaceChildren(h('div', { class: 'bp-form' }, head, body));
     this.ok.hidden = !this.rows?.length;
-    this.ok.disabled = !this.then || Boolean(reason);
-    this.ok.title = reason ?? (this.then ? '' : t('version.choose'));
+    grey(this.ok, reason ?? (this.then ? null : t('version.choose')));
   }
   // La version choisie : son dessin, et ce que la restaurer changerait.
   view() {

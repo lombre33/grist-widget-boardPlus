@@ -1,8 +1,8 @@
 // Les contrôles des volets : une section, un nombre, un curseur qui montre son effet pendant qu'on le tire, un choix en ligne, un interrupteur, des pastilles de couleur.
 import { h } from '../../kit/js/dom.js';
-import { button, select } from '../../js/ui/widgets.js';
+import { button, heading, select } from '../../js/ui/widgets.js';
 
-export const section = (title, ...children) => h('section', { class: 'bp-section' }, title && h('h3', null, title), children);
+export const section = (title, ...children) => h('section', { class: 'bp-section' }, title && heading(title), children);
 export const prop = (label, control) => h('label', { class: 'bp-prop' }, h('span', null, label), control);
 // Un nombre, son nom dans le champ : pris à la sortie ou sur Entrée ; une saisie vide ou hors bornes revient à ce qu'elle était.
 export function number(id, label, value, run, { min = -1e6, max = 1e6, step = 1, short = label } = {}) {

@@ -1,5 +1,8 @@
-// Les petites pièces de l'interface : boutons, messages qui passent, pastilles de couleur, dates. Un bouton indisponible reste visible, grisé, et dit pourquoi (règle 17 : jamais d'impasse).
+// Les petites pièces de l'interface : boutons, messages qui passent, pastilles de couleur, dates. Le bouton, le grisé, l'écran vide et le titre sont ceux du kit (kit/css/composants.css) ;
+// les classes bp- ne règlent que la place. Un bouton indisponible reste visible, grisé, et dit pourquoi (règle 17 : jamais d'impasse).
+import { Components } from '../../kit/js/composants.js';
 import { h } from '../../kit/js/dom.js';
+import { Grey } from '../../kit/js/grey.js';
 import { icon } from './icons.js';
 
 let tray = null;
@@ -16,14 +19,20 @@ export function say(text, { action = null, sticky = false, bad = false, closeLab
   return close;
 }
 
-// options : { id, icon, text, label (info-bulle et nom lu), key (raccourci), active, reason (grisé, et pourquoi), kind ('primary' | 'danger' | ''), menu, run }
-export function button({ id, icon: name, text, label, key, active, reason, kind = '', menu = false, run, dot = null, size = 18 }) {
-  const title = reason || (label ? `${label}${key ? ` (${key})` : ''}` : null);
-  return h('button', {
-    type: 'button', class: `bp-btn${text ? '' : ' bp-btn-icon'}${kind ? ` bp-btn-${kind}` : ''}`, title, 'aria-label': text ? null : label, 'aria-disabled': reason ? 'true' : null,
+// Le grisé du kit : bord en pointillé, raison en infobulle ; le clic explique (`explain`, à défaut un message en bas de l'écran). `reason` vide : l'élément redevient normal.
+export const grey = (element, reason, explain = say) => Grey.set(element, reason, { explain: why => explain(why) });
+export const isGrey = Grey.is;
+// options : { id, icon, text, label (info-bulle et nom lu), key (raccourci), active, reason (grisé, et pourquoi), explain (ce que fait alors le clic), menu, run,
+//   kind : 'primary' (le bleu plein, un seul par écran), 'quiet' (sans bord : d'office pour une icône seule ou un menu), 'wide', 'chip', 'name', 'go' (la couleur de la carte qui le porte) }
+export function button({ id, icon: name, text, label, key, active, reason, explain, kind = '', menu = false, run, dot = null, size = 18 }) {
+  const look = kind === 'primary' ? ' gf-btn-primary' : !text || menu || kind === 'quiet' ? ' gf-btn-quiet' : '';
+  const own = ['wide', 'chip', 'name', 'go'].includes(kind) ? ` bp-btn-${kind}` : '';
+  const node = h('button', {
+    type: 'button', class: `gf-btn${look} bp-btn${text ? '' : ' bp-btn-icon'}${own}`, title: label ? `${label}${key ? ` (${key})` : ''}` : null, 'aria-label': text ? null : label,
     'aria-pressed': active === undefined ? null : String(Boolean(active)), 'aria-haspopup': menu ? 'true' : null, dataset: id ? { id } : {},
-    on: { click: event => { if (reason) say(reason); else run?.(event.currentTarget); } },
+    on: { click: event => run?.(event.currentTarget) },
   }, name && icon(name, size), dot && h('span', { class: 'bp-dot', dataset: { color: dot } }), text && h('span', { class: 'bp-btn-text' }, text), menu && text && icon('down', 12));
+  return grey(node, reason, explain);
 }
 export const divider = () => h('span', { class: 'bp-divider', role: 'separator' });
 // Redessine une barre sans perdre le focus du clavier.
@@ -43,8 +52,14 @@ export function ago(seconds, lang) {
   }
   return f.format(0, 'second');
 }
-// Un vide qui dit quoi faire : une phrase et des boutons.
-export const empty = (name, title, text, ...buttons) => h('div', { class: 'bp-empty-state' }, icon(name, 28), h('h2', null, title), text && h('p', null, text), h('div', { class: 'bp-row' }, buttons));
+// Une barre : ses boutons n'ont pas de bord, sauf le bleu plein.
+export function bar(node, ...children) {
+  refill(node, ...children);
+  for (const b of node.querySelectorAll('.gf-btn:not(.gf-btn-primary)')) b.classList.add('gf-btn-quiet');
+}
+// Un vide qui dit quoi faire : l'écran vide du kit, avec un ou plusieurs boutons.
+export const empty = (name, title, text, ...buttons) => Components.emptyState({ icon: icon(name, 32), title, text, action: buttons.some(Boolean) ? h('div', { class: 'bp-row' }, buttons) : null });
+export const heading = (text, level = 3) => Components.sectionTitle(text, { level });
 export function field(label, control, hint) { return h('label', { class: 'bp-field' }, h('span', null, label), control, hint && h('small', null, hint)); }
 // options : [{ value, label }]
 export const select = (options, value, onChange, attrs = {}) => { const s = h('select', { class: 'bp-input', ...attrs, on: { change: () => onChange?.(s.value) } }, options.map(o => h('option', { value: o.value, disabled: Boolean(o.disabled) }, o.label))); s.value = value ?? ''; return s; };

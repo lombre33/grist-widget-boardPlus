@@ -23,8 +23,6 @@ export class MindWindow {
     this.win.title.textContent = title;
     this.cancel.textContent = t('common.cancel');
     this.ok.textContent = ok;
-    this.ok.disabled = false;
-    this.ok.title = '';
   }
   giveUp() { this.win.hide(); this.closed?.(); }
 

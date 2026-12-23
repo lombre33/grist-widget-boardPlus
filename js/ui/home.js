@@ -5,7 +5,7 @@ import { isSheet } from '../core/design.js';
 import { extentOf, toSvg } from '../core/svg.js';
 import { measure } from './render.js';
 import { icon } from './icons.js';
-import { ago, button, empty } from './widgets.js';
+import { ago, button, empty, grey, heading } from './widgets.js';
 import { openMenu } from './menu.js';
 
 // L'aperçu d'un modèle : le vrai modèle, dessiné par l'export.
@@ -18,12 +18,12 @@ export function preview(id, t) {
   const { svg } = toSvg(list, { frame: isSheet(frames[0]) && frames[0].style.kind === 'design' ? frames[0] : null, get, measure, imageOf: () => null, cardOf: () => ({ kind: '', title: '', lines: [] }) });
   return h('img', { src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`, alt: '', draggable: 'false' });
 }
-export const templateCards = (t, pick, reason = null, list = TEMPLATES) => list.map(({ id }) => h('button', { type: 'button', class: 'bp-tpl', 'aria-disabled': reason ? 'true' : null, title: reason, on: { click: () => pick(id) } }, h('span', { class: 'bp-tpl-view' }, preview(id, t)), h('b', null, t(`tpl.${id}`)), h('small', null, t(`tpl.${id}.why`))));
+export const templateCards = (t, pick, reason = null, list = TEMPLATES, explain = undefined) => list.map(({ id }) => grey(h('button', { type: 'button', class: 'bp-tpl', on: { click: () => pick(id) } }, h('span', { class: 'bp-tpl-view' }, preview(id, t)), h('b', null, t(`tpl.${id}`)), h('small', null, t(`tpl.${id}.why`))), reason, explain));
 // Les modèles rangés par usage : un tableau, un design, une maquette.
 export const templateGroups = (app, pick, reason = null) => [['board', 'home.templates'], ['design', 'home.designs'], ['screen', 'home.screens']].map(([kind, title]) => {
   // Les designs et les maquettes appartiennent à l'extension : sans elle, on les voit, et leur clic l'explique.
   const off = kind === 'board' || reason ? null : app.design.reason;
-  return h('section', null, h('h2', null, app.t(title)), off && h('p', { class: 'bp-muted' }, off), h('div', { class: 'bp-tpls' }, templateCards(app.t, off ? () => app.design.explain() : pick, reason ?? off, templatesOf(kind))));
+  return h('section', null, heading(app.t(title), 2), off && h('p', { class: 'bp-muted' }, off), h('div', { class: 'bp-tpls' }, templateCards(app.t, pick, reason ?? off, templatesOf(kind), off ? () => app.design.explain() : undefined)));
 });
 
 export class Home {
@@ -60,7 +60,7 @@ export class Home {
     };
     fill();
     const search = h('input', { class: 'bp-input bp-home-search', type: 'search', placeholder: t('home.search'), 'aria-label': t('home.search'), value: this.query, on: { input: e => { this.query = e.target.value; fill(); } } });
-    return h('section', null, h('div', { class: 'bp-row bp-home-bar' }, h('h2', null, t('home.boards')), h('span', { class: 'bp-space' }), app.boards.length > 6 && search, button({ icon: 'import', text: t('board.import'), reason, run: () => app.files.pick() }), create), grid);
+    return h('section', null, h('div', { class: 'bp-row bp-home-bar' }, heading(t('home.boards'), 2), h('span', { class: 'bp-space' }), app.boards.length > 6 && search, button({ icon: 'import', text: t('board.import'), reason, run: () => app.files.pick() }), create), grid);
   }
   card(b, t, reason) {
     const { app } = this;

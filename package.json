@@ -1,6 +1,6 @@
 {
   "name": "boardplus",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "private": true,
   "type": "module",
   "description": "Board+ : tableau blanc collaboratif pour Grist, dans Grist Factory Suite. Modules ES, aucune bibliothèque, aucune étape de construction.",

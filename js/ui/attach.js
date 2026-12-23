@@ -4,7 +4,7 @@ import { ModalBase } from '../../kit/js/modal-base.js';
 import { GfsLink } from '../../kit/js/gfs-link.js';
 import { guessAll, isOwnTable, viewOf } from '../core/cards.js';
 import { withFile } from '../grist/attachments.js';
-import { button, empty, field, say, select } from './widgets.js';
+import { button, empty, field, grey, say, select } from './widgets.js';
 
 const LIMIT = 100;
 const holds = c => c.base === 'Attachments' && !c.isFormula;
@@ -22,7 +22,7 @@ export class AttachWindow {
     this.win.title.textContent = t('attach.title').replace('…', '');
     this.cancel.textContent = t('common.cancel');
     this.ok.textContent = t('attach.do');
-    this.ok.disabled = true;
+    grey(this.ok, t('home.loading'));
     this.win.body.replaceChildren(h('div', { class: 'bp-wait' }, t('home.loading')));
     this.win.show();
     await app.readModel().catch(() => {});
@@ -45,7 +45,7 @@ export class AttachWindow {
     const all = (rows ?? []).map(row => ({ id: row.id, title: viewOf(link(row), table, row, cards.refs, lang).title || `${table.id} ${row.id}` }));
     const list = h('div', { class: 'bp-rows' });
     const query = h('input', { class: 'bp-input', type: 'search', placeholder: t('insert.search'), 'aria-label': t('insert.search'), on: { input: () => fill() } });
-    const ready = () => { this.ok.disabled = !this.row || Boolean(this.why) || Boolean(this.busy); this.ok.title = this.why ?? (this.row ? '' : t('attach.choose')); };
+    const ready = () => { grey(this.ok, this.why ?? (this.busy ? t('home.loading') : this.row ? null : t('attach.choose'))); };
     const fill = () => {
       const q = query.value.trim().toLowerCase();
       const hits = all.filter(x => !q || x.title.toLowerCase().includes(q)).sort((a, b) => (b.id === this.row) - (a.id === this.row));
@@ -63,7 +63,7 @@ export class AttachWindow {
     const { t } = app;
     if (this.busy || !row || this.why) return;
     this.busy = true;
-    this.ok.disabled = true;
+    grey(this.ok, t('home.loading'));
     try {
       const { blob, name } = await this.make();
       const file = new File([blob], name, { type: 'application/pdf' });
@@ -80,6 +80,6 @@ export class AttachWindow {
       app.cards.refresh(true);
     } catch (error) {
       if (error.code !== 'GFS_ANNULE') say(error.code && error.code !== 'GFS_INCONNU' ? error.message : t('attach.failed'), { bad: true });
-    } finally { this.busy = false; this.ok.disabled = false; }
+    } finally { this.busy = false; grey(this.ok, null); }
   }
 }

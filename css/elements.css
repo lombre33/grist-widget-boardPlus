@@ -21,5 +21,4 @@
 .bp-wires path { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .bp-wires circle { fill: var(--accent); }
 
 [data-mode="present"] .bp-node[data-type="stack"].bp-bare { outline: 0; }
-.bp-btn-primary[aria-disabled="true"] { color: var(--on-accent); }
-.bp-groups { display: flex; flex-direction: column; gap: 18px; } .bp-groups h2 { margin: 0; font-size: 14px; } .bp-groups p { margin: 4px 0 0; }
+.bp-groups { display: flex; flex-direction: column; gap: 18px; } .bp-groups p { margin: 4px 0 0; }

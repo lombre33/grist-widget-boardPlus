@@ -90,7 +90,7 @@ module.exports = test => {
   test('sans l\'extension : la fenêtre dit pourquoi et l\'ajoute ; seule, elle renvoie à la suite', {}, async t => {
     await t.page.locator('.bp-stage').focus();
     await t.page.keyboard.press('a');
-    await t.page.getByRole('menuitem', { name: /^PDF/ }).click();
+    await t.page.getByRole('menuitem', { name: /^PDF/ }).click({ force: true });
     await t.page.getByText(/ouvrez Board\+ dans/).first().waitFor();
     await t.shot('pdf-seule');
     const f = await suite(t, false);

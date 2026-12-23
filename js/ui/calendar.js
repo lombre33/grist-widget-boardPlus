@@ -7,7 +7,7 @@ import { fitting, gridOf, isCalendar, monthView, movedTo, rowsOnDay, SIZE, today
 import { guessAll, noteToCard } from '../core/cards.js';
 import { isLocked, normalize } from '../core/model.js';
 import { agendasOf, datedTables } from './events.js';
-import { button, empty, field, say, select } from './widgets.js';
+import { button, empty, field, grey, say, select } from './widgets.js';
 import { icon } from './icons.js';
 import { openMenu } from './menu.js';
 
@@ -28,7 +28,7 @@ export class Calendars {
     const { t, readOnly } = this.app;
     const c = this.content(el);
     const { room } = gridOf(el, c.month.weeks.length);
-    const nav = (act, name, label) => h('button', { type: 'button', tabindex: -1, class: 'bp-cal-nav', dataset: { act }, disabled: readOnly, title: readOnly ? t('state.readOnlyWhy') : t(label), 'aria-label': t(label) }, icon(name, 14));
+    const nav = (act, name, label) => grey(h('button', { type: 'button', tabindex: -1, class: 'gf-btn gf-btn-sm gf-btn-quiet bp-btn-icon bp-cal-nav', dataset: { act }, title: t(label), 'aria-label': t(label) }, icon(name, 14)), readOnly ? t('state.readOnlyWhy') : null);
     const chip = e => h('div', { class: 'bp-cal-event', dataset: { act: 'event', row: e.row, color: e.color, ...(e.repeats ? { repeats: '1' } : {}) }, title: [e.time, e.title || t('card.untitled')].filter(Boolean).join(' ') }, e.time && !e.more ? h('b', null, e.time) : null, ` ${e.title || t('card.untitled')}`);
     const cell = d => {
       const { shown, rest } = fitting(d.events, room);

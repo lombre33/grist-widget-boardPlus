@@ -5,7 +5,7 @@ import { ModalBase } from '../../kit/js/modal-base.js';
 import { newKey, normalize } from '../core/model.js';
 import { layPages, MOST, pagesOf } from '../core/pages.js';
 import { installButton, loadLibrary, reasonOf } from './extensions.js';
-import { empty, field, say } from './widgets.js';
+import { empty, field, grey, isGrey, say } from './widgets.js';
 
 export const isPdf = file => file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
 export class PdfWindow {
@@ -24,11 +24,11 @@ export class PdfWindow {
     const { t } = this.app;
     const input = h('input', { class: 'bp-input', type: 'password', autocomplete: 'off', 'aria-label': t('pdfin.word'), on: { keydown: e => { if (e.key === 'Enter') { e.preventDefault(); this.go(); } } } });
     this.win.body.replaceChildren(h('div', { class: 'bp-form' }, h('p', null, t(again ? 'pdfin.wordAgain' : 'pdfin.wordWhy', { name: this.name })), field(t('pdfin.word'), input)));
-    this.ok.disabled = false;
+    grey(this.ok, null);
     input.focus();
     return new Promise(resolve => {
       this.word = resolve;
-      this.go = () => { this.word = null; this.ok.disabled = true; this.win.body.replaceChildren(h('div', { class: 'bp-wait', role: 'status' }, t('home.loading'))); resolve(input.value); };
+      this.go = () => { this.word = null; grey(this.ok, t('home.loading')); this.win.body.replaceChildren(h('div', { class: 'bp-wait', role: 'status' }, t('home.loading'))); resolve(input.value); };
     });
   }
   async open(file, at = null) {
@@ -42,7 +42,7 @@ export class PdfWindow {
     this.cancel.textContent = t('common.cancel');
     this.ok.textContent = t('pdfin.do');
     this.ok.hidden = false;
-    this.ok.disabled = true;
+    grey(this.ok, t('home.loading'));
     this.win.show();
     const why = reasonOf('pdf', t);
     if (why) { this.wait = { file, at }; this.ok.hidden = true; this.win.body.replaceChildren(empty('document', why, t('pdfin.instead'), installButton('pdf', t))); return; }
@@ -60,14 +60,14 @@ export class PdfWindow {
     const { t } = this.app;
     const { count } = this.pdf;
     const told = h('p', { class: 'bp-muted', role: 'status' });
-    this.range = h('input', { class: 'bp-input', type: 'text', value: count > MOST ? `1-${MOST}` : '', placeholder: `1-${count}`, 'aria-label': t('pdfin.pages'), on: { input: () => check(), keydown: e => { if (e.key === 'Enter' && !this.ok.disabled) { e.preventDefault(); this.go(); } } } });
+    this.range = h('input', { class: 'bp-input', type: 'text', value: count > MOST ? `1-${MOST}` : '', placeholder: `1-${count}`, 'aria-label': t('pdfin.pages'), on: { input: () => check(), keydown: e => { if (e.key === 'Enter' && !isGrey(this.ok)) { e.preventDefault(); this.go(); } } } });
     this.go = () => this.place();
     this.frames = h('input', { type: 'checkbox' });
     const check = () => {
       this.pages = pagesOf(this.range.value, count);
       const over = this.pages?.length > MOST;
       told.textContent = !this.pages ? t('pdfin.badPages', { n: count }) : over ? t('pdfin.tooMany', { n: MOST }) : t('pdfin.count', { n: this.pages.length });
-      this.ok.disabled = !this.pages || over;
+      grey(this.ok, !this.pages || over ? told.textContent : null);
     };
     this.win.body.replaceChildren(h('div', { class: 'bp-form' }, h('p', null, t('pdfin.file', { name: this.name, n: count })), field(t('pdfin.pages'), this.range), told, h('label', { class: 'bp-check' }, this.frames, h('span', null, t('pdfin.frames')))));
     check();
@@ -77,7 +77,7 @@ export class PdfWindow {
     const { app, pdf, pages, name } = this;
     const { t } = app;
     const frames = this.frames.checked;
-    this.ok.disabled = true;
+    grey(this.ok, t('home.loading'));
     const done = [];
     const told = h('div', { class: 'bp-wait', role: 'status' });
     this.win.body.replaceChildren(told);

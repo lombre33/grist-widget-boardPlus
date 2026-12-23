@@ -3,7 +3,7 @@ import { h } from '../../kit/js/dom.js';
 import { GfsLink } from '../../kit/js/gfs-link.js';
 import { inFrame } from '../../js/core/geometry.js';
 import { Walk, goOf, screensOf } from '../../js/core/proto.js';
-import { button, refill, say } from '../../js/ui/widgets.js';
+import { bar, button, say } from '../../js/ui/widgets.js';
 
 const PAD = { x: 24, top: 16, bottom: 64 };
 export class Player {
@@ -140,7 +140,7 @@ export class Player {
     const { t } = this.app;
     this.node.setAttribute('aria-label', t('play.label'));
     const first = this.walk.canBack ? null : t('play.first');
-    refill(this.bar, button({ id: 'play-back', icon: 'left', label: t('play.back'), key: '←', reason: first, run: () => this.goBack() }), button({ id: 'play-restart', icon: 'refresh', label: t('play.restart'), reason: first, run: () => { this.app.video.stop(); this.walk.restart(); this.show('fade'); } }),
+    bar(this.bar, button({ id: 'play-back', icon: 'left', label: t('play.back'), key: '←', reason: first, run: () => this.goBack() }), button({ id: 'play-restart', icon: 'refresh', label: t('play.restart'), reason: first, run: () => { this.app.video.stop(); this.walk.restart(); this.show('fade'); } }),
       h('span', { class: 'bp-present-name' }, this.screen.text), button({ id: 'play-stop', icon: 'close', text: t('play.stop'), run: () => this.stop() }));
   }
   goBack() { this.follow({ to: 'back', fx: 'slide' }); }

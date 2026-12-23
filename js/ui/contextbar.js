@@ -11,7 +11,7 @@ import { KINDS, listOf } from '../core/listing.js';
 import { canSort, SORTS } from '../core/sorting.js';
 import { recordButton } from './record.js';
 import { fileButtons } from './apps.js';
-import { button, divider, refill } from './widgets.js';
+import { bar, button, divider } from './widgets.js';
 import { closeFloating, openPanel, openMenu } from './menu.js';
 import { caps, dashes, fills, group, routes, shapeIcon, shapes, sizes, swatches, widths } from './styles.js';
 
@@ -34,7 +34,7 @@ export class ContextBar {
     this.node.hidden = !show;
     if (!show) return;
     this.node.setAttribute('aria-label', app.t('bar.selection'));
-    refill(this.node, list.every(isLocked) ? this.locked() : this.buttons(list.filter(el => !isLocked(el))));
+    bar(this.node, list.every(isLocked) ? this.locked() : this.buttons(list.filter(el => !isLocked(el))));
     this.place();
   }
   place() {

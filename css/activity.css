@@ -7,11 +7,10 @@
 .bp-act-hurry { background: var(--danger-ink); }
 .bp-act-question { font-size: 17px; font-weight: 700; line-height: 1.3; overflow: hidden; overflow-wrap: anywhere; }
 .bp-act button { font: inherit; }
-.bp-act-row { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 6px; padding: 0 10px; border: 0; border-radius: var(--radius-sm); background: var(--surface-sunken); color: var(--text); text-align: left; overflow: hidden; box-shadow: inset 0 0 0 1px var(--border); }
+.bp-act-row { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 6px; padding: 0 9px; border: 1px solid transparent; border-radius: var(--radius-sm); background: var(--surface-sunken); color: var(--text); text-align: left; overflow: hidden; box-shadow: inset 0 0 0 1px var(--border); }
 .bp-act-row > * { position: relative; }
 .bp-act-row > .bp-act-bar { position: absolute; inset: 0; background: color-mix(in srgb, var(--c-line) 26%, transparent); transform: scaleX(var(--part, 0)); transform-origin: 0 0; transition: transform .35s ease-out; }
 button.bp-act-row:hover, button.bp-act-step:hover { box-shadow: inset 0 0 0 1px var(--c-line); }
-.bp-act [aria-disabled="true"] { cursor: default; }
 .bp-act-letter { flex: none; width: 14px; text-align: center; color: var(--c-line); }
 .bp-act-text { flex: 1; min-width: 0; white-space: pre-wrap; }
 .bp-act-num { flex: none; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -31,12 +30,13 @@ button.bp-act-row:hover, button.bp-act-step:hover { box-shadow: inset 0 0 0 1px 
 .bp-act-entry { height: 28px; margin-bottom: 4px; padding: 0 10px; line-height: 28px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--c-line) 14%, transparent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bp-act-more { height: 26px; padding: 0 10px; border: 0; background: transparent; color: var(--c-line); font-weight: 600; }
 .bp-act-note { display: grid; place-items: center; height: 100%; margin: 0; text-align: center; color: var(--text-muted); }
-.bp-act-form { display: flex; gap: 6px; height: 42px; padding-top: 6px; } .bp-act-form .bp-input { flex: 1; user-select: text; -webkit-user-select: text; } .bp-act-form .bp-btn, .bp-act-form .bp-input { height: 34px; } .bp-act-form .bp-btn { width: 34px; }
+.bp-act-form { display: flex; gap: 6px; height: 42px; padding-top: 6px; } .bp-act-form .bp-input { flex: 1; user-select: text; -webkit-user-select: text; } .bp-act .gf-btn { --gf-btn-h: 30px; }
 .bp-act-rank { display: flex; align-items: center; gap: 10px; height: 30px; margin-bottom: 3px; padding: 0 10px; border-radius: var(--radius-sm); background: var(--surface-sunken); } .bp-act-rank:first-child { background: color-mix(in srgb, var(--c-line) 20%, transparent); }
 .bp-act-rank.bp-act-mine { box-shadow: inset 0 0 0 2px var(--c-line); } .bp-act-place { width: 16px; text-align: center; color: var(--c-line); } .bp-act-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bp-act-foot { display: flex; align-items: center; gap: 10px; height: 47px; } .bp-act-status { flex: 1; min-width: 0; font-size: 12px; color: var(--text-muted); } .bp-act-foot .bp-btn { height: 32px; }
+.bp-act-foot { display: flex; align-items: center; gap: 10px; height: 47px; } .bp-act-status { flex: 1; min-width: 0; font-size: 12px; color: var(--text-muted); }
+/* L'action d'une carte prend la couleur de la carte : le bleu plein reste celui de l'écran. */
+.gf-btn.bp-btn-go:not(.gf-greyed) { background: var(--c-line); border-color: var(--c-line); color: var(--surface); } .gf-btn.bp-btn-go:not(.gf-greyed):hover { filter: brightness(1.08); }
 
-.bp-act-foot .bp-btn-soft { color: var(--text); }
 /* ---------- la fenêtre ----------
    Un seul endroit défile, .bp-act-edit. Sa marge intérieure est plus large qu'une barre de défilement posée par-dessus (Firefox, macOS) : elle ne touche jamais un champ. */
 .bp-act-box .bp-insert { height: min(420px, 100vh - 150px); } .bp-act-box .bp-insert-side { width: 186px; gap: 4px; padding: 2px; } .bp-act-box .bp-tab { flex: none; min-height: 40px; padding: 4px 8px; font-weight: 600; line-height: 1.2; }
@@ -46,10 +46,10 @@ button.bp-act-row:hover, button.bp-act-step:hover { box-shadow: inset 0 0 0 1px 
 .bp-act-box .bp-act-edit :is(button, input, textarea):focus-visible { outline-color: var(--c-line); }
 .bp-act-sheet { position: relative; min-width: 0; padding: 14px 18px 18px; border-radius: var(--radius-panel, 12px); background: var(--surface); box-shadow: var(--shadow-card); overflow: hidden; } .bp-act-sheet:only-child { grid-column: 1 / -1; }
 .bp-act-sheet::before { content: ''; position: absolute; inset: 0 0 auto; height: 5px; background: var(--c-line); }
-.bp-act-top { display: flex; align-items: center; gap: 7px; min-height: 32px; color: var(--c-line); font-size: 12.5px; font-weight: 700; } .bp-act-idea { margin-left: auto; } .bp-act-idea .bp-btn { height: 30px; color: var(--c-line); font-weight: 600; background: color-mix(in srgb, var(--c-line) 11%, transparent); } .bp-act-idea .bp-btn:hover { background: color-mix(in srgb, var(--c-line) 20%, transparent); }
+.bp-act-top { display: flex; align-items: center; gap: 7px; min-height: 32px; color: var(--c-line); font-size: 12.5px; font-weight: 700; } .bp-act-idea { margin-left: auto; } .bp-act-idea .gf-btn:not(.gf-greyed) { color: var(--c-line); }
 .bp-act-ask { display: block; width: calc(100% + 16px); margin: 4px -8px 0; padding: 6px 8px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text); font: 700 20px/1.3 var(--font-ui); resize: none; overflow: hidden; } .bp-act-ask:hover { background: var(--surface-sunken); } .bp-act-ask::placeholder { color: var(--text-muted); font-weight: 600; }
 .bp-act-edit .bp-muted { margin: 2px 0 14px; font-size: 12.5px; }
-.bp-act-options { display: flex; flex-direction: column; gap: 7px; } .bp-act-options > .bp-btn { align-self: flex-start; color: var(--c-line); font-weight: 600; }
+.bp-act-options { display: flex; flex-direction: column; gap: 7px; } .bp-act-options > .gf-btn { align-self: flex-start; } .bp-act-options > .gf-btn:not(.gf-greyed) { color: var(--c-line); }
 .bp-act-option { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 5px 0 7px; border-radius: var(--radius-sm); background: var(--surface-sunken); transition: background-color .2s; } .bp-act-option:has(input[type="text"]:not(:placeholder-shown)) { background: color-mix(in srgb, var(--c-line) 15%, var(--surface)); }
 .bp-act-key { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--radius-sm); background: var(--c-line); color: var(--surface); font-size: 13px; font-weight: 700; }
 .bp-act-option .bp-input { flex: 1; width: 0; height: 32px; padding: 0 6px; border-color: transparent; background: transparent; font-size: 14px; } .bp-act-option .bp-input::placeholder { color: var(--text-muted); }

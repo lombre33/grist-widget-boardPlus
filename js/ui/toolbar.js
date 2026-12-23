@@ -1,6 +1,6 @@
 // La barre d'outils, à gauche du tableau : choisir un outil, et ses réglages dans un volet à côté.
 import { h } from '../../kit/js/dom.js';
-import { button, divider, refill } from './widgets.js';
+import { bar, button, divider } from './widgets.js';
 import { closeFloating, openPanel } from './menu.js';
 import { dashes, fills, routes, shapes, swatches, widths, caps } from './styles.js';
 
@@ -21,7 +21,7 @@ export class Toolbar {
     const { t } = app;
     this.node.hidden = app.mode !== 'edit';
     const reason = app.readOnly ? t('state.readOnlyWhy') : null;
-    refill(this.node, TOOLS.map(tool => {
+    bar(this.node, TOOLS.map(tool => {
       if (!tool) return divider();
       const [id, key] = tool;
       return button({ id: `tool-${id}`, icon: id, label: t(`tool.${id}`), key, active: app.tool === id, reason: ['select', 'hand'].includes(id) ? null : reason, run: node => this.choose(id, node) });

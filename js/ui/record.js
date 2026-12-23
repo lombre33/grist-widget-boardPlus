@@ -4,7 +4,7 @@ import { ModalBase } from '../../kit/js/modal-base.js';
 import { cellText, dateText } from '../core/cards.js';
 import { safeUrl } from '../core/clipboard.js';
 import { changes, fieldsOf, toField } from '../core/record.js';
-import { button, field, say, select } from './widgets.js';
+import { button, field, grey, isGrey, say, select } from './widgets.js';
 
 export class RecordWindow {
   constructor(app) { this.app = app; }
@@ -16,7 +16,7 @@ export class RecordWindow {
     this.win.title.textContent = app.titleOf(el);
     this.cancel.textContent = t('common.cancel');
     this.ok.textContent = t('record.save');
-    this.ok.disabled = true;
+    grey(this.ok, t('record.same'));
     this.lock = app.lockOf(el.link.table);
     this.ok.hidden = app.readOnly || Boolean(this.lock);
     this.win.body.replaceChildren(h('div', { class: 'bp-wait' }, t('home.loading')));
@@ -41,7 +41,7 @@ export class RecordWindow {
     const { t, cards, lang } = app;
     const { column: c, kind, locked } = f;
     const id = c.id;
-    const set = value => { this.inputs[id] = value; this.ok.disabled = !Object.keys(changes(this.fields, this.before, this.inputs).values).length; };
+    const set = value => { this.inputs[id] = value; grey(this.ok, Object.keys(changes(this.fields, this.before, this.inputs).values).length ? null : t('record.same')); };
     if (locked || app.readOnly || this.lock) {
       const text = c.base === 'Date' || c.base === 'DateTime' ? dateText(row[id], c, lang) : cellText(row[id], c, cards.refs);
       const url = safeUrl(text);
@@ -61,7 +61,7 @@ export class RecordWindow {
   }
   async save() {
     const { app, link } = this;
-    if (this.busy || this.ok.disabled) return;
+    if (this.busy || isGrey(this.ok)) return;
     const { values, bad } = changes(this.fields, this.before, this.inputs);
     if (bad.length) { say(app.t('record.bad', { field: this.fields.find(f => f.column.id === bad[0]).column.label }), { bad: true }); return; }
     if (!Object.keys(values).length) { this.win.hide(); return; }

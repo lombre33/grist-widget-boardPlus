@@ -137,5 +137,5 @@
 [data-mode="present"] .bp-stage { background-image: none; cursor: default; }
 [data-mode="present"] .bp-frame-title, [data-mode="present"] .bp-fold-title, [data-mode="present"] .bp-hint { display: none; }
 @media (prefers-reduced-motion: reduce) { .bp-cursor { transition: none; } .bp-burst span { animation-duration: .01s; } }
-@media (pointer: coarse) { .bp-handle::after, .bp-end::after, .bp-anchor::after, .bp-rotate::after { inset: -14px; } .bp-btn { height: 38px; } .bp-btn-icon { width: 38px; } }
+@media (pointer: coarse) { .bp-handle::after, .bp-end::after, .bp-anchor::after, .bp-rotate::after { inset: -14px; } .gf-btn.bp-btn { --gf-btn-h: 38px; } }
 .bp-veiled { cursor: not-allowed; } .bp-veiled .bp-text { opacity: .55; letter-spacing: .1em; }

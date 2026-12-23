@@ -4,7 +4,7 @@ import { h } from '../../kit/js/dom.js';
 import { ModalBase } from '../../kit/js/modal-base.js';
 import { GfsLink } from '../../kit/js/gfs-link.js';
 import { guess, isOwnTable, viewOf } from '../core/cards.js';
-import { empty, field, say, select } from './widgets.js';
+import { empty, field, grey, say, select } from './widgets.js';
 
 const MOST = 500;
 export class PageWindow {
@@ -26,7 +26,7 @@ export class PageWindow {
     const { t, cards, lang } = this.app;
     const { table } = this;
     this.row = null;
-    this.ok.disabled = true;
+    grey(this.ok, t(table ? 'home.loading' : 'insert.noTable'));
     if (!table) { this.win.body.replaceChildren(empty('row', t('insert.noTable'), t('insert.noTableWhy'))); return; }
     const tables = select(this.list.map(x => ({ value: x.id, label: x.id })), table.id, id => { this.table = cards.tables.get(id); this.draw(); });
     this.win.body.replaceChildren(h('div', { class: 'bp-form' }, field(t('insert.table'), tables, t('apps.pageWhy')), h('div', { class: 'bp-wait' }, t('home.loading'))));
@@ -35,7 +35,7 @@ export class PageWindow {
     const cols = { title: guess(table, 'title') };
     const names = (rows ?? []).slice(0, MOST).map(r => ({ value: String(r.id), label: viewOf({ as: 'row', cols }, table, r, cards.refs, lang).title || `#${r.id}` }));
     this.row = names[0]?.value ?? null;
-    this.ok.disabled = !this.row;
+    grey(this.ok, this.row ? null : t(rows ? 'insert.emptyTable' : 'insert.unreadable'));
     this.win.body.querySelector('.bp-wait').replaceWith(names.length ? field(t('card.row'), select(names, this.row, id => { this.row = id; })) : h('p', { class: 'bp-muted' }, t(rows ? 'insert.emptyTable' : 'insert.unreadable')));
   }
   async make() {
@@ -43,13 +43,13 @@ export class PageWindow {
     const { t } = app;
     if (this.busy || !row) return;
     this.busy = true;
-    this.ok.disabled = true;
+    grey(this.ok, t('apps.pageMaking'));
     this.ok.textContent = t('apps.pageMaking');
     try {
       const { fichier, nom } = await GfsLink.fabriquer({ app: el.link.app, modele: String(el.link.id), format: 'png', table: table.id, lignes: [Number(row)] });
       this.win.hide();
       app.select([]);
       await app.files.addImages([new File([fichier], nom || `${app.titleOf(el)}.png`, { type: 'image/png' })], { x: el.x + el.w + 250, y: el.y + el.h / 2 });
-    } catch (error) { if (error.code !== 'GFS_ANNULE') say(t('apps.pageFailed', { why: error.message }), { bad: true, sticky: true }); } finally { this.busy = false; this.ok.disabled = false; this.ok.textContent = t('insert.place'); }
+    } catch (error) { if (error.code !== 'GFS_ANNULE') say(t('apps.pageFailed', { why: error.message }), { bad: true, sticky: true }); } finally { this.busy = false; grey(this.ok, null); this.ok.textContent = t('insert.place'); }
   }
 }

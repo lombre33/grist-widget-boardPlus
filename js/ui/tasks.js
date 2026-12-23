@@ -3,7 +3,7 @@ import { h } from '../../kit/js/dom.js';
 import { ModalBase } from '../../kit/js/modal-base.js';
 import { Dialogs } from '../../kit/js/dialogs.js';
 import { columnsFor, guessAll, isOwnTable, kindOf, noteToCard, taskRows } from '../core/cards.js';
-import { field, say, select } from './widgets.js';
+import { field, grey, say, select } from './widgets.js';
 
 const NEW = ' new';
 export class TaskWindow {
@@ -36,7 +36,7 @@ export class TaskWindow {
     const { t, cards } = this.app;
     const { table } = this;
     this.ok.textContent = t('tasks.create', { n: this.notes.length });
-    this.ok.disabled = Boolean(table) && !this.cols.title;
+    grey(this.ok, table && !this.cols.title ? t('tasks.noColumn') : null);
     const name = x => (cards.tuesday.get(x.id)?.name ? `${cards.tuesday.get(x.id).name} (${x.id})` : x.id);
     const tables = select([...this.tables().map(x => ({ value: x.id, label: name(x) })), { value: NEW, label: t('tasks.newTable') }], table?.id ?? NEW, id => { this.table = cards.tables.get(id) ?? null; this.guess(); this.draw(); });
     const parts = [field(t('tasks.table'), tables, table ? null : t('tasks.newTableWhy'))];

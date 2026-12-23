@@ -9,7 +9,7 @@ const pose = async (t, table) => {
   if (table) await t.page.locator('#bp-insert select').first().selectOption(table);
   await t.page.waitForTimeout(120);
 };
-const place = async t => { await t.page.locator('.bp-insert-main .bp-btn-primary').click(); await t.page.locator('.bp-calendar').waitFor(); await t.page.waitForTimeout(400); };
+const place = async t => { await t.page.locator('.bp-insert-main .gf-btn-primary').click(); await t.page.locator('.bp-calendar').waitFor(); await t.page.waitForTimeout(400); };
 const drag = async (t, from, to, shot) => { await t.page.mouse.move(from.x, from.y); await t.page.mouse.down(); await t.page.mouse.move(from.x + 12, from.y + 9); await t.page.mouse.move(to.x, to.y, { steps: 6 }); if (shot) await t.shot(shot); await t.page.mouse.up(); await t.page.waitForTimeout(350); };
 const mid = b => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
 // Deux mois plus loin, la démonstration n'a aucun événement : les essais ne dépendent pas du jour où ils passent.

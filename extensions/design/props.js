@@ -1,6 +1,7 @@
 // Le volet de droite : tous les réglages de ce qui est choisi, par sections. Il ne montre que ce qui a un sens pour ces éléments ; les gestes de base restent dans la barre au-dessus de la sélection.
 import { h } from '../../kit/js/dom.js';
 import { ColorDialog } from '../../kit/js/color-dialog.js';
+import { Components } from '../../kit/js/composants.js';
 import { canHoldText, isLocked } from '../../js/core/model.js';
 import { FORMATS, SCREENS, TEXT_ROLES, cropOf, cssOf, filtersOf, formatOf, gapsOf, gradientOf, hexOr, isScreen, isSheet, leadingOf, marginOf, opacityOf, radiusOf, roleStyle, shadowOf, toMm } from '../../js/core/design.js';
 import { stackStyle } from '../../js/core/stack.js';
@@ -15,7 +16,7 @@ import { SWATCHES } from './looks.js';
 import { check, colorRow, number, pick, prop, range, section, segment } from './controls.js';
 import { icon } from '../../js/ui/icons.js';
 import { openMenu } from '../../js/ui/menu.js';
-import { button, empty, refill, say } from '../../js/ui/widgets.js';
+import { button, empty, heading, refill, say } from '../../js/ui/widgets.js';
 
 const LOOKS = { text: 'text', shape: 'shape', image: 'image', pen: 'pen', line: 'line', stack: 'stack', ui: 'widget', icon: 'star', note: 'note', card: 'row', activity: 'rapport', frame: 'frame' };
 const ALIGN = [['left', 'alignLeft'], ['centerX', 'alignCenter'], ['right', 'alignRight'], ['top', 'alignTop'], ['centerY', 'alignMiddle'], ['bottom', 'alignBottom']];
@@ -24,11 +25,11 @@ export class Props {
   constructor(app, design) {
     this.app = app;
     this.design = design;
-    this.head = h('h2', null);
+    this.head = heading('', 2);
     this.close = h('span', null);
     this.sign = h('span', { class: 'bp-props-sign' });
     this.tab = 'style';
-    this.tabs = h('div', { class: 'bp-tabs', role: 'tablist' });
+    this.tabs = h('div', { class: 'bp-tabs' });
     this.body = h('div', { class: 'bp-side-body', role: 'tabpanel' });
     this.node = h('aside', { class: 'bp-props', hidden: true }, h('div', { class: 'bp-side-head' }, this.sign, this.head, this.close), this.tabs, this.body);
     app.on('state', () => this.shown());
@@ -59,7 +60,7 @@ export class Props {
     const kinds = !one || one.type === 'line' ? ['style', 'place'] : one.type === 'frame' ? ['style', 'place', 'code'] : ['style', 'place', 'click', 'code'];
     const now = kinds.includes(this.tab) ? this.tab : 'style';
     this.tabs.hidden = !list.length || Boolean(reason);
-    refill(this.tabs, kinds.map(id => { const b = button({ id: `props-${id}`, text: t(`props.tab.${id}`), run: () => { this.tab = id; this.render(); this.body.scrollTop = 0; } }); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(id === now)); return b; }));
+    refill(this.tabs, Components.tabs({ label: t('props.title'), active: now, tabs: kinds.map(id => ({ id, domId: `bp-props-${id}`, label: t(`props.tab.${id}`) })), onChoose: id => { this.tab = id; this.render(); this.body.scrollTop = 0; document.getElementById(`bp-props-${id}`)?.focus(); } }).element);
     refill(this.body, !list.length ? empty('settings', t('props.none'), t('props.noneWhy'), button({ text: t('studio.frames'), icon: 'frame', run: () => app.openStudio(true, 'frames') }))
       : reason ? [h('p', { class: 'bp-muted' }, reason), !app.readOnly && button({ text: t('do.unlock'), icon: 'unlock', run: () => app.commands.lock(false) }), one && this.inspect(one)] : this[`${now}Tab`](free, one));
     this.body.scrollTop = y;
@@ -231,7 +232,7 @@ export class Props {
     const { t, store } = app;
     const own = this.design.sheetOf(el);
     const screens = screensOf(store.list());
-    if (!screens.length && !el.style.go) return empty('play', t('proto.noScreens'), t('proto.howTo'), button({ id: 'add-screen', text: t('proto.addScreen'), icon: 'frame', kind: 'primary', run: () => app.openStudio(true, 'frames') }));
+    if (!screens.length && !el.style.go) return empty('play', t('proto.noScreens'), t('proto.howTo'), button({ id: 'add-screen', text: t('proto.addScreen'), icon: 'frame', run: () => app.openStudio(true, 'frames') }));
     const go = el.style.go ?? null;
     const lost = go?.to && go.to !== BACK && !screens.some(s => s.key === go.to);
     const set = next => store.set(el.key, { style: { go: next } });

@@ -4,7 +4,7 @@ import { Dialogs } from '../../kit/js/dialogs.js';
 import { GfsLink } from '../../kit/js/gfs-link.js';
 import { inFrame, readingOrder } from '../core/geometry.js';
 import { ZOOM } from './camera.js';
-import { button, refill } from './widgets.js';
+import { bar, button } from './widgets.js';
 
 export class Presenter {
   constructor(app) { this.app = app; this.node = h('div', { class: 'bp-present bp-float-bar', hidden: true }); app.on('language', () => this.render()); }
@@ -61,7 +61,7 @@ export class Presenter {
     if (this.node.hidden) return;
     const { t } = app;
     const [n, total] = [this.index + 1, this.slides.length];
-    refill(this.node, button({ id: 'prev', icon: 'left', label: t('present.prev'), key: '←', reason: n === 1 ? t('present.first') : null, run: () => this.go(-1) }), h('span', { class: 'bp-present-count' }, `${n} / ${total}`), button({ id: 'next', icon: 'right', label: t('present.next'), key: '→', reason: n === total ? t('present.last') : null, run: () => this.go(1) }),
+    bar(this.node, button({ id: 'prev', icon: 'left', label: t('present.prev'), key: '←', reason: n === 1 ? t('present.first') : null, run: () => this.go(-1) }), h('span', { class: 'bp-present-count' }, `${n} / ${total}`), button({ id: 'next', icon: 'right', label: t('present.next'), key: '→', reason: n === total ? t('present.last') : null, run: () => this.go(1) }),
       h('span', { class: 'bp-present-name' }, app.store.get(this.slides[this.index])?.text ?? ''), button({ id: 'stop', icon: 'close', text: t('present.stop'), run: () => this.stop() }));
   }
   key(e) {
