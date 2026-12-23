@@ -92,9 +92,11 @@ export class Home {
   }
   card(b, t, reason) {
     const { app } = this;
+    const reader = app.reads(b);
+    const own = reason ?? (reader ? t('state.readOnlyWhy') : null);
     const more = button({ icon: 'more', label: t('home.more', { name: b.name }), menu: true, run: n => openMenu(n, [
-      { label: t('board.rename'), icon: 'edit', reason: reason ?? undefined, run: () => app.renameBoard(b) }, { label: t('board.duplicate'), icon: 'copy', reason: reason ?? undefined, run: () => app.duplicateBoard(b) }, null,
-      { label: t('board.delete'), icon: 'trash', danger: true, reason: reason ?? undefined, run: () => app.deleteBoard(b) }]) });
-    return h('div', { class: 'bp-board' }, h('button', { type: 'button', class: 'bp-board-open', on: { click: () => app.openBoard(b) } }, h('span', { class: 'bp-board-view' }, h('canvas', { width: THUMB[0], height: THUMB[1], 'aria-hidden': 'true', dataset: { board: b.id } }), h('span', { class: 'bp-board-icon' }, icon('tableau', 22))), h('span', { class: 'bp-board-text' }, h('b', null, b.name || t('board.untitled')), h('small', null, [ago(b.modifiedAt, app.lang), b.modifiedBy].filter(Boolean).join(' · ')))), more);
+      { label: t('board.rename'), icon: 'edit', reason: own ?? undefined, run: () => app.renameBoard(b) }, { label: t('board.duplicate'), icon: 'copy', reason: reason ?? undefined, run: () => app.duplicateBoard(b) }, null,
+      { label: t('board.delete'), icon: 'trash', danger: true, reason: own ?? undefined, run: () => app.deleteBoard(b) }]) });
+    return h('div', { class: 'bp-board' }, h('button', { type: 'button', class: 'bp-board-open', on: { click: () => app.openBoard(b) } }, h('span', { class: 'bp-board-view' }, h('canvas', { width: THUMB[0], height: THUMB[1], 'aria-hidden': 'true', dataset: { board: b.id } }), h('span', { class: 'bp-board-icon' }, icon('tableau', 22))), h('span', { class: 'bp-board-text' }, h('b', null, b.name || t('board.untitled')), h('small', null, [reader && t('state.readOnly'), ago(b.modifiedAt, app.lang), b.modifiedBy].filter(Boolean).join(' · ')))), more);
   }
 }

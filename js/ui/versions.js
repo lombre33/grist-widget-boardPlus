@@ -2,7 +2,7 @@
 import { h } from '../../kit/js/dom.js';
 import { ModalBase } from '../../kit/js/modal-base.js';
 import { Dialogs } from '../../kit/js/dialogs.js';
-import { isOf, ownedBy, TABLES } from '../core/rows.js';
+import { isOf, ownedBy, TABLES, unguarded } from '../core/rows.js';
 import { compare, pack, restore, unpack } from '../core/versions.js';
 import { extentOf, toSvg } from '../core/svg.js';
 import { measure } from './render.js';
@@ -41,7 +41,7 @@ export class VersionWindow {
     const head = h('div', { class: 'bp-row' }, this.input, button({ id: 'version-save', text: t('version.save'), icon: 'plus', reason, run: () => this.save(this.input.value) }));
     const list = this.rows?.map(r => h('button', { type: 'button', class: 'bp-tab bp-version', 'aria-pressed': String(r === this.chosen), on: { click: () => { this.chosen = r; this.draw(); } } }, h('span', null, h('b', null, r.Name || t('version.untitled')), h('small', null, [ago(r.CreatedAt, app.lang), r.Author, t('version.items', { n: r.Count || 0 })].filter(Boolean).join(' · ')))));
     const body = !this.rows ? h('div', { class: 'bp-wait' }, t('home.loading')) : this.rows.length ? h('div', { class: 'bp-insert' }, h('div', { class: 'bp-insert-side bp-version-list' }, list), h('div', { class: 'bp-insert-main' }, this.view())) : empty('timer', t(this.failed ? 'version.unreadable' : 'version.none'), t(this.failed ? 'version.unreadableWhy' : 'version.noneWhy'));
-    this.win.body.replaceChildren(h('div', { class: 'bp-form' }, head, body));
+    this.win.body.replaceChildren(h('div', { class: 'bp-form' }, head, unguarded(app.model, TABLES.versions) && h('p', { class: 'bp-muted bp-exposed' }, t('version.exposed')), body));
     this.ok.hidden = !this.rows?.length;
     grey(this.ok, reason ?? (this.then ? null : t('version.choose')));
   }
