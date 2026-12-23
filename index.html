@@ -11,7 +11,7 @@
      connect-src : les polices libres de l'extension « Polices libres » (extensions/polices/), la même adresse que Publipostage+, chaque fichier vérifié par son empreinte.
      frame-src https: : un cadre peut montrer n'importe quel site, pour l'aperçu d'un lien (js/ui/pages.js, accord du porteur, exception à S3) : au clic, sans script, sans
      cookie quand le navigateur le permet. Le même droit sert aux lecteurs de YouTube et de Vimeo hors de la suite (js/ui/video.js). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js 'sha256-N/L2C393yd2biTqEW0SzcbN4TcAaO6uskc3Egvm+vfk='; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://cdn.jsdelivr.net/npm/@fontsource/; object-src 'none'; base-uri 'none'; frame-src https:; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js 'sha256-N/OVkmUcRGAqZPQbwEblt6Ma9Ero16TSEXB+Qt59SLo='; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://cdn.jsdelivr.net/npm/@fontsource/; object-src 'none'; base-uri 'none'; frame-src https:; form-action 'none'">
 <link rel="icon" href="img/grist-factory-logo.jpg?v=0.13.0" data-sans-marque>
 <link rel="stylesheet" href="kit/css/tokens.css?v=0.13.0">
 <link rel="stylesheet" href="kit/css/windows.css?v=0.13.0">
@@ -33,6 +33,7 @@
     "./extensions/design/player.js": "./extensions/design/player.js?v=0.13.0",
     "./extensions/design/props.js": "./extensions/design/props.js?v=0.13.0",
     "./extensions/design/studio.js": "./extensions/design/studio.js?v=0.13.0",
+    "./extensions/graphique/index.js": "./extensions/graphique/index.js?v=0.13.0",
     "./extensions/polices/index.js": "./extensions/polices/index.js?v=0.13.0",
     "./js/app.js": "./js/app.js?v=0.13.0",
     "./js/core/activity-draw.js": "./js/core/activity-draw.js?v=0.13.0",
@@ -115,6 +116,7 @@
     "./js/ui/insert.js": "./js/ui/insert.js?v=0.13.0",
     "./js/ui/keys.js": "./js/ui/keys.js?v=0.13.0",
     "./js/ui/layout.js": "./js/ui/layout.js?v=0.13.0",
+    "./js/ui/making.js": "./js/ui/making.js?v=0.13.0",
     "./js/ui/mapping.js": "./js/ui/mapping.js?v=0.13.0",
     "./js/ui/menu.js": "./js/ui/menu.js?v=0.13.0",
     "./js/ui/mindmap.js": "./js/ui/mindmap.js?v=0.13.0",

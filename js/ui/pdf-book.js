@@ -47,7 +47,7 @@ export class Book {
     return found && !found.alpha && found.w * found.h > PHOTO ? jpegOf(canvas) : found;
   }
   async add(list, frame) {
-    await this.app.fonts.prepare(list);
+    await Promise.all([this.files.ready(list), this.app.fonts.prepare(list)]);
     const { svg, width, height } = this.files.svg(list, frame);
     const scale = frame && isSheet(frame) ? POINTS : LONG / Math.max(width, height);
     const links = list.filter(el => el.link?.kind === 'url' && safeUrl(el.link.url)).map(el => ({ ...boxOf(el), url: safeUrl(el.link.url) }));

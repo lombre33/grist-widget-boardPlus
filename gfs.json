@@ -33,7 +33,44 @@
         }
       ],
       "suppression": {
-        "ligne": true
+        "ligne": true,
+        "liees": [
+          {
+            "table": "Board_Elements",
+            "colonne": "BoardKey",
+            "fichier": "Key"
+          },
+          {
+            "table": "Board_Images",
+            "colonne": "BoardKey",
+            "fichier": "Key"
+          },
+          {
+            "table": "Board_Comments",
+            "colonne": "BoardKey",
+            "fichier": "Key"
+          },
+          {
+            "table": "Board_Votes",
+            "colonne": "BoardKey",
+            "fichier": "Key"
+          },
+          {
+            "table": "Board_Answers",
+            "colonne": "BoardKey",
+            "fichier": "Key"
+          },
+          {
+            "table": "Board_Live",
+            "colonne": "BoardKey",
+            "fichier": "Key"
+          },
+          {
+            "table": "Board_Versions",
+            "colonne": "BoardKey",
+            "fichier": "Key"
+          }
+        ]
       },
       "copie": {
         "appel": true
@@ -151,7 +188,7 @@
         "en": "Sized pages (poster, badge, social post), templates, components, and linked screens to click through. No library."
       },
       "icone": "palette",
-      "poids": 125,
+      "poids": 97,
       "dossier": "extensions/design/",
       "pointsEntree": [
         {
@@ -171,7 +208,7 @@
         "en": "Twenty-three free fonts (Lato, Poppins, Playfair Display, Lora…), the same on every computer, on screen, in exports and embedded in the PDF. Read from jsDelivr, verified."
       },
       "icone": "text",
-      "poids": 14,
+      "poids": 9,
       "dossier": "extensions/polices/",
       "pointsEntree": [
         {
@@ -191,8 +228,8 @@
         "en": "Charts from a Grist BI report, placed on a board and kept up to date."
       },
       "icone": "chart",
-      "poids": 157,
-      "dossier": "js/ui/",
+      "poids": 1,
+      "dossier": "extensions/graphique/",
       "pointsEntree": [
         {
           "genre": "bouton",
@@ -307,7 +344,13 @@
           "png"
         ]
       }
-    ]
+    ],
+    "exporter": {
+      "tableau": [
+        "json",
+        "pdf"
+      ]
+    }
   },
   "texte": {
     "fr": "Un tableau blanc à plusieurs : notes, schémas, votes, et les tâches, événements et personnes du document en cartes.",

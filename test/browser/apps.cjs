@@ -22,9 +22,13 @@ async function suite(t, { extension = true, answers = {} } = {}) {
   await t.page.addInitScript(({ on, lib, given }) => {
     if (window.parent !== window) return;
     window.on = on;
+    // L'explorateur demande un fichier à l'app, comme GFS le fait à un cadre caché.
+    window.waiting = new Map();
+    window.ask = args => new Promise(resolve => { const id = 9000 + window.waiting.size; window.waiting.set(id, resolve); document.querySelector('iframe').contentWindow.postMessage({ gfs: 1, type: 'appel', id, nom: 'fabriquer', args }, '*'); });
     const context = () => ({ contrat: 1, extensions: window.on ? ['graphique'] : [], bibliotheques: window.on ? { echarts: lib } : {} });
     window.addEventListener('message', async e => {
       const m = e.data;
+      if (m?.id !== undefined && window.waiting?.has(m.id) && (m.type === 'reponse' || m.type === 'erreur')) { const { fichier } = m.data ?? {}; window.waiting.get(m.id)({ code: m.code, message: m.message, type: fichier?.type, bytes: fichier && [...new Uint8Array(await fichier.arrayBuffer())] }); return; }
       if (!m || m.type !== 'appel') return;
       window.heard({ nom: m.nom, args: m.args });
       if (m.id === undefined || m.id === null) return;
@@ -155,3 +159,5 @@ module.exports = test => {
     assert.equal(await f.locator('#bp-record .pp-modal-primary').isVisible(), false);
   });
 };
+module.exports.suite = suite;
+module.exports.tab = tab;
