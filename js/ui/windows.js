@@ -12,7 +12,7 @@ import { templateGroups } from './home.js';
 
 const windows = new Map();
 // Une fenêtre par usage, avec un seul bouton « Fermer ».
-function reader(id, size, t) {
+export function reader(id, size, t) {
   if (!windows.has(id)) { const win = ModalBase.create({ id: `bp-${id}`, titleId: `bp-${id}-title`, size }); win.close = h('button', { type: 'button', on: { click: () => win.hide() } }); win.extra = h('span', { class: 'bp-row' }); win.actions.append(win.extra, h('span', { class: 'pp-modal-spacer' }), win.close); windows.set(id, win); }
   const win = windows.get(id);
   win.close.textContent = t('common.close');

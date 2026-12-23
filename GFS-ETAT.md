@@ -1,6 +1,6 @@
 # GFS-ETAT : Board+
 
-Mis à jour le 2026-12-23, pour la 0.27.1 (kit 0.53.0).
+Mis à jour le 2026-12-23, pour la 0.28.1 (kit 0.53.0).
 
 ## Consignes
 - 001 · faite · 0.15.0 · « Télécharger » joué dans une copie jetable de GFS (`8c5ca67`, vrai Grist, 700 × 400) : le ZIP porte le `.json` et le PDF, rien n'est écrit dans le document pendant la fabrication (ni élément, ni date, ni présence)
@@ -18,6 +18,7 @@ Mis à jour le 2026-12-23, pour la 0.27.1 (kit 0.53.0).
 - **Un bouton enfoncé** (`aria-pressed`) : fond `--accent-soft`, le kit n'ayant pas cet état.
 
 ## Changements qui touchent GFS
+- 2026-12-23 · 0.28.0 · `actions.importer` : six entrées de plus, `drawio` (`.drawio`, `.dio`), `visio` (`.vsdx`, `.vdx`), `svg` (`.svg`), `tableur` (`.csv`, `.xlsx`), `bpmn` (`.bpmn`), `canevas` (`.canvas`) ; la première s'appelle « Board+, Excalidraw ou Lucid ». GFS n'envoie qu'un fichier à la fois : un SVG de Lucid et son CSV se déposent ensemble dans Board+. À recopier par GFS
 - 2026-12-23 · 0.27.0 · **app seule** : droits par tableau, par des règles d'accès que Board+ pose sur ses tables avec l'accord d'un propriétaire (notes « Board+ : droits · »), et, s'il le garde coché, la structure réservée aux propriétaires. Dans GFS, l'entrée du menu est grisée et rien n'est écrit : le partage de la suite décide. Un document réglé ainsi app seule puis ouvert dans GFS : « Activer le partage » laisse ces tables de côté tant que ces règles ne sont pas retirées ; Board+ le dit. Colonnes facultatives : `CreatedBy`, `Readers`, `Writers` (`Board_Boards`), `BoardReaders`, `BoardWriters` (tables liées), `Access` (`Board_Live`)
 - 2026-12-23 · 0.26.0 · droits : l'app appelle `GfsLink.origins()` à l'accueil (« Lecture seule » sur un tableau, renommer et supprimer grisés). La lecture seule d'un tableau s'arrête quand on le quitte ; un droit rendu ou retiré se voit en une vingtaine de secondes ; un accès perdu ne se dit plus « supprimé ». La fenêtre « Versions » prévient quand sa table n'est pas protégée. Ni table, ni droit, ni adresse de plus. Joué avec deux comptes dans un vrai Grist 1.7.19, règles posées par votre `planSharing` (`2d9bc53`) : `test/grist/droits.cjs`. **Pas joué** : la fenêtre « Partager… » elle-même, `origins()` dans la vraie suite, les groupes et les espaces
 - 2026-12-23 · 0.25.0 · fenêtre « Insérer » : pour afficher la liste des fichiers des autres apps, Board+ lit seulement leurs colonnes de nom, de type et de date, par l'API du serveur (`/sql`, une lecture, avec le jeton en lecture seule déjà déclaré), au lieu de charger le contenu de tous les documents par le courtier. Seulement des tables que `lit` nomme, et seulement sur les serveurs que `connect-src` nomme ; sinon, ou si Grist refuse, `fetchTable` comme avant. `gfs.json` : la raison de `permissions.jeton` le dit. **Dites-nous si vous préférez que cela passe par le courtier** (il faudrait pouvoir lire quelques colonnes d'une table)

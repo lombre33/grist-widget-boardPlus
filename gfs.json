@@ -5,7 +5,7 @@
     "fr": "Board+",
     "en": "Board+"
   },
-  "version": "0.27.1",
+  "version": "0.28.1",
   "entree": "index.html",
   "tables": {
     "prefixe": "Board_"
@@ -318,8 +318,8 @@
         "valeur": "board",
         "type": "tableau",
         "nom": {
-          "fr": "Board+ ou Excalidraw",
-          "en": "Board+ or Excalidraw"
+          "fr": "Board+, Excalidraw ou Lucid",
+          "en": "Board+, Excalidraw or Lucid"
         },
         "extensions": [
           ".json"
@@ -362,8 +362,8 @@
         "valeur": "mermaid",
         "type": "tableau",
         "nom": {
-          "fr": "Carte mentale Mermaid",
-          "en": "Mermaid mind map"
+          "fr": "Mermaid : carte mentale ou organigramme",
+          "en": "Mermaid: mind map or flowchart"
         },
         "extensions": [
           ".mmd"
@@ -378,6 +378,75 @@
         },
         "extensions": [
           ".md"
+        ]
+      },
+      {
+        "valeur": "drawio",
+        "type": "tableau",
+        "nom": {
+          "fr": "Schéma draw.io",
+          "en": "draw.io diagram"
+        },
+        "extensions": [
+          ".drawio",
+          ".dio"
+        ]
+      },
+      {
+        "valeur": "visio",
+        "type": "tableau",
+        "nom": {
+          "fr": "Schéma Visio",
+          "en": "Visio diagram"
+        },
+        "extensions": [
+          ".vsdx",
+          ".vdx"
+        ]
+      },
+      {
+        "valeur": "svg",
+        "type": "tableau",
+        "nom": {
+          "fr": "Dessin SVG",
+          "en": "SVG drawing"
+        },
+        "extensions": [
+          ".svg"
+        ]
+      },
+      {
+        "valeur": "tableur",
+        "type": "tableau",
+        "nom": {
+          "fr": "Notes en CSV ou Excel",
+          "en": "Notes as CSV or Excel"
+        },
+        "extensions": [
+          ".csv",
+          ".xlsx"
+        ]
+      },
+      {
+        "valeur": "bpmn",
+        "type": "tableau",
+        "nom": {
+          "fr": "Processus BPMN",
+          "en": "BPMN process"
+        },
+        "extensions": [
+          ".bpmn"
+        ]
+      },
+      {
+        "valeur": "canevas",
+        "type": "tableau",
+        "nom": {
+          "fr": "Canevas Obsidian",
+          "en": "Obsidian canvas"
+        },
+        "extensions": [
+          ".canvas"
         ]
       }
     ],

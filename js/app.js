@@ -447,7 +447,7 @@ export class App {
   exportMenu(keys = null) {
     const { t } = this;
     const out = (format, icon = 'export') => ({ label: t(`export.${format}`), hint: t(`export.${format}.hint`), icon, run: () => this.files.export(format, keys) });
-    openMenu(keys ? this.contextbar.node : this.topbar.node.querySelector('[data-id="name"]'), [{ title: t(keys ? 'do.exportSelection' : 'board.export') }, out('png', 'image'), out('jpg', 'image'), out('pdf', 'document'), out('svg', 'pen'), out('board', 'tableau'), out('excalidraw', 'shape'), out('mind', 'align'), null, ...(GfsLink.hosted ? [out('gfs', 'import')] : []), { label: t('attach.title'), hint: t('attach.hint'), icon: 'import', reason: this.readOnly ? t('state.readOnlyWhy') : undefined, run: () => this.files.attach(keys) }]);
+    openMenu(keys ? this.contextbar.node : this.topbar.node.querySelector('[data-id="name"]'), [{ title: t(keys ? 'do.exportSelection' : 'board.export') }, out('png', 'image'), out('jpg', 'image'), out('pdf', 'document'), out('svg', 'pen'), out('board', 'tableau'), { title: t('foreign.towards') }, out('drawio', 'shape'), out('vsdx', 'shape'), out('excalidraw', 'pen'), out('mind', 'align'), out('csv', 'tableau'), out('canvas', 'frame'), null, ...(GfsLink.hosted ? [out('gfs', 'import')] : []), { label: t('attach.title'), hint: t('attach.hint'), icon: 'import', reason: this.readOnly ? t('state.readOnlyWhy') : undefined, run: () => this.files.attach(keys) }]);
   }
 
   // ---------- le tableau lui-même ----------

@@ -45,7 +45,7 @@ const FEATURES = {
   async 'fichiers relus dans un tableau neuf'(t) {
     const kinds = () => t.page.evaluate(() => window.bpApp.store.list().map(el => `${el.type} ${el.text}`).sort());
     const before = await kinds();
-    for (const [name, same] of [[/^Fichier Board\+/, true], [/Excalidraw/, false]]) {
+    for (const [name, same] of [[/^Fichier Board\+/, true], [/Excalidraw/, false], [/^Schéma draw\.io/, false], [/^Schéma Visio/, false]]) {
       const got = await file(t, name);
       await t.clear();
       const pick = t.page.waitForEvent('filechooser');
@@ -55,9 +55,9 @@ const FEATURES = {
       await t.page.waitForFunction(() => window.bpApp.store.size > 0);
       await wait(t);
       if (same) assert.deepEqual(await kinds(), before, 'le fichier Board+ rend tout');
-      else assert.ok(await size(t) >= before.length, 'rien ne manque au retour d\'Excalidraw');
+      else { const texts = await t.page.evaluate(() => window.bpApp.store.list().map(el => el.text).join('\n')); for (const k of before) { const [, type, text] = /^(\w+) ([^\n]*)/.exec(k) ?? []; if (['note', 'text', 'shape'].includes(type)) assert.ok(texts.includes(text), `« ${text} » perdu dans ${got.name}`); } if (/excalidraw$/.test(got.name)) assert.ok(await size(t) >= before.length, 'rien ne manque au retour d\'Excalidraw'); }
       await t.check(`relu de ${got.name}`);
-      if (!same) { await travel(t, 'Control+z', '[]', 'l\'import s\'annule'); continue; }
+      if (!same) { await travel(t, 'Control+z', '[]', 'l\'import s\'annule'); await t.page.keyboard.press('Control+z'); await wait(t); assert.deepEqual(await kinds(), before, 'le tableau d\'avant revient'); continue; }
     }
   },
   async 'tout cacher, en transparence, tout réafficher'(t, start) {
