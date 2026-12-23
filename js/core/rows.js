@@ -1,5 +1,5 @@
 // Un élément ↔ une ligne de `Board_Elements`, et ce qu'il faut écrire ou reprendre quand les deux diffèrent. Pur.
-import { FIELDS, merge, normalize, round, same } from './model.js';
+import { FIELDS, merge, newKey, normalize, round, same } from './model.js';
 import { frameOf } from './geometry.js';
 
 export const TABLES = Object.freeze({ boards: 'Board_Boards', elements: 'Board_Elements', images: 'Board_Images', comments: 'Board_Comments', votes: 'Board_Votes', live: 'Board_Live', answers: 'Board_Answers' });
@@ -36,13 +36,29 @@ export function rowsOf(table) {
 const parse = value => { try { const v = JSON.parse(value); return v && typeof v === 'object' ? v : null; } catch (error) { return null; } };
 export const parseSettings = value => { const v = parse(value); return v && !Array.isArray(v) ? v : {}; };
 
-export function toRow(el, frameKey = '') {
+// Grist garde la dernière écriture : si deux personnes écrivent le même élément au même instant, la seconde recouvre la première sans l'avoir vue. Chaque écriture d'un texte ou d'un style porte donc
+// ses tours dans `Style` : le sien, puis ceux dont il part, du plus récent au plus ancien. Qui n'y retrouve pas un tour à lui le sait recouvert, et refait par-dessus ce qu'il avait écrit : le sien
+// seulement, chacun s'occupant de ce qu'il a tapé.
+const TURN = '_t';
+const TOLD = 12; // tours écrits avec chaque ligne
+const KEPT = 40; // tours gardés en mémoire
+const turnsOf = row => { const t = parse(row.Style)?.[TURN]; return Array.isArray(t) && t.length ? t.slice(0, TOLD).map(String) : ['']; };
+const said = ({ text, style }) => ({ text, style });
+const seenWith = (seen, turn) => (seen?.at(-1) === turn ? seen : [...(seen ?? []).filter(x => x !== turn), turn].slice(-KEPT));
+// Nos écritures que la ligne relue ne connaît pas : elle part d'un point que nous avons vu avant elles.
+function covered(known, turns) {
+  if (!turns[0]) return []; // une ligne corrigée à la main dans Grist : c'est elle qui fait foi
+  const common = Math.max(...turns.map(x => known.seen.indexOf(x)));
+  return common < 0 ? [] : known.mine.filter(m => !turns.includes(m.turn) && known.seen.indexOf(m.turn) > common);
+}
+export function toRow(el, frameKey = '', turn = null) {
   return { Key: el.key, Type: el.type, Text: el.text, Color: el.color, Frame: frameKey, Group: el.group, FromKey: el.from, ToKey: el.to, Link: el.link ? JSON.stringify(el.link) : '',
-    Author: el.by, X: round(el.x), Y: round(el.y), W: round(el.w), H: round(el.h), Rotation: round(el.rot), Rank: round(el.z), Style: JSON.stringify(el.style) };
+    Author: el.by, X: round(el.x), Y: round(el.y), W: round(el.w), H: round(el.h), Rotation: round(el.rot), Rank: round(el.z), Style: JSON.stringify(turn ? { ...el.style, [TURN]: turn } : el.style) };
 }
 export function fromRow(row) {
+  const { [TURN]: turn, ...style } = parse(row.Style) ?? {};
   return normalize({ key: row.Key, type: row.Type, text: typeof row.Text === 'string' ? row.Text : '', color: row.Color, group: row.Group, from: row.FromKey, to: row.ToKey, link: parse(row.Link),
-    by: row.Author, x: row.X, y: row.Y, w: row.W, h: row.H, rot: row.Rotation, z: row.Rank, style: parse(row.Style) ?? {} });
+    by: row.Author, x: row.X, y: row.Y, w: row.W, h: row.H, rot: row.Rotation, z: row.Rank, style });
 }
 
 // `base` : Map clé -> { id (numéro de ligne), el, frame } : ce que Grist porte, tel que lu ou écrit en dernier.
@@ -59,10 +75,15 @@ export function pushPlan(base, list, owner, columns = null) {
     const known = base.get(el.key);
     if (known && known.frame === frame && same(known.el, el)) continue;
     const row = toRow(el, frame);
-    if (!known) { adds.push(row); next.push([el.key, { el: fromRow(row), frame }]); continue; }
+    if (!known) { adds.push(row); const now = fromRow(row); next.push([el.key, { el: now, frame, turns: [''], seen: [''], mine: [] }]); continue; }
     const before = toRow(known.el, known.frame);
+    const retold = !same([known.el.text, known.el.style], [el.text, el.style]);
+    const turns = retold ? [newKey().slice(-8), ...known.turns].slice(0, TOLD) : known.turns;
     const changed = Object.keys(row).filter(c => row[c] !== before[c] && (!columns || columns.has(c)));
-    next.push([el.key, { id: known.id, el: fromRow(row), frame }]);
+    if (retold && !changed.includes('Style') && (!columns || columns.has('Style'))) changed.push('Style');
+    if (turns[0]) row.Style = toRow(el, frame, turns).Style;
+    const now = fromRow(row);
+    next.push([el.key, { id: known.id, el: now, frame, turns, seen: seenWith(known.seen, turns[0]), mine: retold ? [...known.mine, { turn: turns[0], from: said(known.el), to: said(now) }].slice(-KEPT) : known.mine }]);
     if (!changed.length) continue;
     const sig = changed.join('|');
     if (!updates.has(sig)) updates.set(sig, []);
@@ -86,8 +107,8 @@ export function pushPlan(base, list, owner, columns = null) {
   };
 }
 
-// Ce que les lignes relues changent à l'écran : fusion à trois avec `base`, que la fonction met à jour. `local(key)` rend l'élément affiché. `skip(key)` : un élément en plein geste.
-export function pullPlan(base, rows, local, skip = () => false) {
+// Ce que les lignes relues changent à l'écran : fusion à trois avec `base`, que la fonction met à jour. `local(key)` rend l'élément affiché. `skip(key)` : un élément en plein geste ; `keep(key)` : un élément que l'on ne retire pas sous les doigts de la personne.
+export function pullPlan(base, rows, local, skip = () => false, keep = skip) {
   const changes = [];
   const seen = new Set();
   for (const row of rows) {
@@ -98,13 +119,16 @@ export function pullPlan(base, rows, local, skip = () => false) {
     const remote = fromRow(row);
     const known = base.get(key);
     const frame = String(row.Frame ?? '');
-    if (!known) { base.set(key, { id: row.id, el: remote, frame }); changes.push([key, remote]); continue; }
+    const turns = turnsOf(row);
+    if (!known) { base.set(key, { id: row.id, el: remote, frame, turns, seen: [...turns].reverse(), mine: [] }); changes.push([key, remote]); continue; }
     known.id = row.id;
-    if (FIELDS.every(f => same(known.el[f], remote[f]))) continue;
+    const lost = turns[0] === known.turns[0] ? [] : covered(known, turns);
+    const entry = { id: row.id, el: remote, frame, turns, seen: seenWith(known.seen, turns[0]), mine: lost.length ? known.mine.filter(m => !lost.includes(m)) : known.mine };
+    if (!lost.length && FIELDS.every(f => same(known.el[f], remote[f]))) { Object.assign(known, entry, { frame: known.frame }); continue; }
     const mine = local(key);
-    base.set(key, { id: row.id, el: remote, frame });
-    if (mine) changes.push([key, merge(known.el, mine, remote)]);
+    base.set(key, entry);
+    if (mine) changes.push([key, merge(known.el, mine, { ...remote, ...lost.reduce((now, m) => said(merge(m.from, m.to, now)), said(remote)) })]);
   }
-  for (const key of [...base.keys()]) if (!seen.has(key) && !skip(key)) { base.delete(key); if (local(key)) changes.push([key, null]); }
+  for (const key of [...base.keys()]) if (!seen.has(key) && !keep(key)) { base.delete(key); if (local(key)) changes.push([key, null]); }
   return changes;
 }

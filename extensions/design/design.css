@@ -103,5 +103,6 @@
   .bp-rail .bp-divider { margin: 1px 8px; } .bp-rail-pair { flex-direction: column; align-items: center; gap: 0; } .bp-rail-pair .bp-btn { height: 28px; }
   .bp-side-head { height: 42px; padding-left: 12px; } .bp-side-body { padding: 2px 12px 16px; gap: 16px; } .bp-tabs { padding: 0 12px; margin-bottom: 10px; }
   .bp-item-view { height: 70px; } .bp-item-view img { max-height: 54px; } .bp-side-head h2 { font-size: 14px; }
+  .bp-item small { font-size: 10px; white-space: nowrap; } .bp-chips { gap: 4px; } .bp-chips .bp-btn { padding: 0 9px; font-size: 12px; } .bp-find { padding: 0 12px; font-size: 12.5px; }
 }
 @media (pointer: coarse) { .bp-color { width: 34px; height: 34px; } .bp-colors { grid-template-columns: repeat(auto-fill, 34px); } .bp-layer .bp-btn { display: inline-flex; width: 32px; } }

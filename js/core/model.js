@@ -2,6 +2,7 @@
 //   { key, type, x, y, w, h, rot, z, group, text, color, style, from, to, link, by }
 // `style` et `link` sont des objets dont les attributs inconnus sont gardés tels quels (règle 3 du guide des apps : préserver l'inconnu).
 import { colorOr } from './palette.js';
+import { mergeText } from './textmerge.js';
 
 export const TYPES = Object.freeze(['note', 'text', 'shape', 'frame', 'pen', 'line', 'image', 'card', 'activity', 'icon', 'stack', 'ui']);
 export const SHAPES = Object.freeze(['rect', 'round', 'ellipse', 'diamond', 'triangle', 'parallelogram', 'hexagon', 'cylinder', 'arrow', 'star', 'bubble', 'heart', 'banner', 'burst', 'blob', 'arch', 'ring']);
@@ -71,6 +72,7 @@ export function merge(base, local, remote) {
     if (same(remote[f], base[f])) continue;
     if (same(local[f], base[f])) out[f] = remote[f];
     else if (f === 'style') out.style = mergeObject(base.style, local.style, remote.style);
+    else if (f === 'text') out.text = mergeText(base.text, local.text, remote.text).slice(0, TEXT_MAX);
   }
   return out;
 }

@@ -1,5 +1,6 @@
 // Le tableau ouvert et Grist : lire, écrire ce qui a changé, reprendre ce que les autres ont fait. Une seule opération à la fois : une lecture n'est jamais comparée à un état qu'une
 // écriture est en train de changer. La fusion se fait élément par élément et champ par champ (js/core/rows.js) : deux personnes sur deux notes ne se gênent jamais.
+import { same } from '../core/model.js';
 import { isOf, ownedBy, parseSettings, pullPlan, pushPlan, TABLES } from '../core/rows.js';
 
 export class BoardSync {
@@ -16,6 +17,9 @@ export class BoardSync {
     this.answering = false; // la table des réponses existe-t-elle ? (elle est plus récente que les autres)
     this.onExtras = () => {};
     this.held = () => false; // un élément en plein geste : la relecture le laisse tranquille
+    this.kept = () => false; // un élément où l'on écrit : la relecture le met à jour, mais ne le retire pas
+    this.stamp = () => null; // l'annonce aux autres, envoyée avec l'écriture : ils la voient un aller-retour plus tôt
+    this.onOwed = () => {}; // la fusion a remis à l'écran ce que Grist n'a pas (encore) : à écrire
     this.cost = 0; // la durée de la dernière lecture (ms) : la cadence de fond s'y adapte
     this.last = Promise.resolve();
   }
@@ -61,7 +65,8 @@ export class BoardSync {
       if (!plan.actions.length) return false;
       const stamp = ['UpdateRecord', TABLES.boards, this.board.id, { ModifiedAt: Math.floor(Date.now() / 1000), ModifiedBy: this.author?.() ?? '' }];
       let answers;
-      try { answers = await this.port.apply([...plan.actions, stamp]); } catch (error) {
+      const news = this.stamp();
+      try { answers = await this.port.apply([...plan.actions, stamp, ...(news ? [news] : [])]); } catch (error) {
         await this.#pull(true).catch(() => {}); // une ligne qu'une autre personne vient de retirer fait refuser tout le lot : on relit, l'essai suivant part d'un état juste
         throw error;
       }
@@ -74,7 +79,9 @@ export class BoardSync {
     const started = performance.now();
     const rows = this.#mine(await this.port.rows(TABLES.elements));
     this.cost = performance.now() - started;
-    this.store.applyRemote(pullPlan(this.base, rows, key => this.store.get(key), key => !all && this.held(key)));
+    const changes = pullPlan(this.base, rows, key => this.store.get(key), key => !all && this.held(key), key => !all && (this.held(key) || this.kept(key)));
+    this.store.applyRemote(changes);
+    if (changes.some(([key, el]) => el && !same(el, this.base.get(key).el))) this.onOwed();
     await this.#extras();
     await this.#loadImages();
   }

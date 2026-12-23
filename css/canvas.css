@@ -103,7 +103,7 @@
 
 /* ---------- les autres ---------- */
 .bp-peer-sel { outline: 2px solid var(--peer, var(--accent)); outline-offset: 2px; }
-.bp-cursor { position: absolute; top: 0; left: 0; transition: transform .35s linear; }
+.bp-cursor { position: absolute; top: 0; left: 0; transition: transform .25s linear; }
 .bp-cursor path { fill: var(--c-strong); stroke: var(--surface); stroke-width: 1.5; }
 .bp-cursor svg { display: block; margin: -2px 0 0 -4px; }
 .bp-cursor span { position: absolute; left: 14px; top: 16px; padding: 1px 7px; font-size: 11px; white-space: nowrap; background: var(--c-strong); color: var(--bp-on-strong); border-radius: var(--radius-pill, 99px); }

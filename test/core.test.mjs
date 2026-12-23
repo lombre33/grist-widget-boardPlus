@@ -148,3 +148,42 @@ test('notes vers tâches : jamais une colonne absente ni une formule', () => {
   const c = normalize({ ...note('a'), ...noteToCard(note('a'), { kind: 'row' }) }); assert.equal(c.key, 'a'); assert.equal(c.type, 'card');
   assert.equal(tuesdayMappings([{ Name: 'P', Source: 'Taches', ColTitle: 'Titre', ColDue: 'Perdue' }], [tasks]).get('Taches').cols.due, undefined);
 });
+
+test('écrire au même instant dans la même note : la seconde écriture recouvre la première, qui revient', () => {
+  const g = grist(); const A = client(g); const B = client(g);
+  A.s.add(note('n', 0, 0)); A.s.set('n', { text: 'Jour' }); A.push(); B.pull();
+  A.s.set('n', { text: 'Ordre du Jour' }); B.s.set('n', { text: 'Jour J', style: { bold: true } });
+  A.push(); B.push(); // B n'a pas lu A
+  assert.equal(g.list()[0].Text, 'Jour J', 'Grist a gardé la dernière');
+  A.pull(); assert.equal(A.s.get('n').text, 'Ordre du Jour J'); assert.equal(A.s.get('n').style.bold, true);
+  A.push(); B.pull(); assert.equal(B.s.get('n').text, 'Ordre du Jour J'); assert.deepEqual(B.push(), []); A.pull(); assert.deepEqual(A.push(), []);
+});
+for (const people of [2, 3]) test(`${people} personnes tapent dans la même note, dans n'importe quel ordre : rien ne se perd et les écrans finissent pareils`, () => {
+  let seed = 11; const random = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 65536) % n; };
+  for (let round = 0; round < 300; round++) {
+    const g = grist(); const all = Array.from({ length: people }, () => client(g));
+    all[0].s.add(note('n')); all[0].s.set('n', { text: '-----' }); all[0].push(); for (const c of all) c.pull();
+    const typed = all.map(() => 0);
+    for (let i = 0; i < 25; i++) {
+      const who = random(people); const c = all[who]; const what = random(4);
+      if (what < 2) { const t = c.s.get('n').text; const at = random(t.length + 1); c.s.set('n', { text: t.slice(0, at) + 'ABC'[who] + t.slice(at) }); typed[who]++; } else if (what === 2) c.push(); else c.pull();
+    }
+    for (let i = 0; i < 6; i++) for (const c of all) { c.pull(); c.push(); }
+    const texts = all.map(c => c.s.get('n').text);
+    assert.equal(new Set([...texts, g.list()[0].Text]).size, 1);
+    // À deux, le compte est exact ; à trois au même instant, une lettre peut, rarement, revenir deux fois.
+    typed.forEach((n, i) => { const got = texts[0].split('ABC'[i]).length - 1; assert.ok(people === 2 ? got === n : got >= n, `${'ABC'[i]} : ${got} pour ${n}, ${texts[0]}`); });
+  }
+});
+test('annuler sa frappe laisse ce que l\'autre a écrit entre-temps dans la même note', () => {
+  const g = grist(); const A = client(g); const B = client(g);
+  A.s.add(note('n')); A.s.set('n', { text: 'Base' }); A.push(); B.pull();
+  A.s.begin(); A.s.set('n', { text: 'Base moi' }); B.s.set('n', { text: 'toi Base' }); B.push(); A.pull(); assert.equal(A.s.get('n').text, 'toi Base moi');
+  A.s.set('n', { text: 'toi Base moi !' }); A.s.end(); A.s.undo(); assert.equal(A.s.get('n').text, 'toi Base'); A.s.redo(); assert.equal(A.s.get('n').text, 'toi Base moi !');
+  B.s.set('n', { text: 'toi Base, fin' }); B.push(); A.pull(); A.s.undo(); assert.equal(A.s.get('n').text, 'toi Base, fin');
+});
+test('une ancienne version de l\'app, sans tours, se lit et s\'écrit comme avant', () => {
+  const g = grist(); const A = client(g); A.s.add(note('n')); A.push(); A.s.set('n', { text: 'un' }); A.push();
+  g.list()[0].Text = 'un deux'; A.pull(); assert.equal(A.s.get('n').text, 'un deux');
+  g.list()[0].Style = '{"bold":true}'; g.list()[0].Text = 'trois'; A.pull(); assert.equal(A.s.get('n').text, 'trois'); assert.deepEqual(A.s.get('n').style, { bold: true }); assert.deepEqual(A.push(), []);
+});
