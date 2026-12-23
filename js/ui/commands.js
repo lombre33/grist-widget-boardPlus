@@ -8,9 +8,11 @@ import { masterParts } from '../core/components.js';
 import { isMermaid, isOutline, readMap } from '../core/mindread.js';
 import { isImageUrl } from '../core/video.js';
 import { toList } from '../core/listing.js';
+import { hideMoves, showMoves } from '../core/hide.js';
 import { canSort, sortLayout } from '../core/sorting.js';
 import { fromTemplate } from '../core/templates.js';
 import { fromText, pack, unpack } from '../core/clipboard.js';
+import { say } from './widgets.js';
 
 // Un lien copié ou glissé depuis une page porte son titre : `<a href>titre</a>`. Lu dans un document à part, où rien ne s'exécute ni ne se charge.
 export function linkName(html, url) {
@@ -89,6 +91,25 @@ export class Commands {
   lock(on) {
     if (!this.#can()) return;
     this.store.update(this.list.map(el => ({ key: el.key, style: { locked: on || undefined } })));
+    this.app.emit('selection');
+  }
+  // Cacher vaut pour tout le monde ; un seul message à la fois propose de revenir, et le bouton œil près du zoom reste là tant que quelque chose est caché.
+  hide() {
+    const keys = this.free.map(el => el.key);
+    if (!this.#can() || !keys.length) return;
+    const { t } = this.app;
+    this.store.update(hideMoves(keys, this.store.list(), this.store.kin));
+    this.told?.();
+    this.told = say(t('hide.done'), { action: { label: t('hide.show'), run: () => this.show(keys) } });
+    this.app.emit('selection');
+    if (!this.app.sel.size) this.app.stage.focus({ preventScroll: true });
+  }
+  show(keys = null) {
+    if (!this.#can()) return;
+    this.told?.();
+    const moves = showMoves(keys, this.store.list());
+    this.store.update(moves);
+    this.app.select((keys ?? moves.map(m => m.key)).filter(k => this.store.has(k)));
     this.app.emit('selection');
   }
   group() { if (this.free.length > 1) { const g = newKey(); this.patch(() => ({ group: g })); } }

@@ -60,6 +60,8 @@ textarea.bp-input { height: auto; padding: 7px 9px; resize: vertical; width: 100
 
 /* ---------- messages ---------- */
 .bp-toasts { position: absolute; z-index: var(--z-tip); left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; width: max-content; max-width: calc(100% - 32px); pointer-events: none; }
+/* Étroit : le message passe au-dessus du zoom et du bouton œil. */
+@media (max-width: 760px) { .bp-toasts { bottom: 62px; } }
 .bp-toast { display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; background: var(--text); color: var(--surface); border-radius: var(--radius-panel, 10px); box-shadow: var(--shadow-float); pointer-events: auto; max-width: 560px; }
 .bp-toast-bad { background: var(--danger-soft); color: var(--danger-ink); border: 1px solid var(--danger); }
 .bp-toast button { flex: none; border: 0; background: transparent; color: inherit; border-radius: var(--radius-sm); padding: 4px 6px; }

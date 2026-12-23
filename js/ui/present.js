@@ -10,6 +10,7 @@ export class Presenter {
   constructor(app) { this.app = app; this.node = h('div', { class: 'bp-present bp-float-bar', hidden: true }); app.on('language', () => this.render()); app.on('state', () => { if (app.mode !== 'present') this.node.hidden = true; }); }
   async start(from = null) {
     const { app } = this;
+    app.store.see(false);
     this.slides = readingOrder(app.store.frames().filter(f => !app.store.folded(f) && !app.store.hidden.has(f.key))).map(f => f.key);
     if (!this.slides.length) {
       const go = await Dialogs.confirm({ title: app.t('present.empty'), message: app.t('present.emptyWhy'), confirmLabel: app.t('present.makeFrame') });

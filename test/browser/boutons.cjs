@@ -115,6 +115,7 @@ module.exports = test => {
     await t.page.getByRole('menuitemcheckbox', { name: 'Français' }).click();
     assert.match(await t.page.locator('[data-id="present"]').innerText(), /Présenter/);
   });
+  test('boutons : l\'œil et son menu', async t => { await spy(t); await t.page.evaluate(() => { const app = window.bpApp; app.select(app.store.list().filter(o => o.type === 'note').slice(0, 2).map(o => o.key)); app.commands.hide(); }); await every(t, async () => { await t.page.evaluate(() => { const c = window.bpApp.camera; c.goto(37, 21, 0.83, false); }); await t.page.click('.bp-zoom [data-id="hidden"]'); }, { where: 'œil' }); });
   test('boutons : le zoom et son menu', async t => { await spy(t); await every(t, async () => { await t.page.evaluate(() => { const c = window.bpApp.camera; c.goto(37, 21, 0.83, false); }); await t.page.click('.bp-zoom [data-id="zoom"]'); }, { where: 'zoom' }); });
   test('boutons : le clic droit dans le vide et tout le volet « Ajouter »', { height: 800 }, async t => {
     await t.clear(); await BORN['note à l\'outil'](t); await esc(t, 2); await spy(t);

@@ -68,7 +68,8 @@ export class Files {
     for (const f of others) await this.importFile(f, at);
   }
   addPdf(file, at = null) { this.pdfWindow ??= new PdfWindow(this.app); return this.pdfWindow.open(file, at); }
-  async addImages(files, at = null) {
+  // `origin` : d'où vient l'image d'une page de Publipostage+, pour la refaire plus tard (js/ui/page-live.js).
+  async addImages(files, at = null, origin = null) {
     const { app } = this;
     const { t } = app;
     const made = [];
@@ -80,7 +81,7 @@ export class Files {
       const key = newKey();
       const k = Math.min(1, 420 / Math.max(img.w, img.h));
       items.push({ key, name: f.name, data: img.data });
-      made.push(normalize({ type: 'image', x, y: 0, w: Math.max(24, img.w * k), h: Math.max(24, img.h * k), text: f.name.replace(/\.\w+$/, ''), style: { image: key }, by: app.me.name }));
+      made.push(normalize({ type: 'image', x, y: 0, w: Math.max(24, img.w * k), h: Math.max(24, img.h * k), text: f.name.replace(/\.\w+$/, ''), style: { image: key, ...(origin ? { page: origin } : {}) }, by: app.me.name }));
       x += img.w * k + 20;
     }
     if (!made.length || !(await this.store(items))) return;
@@ -154,13 +155,13 @@ export class Files {
     const kept = new Set(keys);
     return all.filter(el => kept.has(el.key) || (el.type === 'line' && kept.has(el.from) && kept.has(el.to)));
   }
-  seen() { return this.scene().filter(el => !this.app.store.hidden.has(el.key)); }
+  seen() { return this.scene().filter(el => !this.app.store.unseen.has(el.key)); }
   svg(list, frame = null) { const { app } = this; return toSvg(list, { frame, get: k => app.store.get(k), measure, imageOf: el => app.sync.images.get(el.style.image), ratioOf: el => app.renderer.ratios.get(el.style.image), dataOf: el => app.cards.data(el.link, app.lang), cardOf: el => app.renderer.cardContent(el), activityOf: el => app.activities.sketch(el) }); }
   // Avant tout dessin : les polices, la vraie proportion des images et les graphiques, même de ce qui n'est jamais passé à l'écran (loin de la vue, ou dans un cadre caché).
   async ready(list) {
-    const { fonts, sync, renderer, charts } = this.app;
+    const { fonts, sync, renderer, charts, reports } = this.app;
     const unseen = [...new Set(list.map(el => el.style.image))].filter(k => k && sync.images.get(k) && !renderer.ratios.has(k));
-    await Promise.all([fonts.ready(list), charts.ready(list), ...unseen.map(async k => { try { const img = await loadImage(sync.images.get(k)); if (img.naturalHeight) renderer.ratios.set(k, img.naturalWidth / img.naturalHeight); } catch (error) { /* une image illisible laisse sa place vide */ } })]);
+    await Promise.all([fonts.ready(list), charts.ready(list), reports.ready(list), ...unseen.map(async k => { try { const img = await loadImage(sync.images.get(k)); if (img.naturalHeight) renderer.ratios.set(k, img.naturalWidth / img.naturalHeight); } catch (error) { /* une image illisible laisse sa place vide */ } })]);
   }
   async paint(list, frame = null) {
     await this.ready(list);
@@ -199,13 +200,13 @@ export class Files {
   // Le PDF dans une ligne : celle de la carte choisie, si elle peut le recevoir.
   attach(keys = null) {
     const { app } = this;
-    const list = this.scene(keys).filter(el => !app.store.hidden.has(el.key));
+    const list = this.scene(keys).filter(el => !app.store.unseen.has(el.key));
     if (!list.length) { say(app.t('export.empty')); return; }
     const rows = keys ? list.filter(el => el.link?.kind === 'row').map(el => el.link) : [];
     this.attachWindow ??= new AttachWindow(app);
     this.attachWindow.open(async () => ({ blob: await this.pdf(list), name: `${slug(app.board?.name || app.t('board.untitled'))}.pdf` }), rows.length === 1 ? rows[0] : null);
   }
-  // Une image montre ce que montre l'écran : ce qui est replié n'y est pas. Un fichier à rouvrir et une carte mentale gardent tout.
+  // Une image montre ce que montre l'écran : ce qui est replié n'y est pas. Une carte mentale garde ce qui est replié, pas ce que l'œil cache ; un fichier à rouvrir garde tout.
   // format : 'png' | 'svg' | 'board' | 'excalidraw' | 'pdf' | 'gfs' (le PDF rangé dans GFS). keys : la sélection, ou tout.
   async export(format, keys = null) {
     const { app } = this;
@@ -215,9 +216,9 @@ export class Files {
     const sheet = only.length === 1 && isSheet(only[0]) ? only[0] : null;
     const list = sheet ? this.inside(sheet) : this.scene(keys);
     if (!list.length) { say(t('export.empty')); return; }
-    const seen = list.filter(el => !app.store.hidden.has(el.key));
+    const seen = list.filter(el => !app.store.unseen.has(el.key));
     const name = slug(sheet?.text || app.board?.name || t('board.untitled'));
-    if (format === 'mind') { app.mind.export(list, (data, f) => { try { download(new Blob([data], { type: `${f.mime};charset=utf-8` }), `${name}.${f.ext}`); } catch (error) { say(t('export.failed'), { bad: true }); } }); return; }
+    if (format === 'mind') { app.mind.export(list.filter(el => !app.store.away.has(el.key)), (data, f) => { try { download(new Blob([data], { type: `${f.mime};charset=utf-8` }), `${name}.${f.ext}`); } catch (error) { say(t('export.failed'), { bad: true }); } }); return; }
     const json = value => new Blob([JSON.stringify(value)], { type: 'application/json' });
     try {
       if (format === 'gfs') { await this.deposit(await this.pdf(seen), `${name}.pdf`); return; }

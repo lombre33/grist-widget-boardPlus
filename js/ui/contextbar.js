@@ -10,7 +10,9 @@ import { canPreview, SITES, videoOf, watchUrl } from '../core/video.js';
 import { KINDS, listOf } from '../core/listing.js';
 import { canSort, SORTS } from '../core/sorting.js';
 import { recordButton } from './record.js';
+import { isReport } from '../core/report.js';
 import { fileButtons } from './apps.js';
+import { pageButtons } from './page-live.js';
 import { bar, button, divider } from './widgets.js';
 import { closeFloating, openPanel, openMenu } from './menu.js';
 import { caps, dashes, fills, group, routes, shapeIcon, shapes, sizes, swatches, widths } from './styles.js';
@@ -52,7 +54,8 @@ export class ContextBar {
     if (list.length === 1 && app.map.grows(list[0])) y = Math.min(y, p.y + u.h * app.camera.z / 2 - 46 - tall); // au-dessus des « + » de ses bords
     if (y < safeTop) y = p.y + u.h * app.camera.z + 30;
     y = this.beside(list, w, tall, y, p, u) ?? y;
-    if (y > r.height - tall - 8) y = Math.max(safeTop, Math.min(p.y + 8, r.height - tall - 8));
+    // Sans place dehors, la barre se pose dedans : en haut, sauf sur un rapport, dont l'en-tête porte les filtres.
+    if (y > r.height - tall - 8) y = Math.max(safeTop, Math.min(p.y + (list.length === 1 && isReport(list[0].link) ? Infinity : 8), r.height - tall - 8));
     // Entre les volets ouverts quand la barre y tient, sinon n'importe où.
     const room = [app.studio?.open ? app.studio.node.offsetLeft + app.studio.node.offsetWidth + 6 : safeLeft, r.width - 8 - (app.props?.open ? app.props.node.offsetWidth + 6 : 0)];
     const [low, high] = room[1] - room[0] >= w ? [room[0], room[1] - w] : [Math.min(safeLeft, r.width - w - 8), r.width - w - 8];
@@ -79,7 +82,12 @@ export class ContextBar {
     const spots = [Math.min(...near.map(b => b.y)) - tall - 14, Math.max(p.y + u.h * z + 16, ...near.map(b => b.y + b.h)) + 14];
     return spots.filter(at => at >= this.top && at + tall <= app.camera.rect.height - 8 && Math.abs(at - p.y) < 280).sort((a, b) => Math.abs(a - p.y) - Math.abs(b - p.y))[0] ?? null;
   }
-  locked() { const { app } = this; return [button({ id: 'unlock', icon: 'unlock', text: app.t('do.unlock'), run: () => app.commands.lock(false) }), this.more()]; }
+  eye(list) {
+    const { t, commands } = this.app;
+    const away = list.every(el => el.style.hidden);
+    return button({ id: 'hide', icon: away ? 'eye' : 'eyeOff', ...(away ? { text: t('hide.show') } : {}), label: t(away ? 'hide.show' : 'hide.do'), key: t('key.hide'), run: () => (away ? commands.show(list.map(el => el.key)) : commands.hide()) });
+  }
+  locked() { const { app } = this; const list = app.selected(); return [list.every(el => el.style.hidden) && this.eye(list), button({ id: 'unlock', icon: 'unlock', text: app.t('do.unlock'), run: () => app.commands.lock(false) }), this.more()].filter(Boolean); }
   more() { const { app } = this; return button({ id: 'more', icon: 'more', label: app.t('do.more'), menu: true, run: n => openMenu(n, app.selectionMenu(), { label: app.t('do.more') }) }); }
 
   buttons(list) {
@@ -106,7 +114,7 @@ export class ContextBar {
     if (notes.length) parts.push(button({ id: 'tasks', icon: 'task', label: t('do.tasks', { n: notes.length }), run: () => app.makeTasks(notes) }), button({ id: 'events', icon: 'event', label: t('do.events', { n: notes.length }), run: () => app.makeEvents(notes) }));
     if (list.length > 1) parts.push(divider(), this.arrange(), button({ id: 'group', icon: 'group', ...(list[0].group && list.every(el => el.group === list[0].group) ? { label: t('do.ungroup'), key: t('key.ungroup'), active: true, run: () => app.commands.ungroup() } : { label: t('do.group'), key: t('key.group'), run: () => app.commands.group() }) }));
     if (single && single.type !== 'line') parts.push(button({ id: 'comment', icon: 'comment', label: t('tool.comment'), run: () => app.comments.compose({ x: single.x + single.w, y: single.y }, single.key) }));
-    parts.push(divider(), app.design.active && button({ id: 'props', icon: 'settings', label: t('props.open'), active: Boolean(app.props?.open), run: () => app.openProps(!app.props?.open) }), button({ id: 'delete', icon: 'trash', label: t('do.delete'), key: t('key.delete'), run: () => app.commands.remove() }), this.more());
+    parts.push(divider(), app.design.active && button({ id: 'props', icon: 'settings', label: t('props.open'), active: Boolean(app.props?.open), run: () => app.openProps(!app.props?.open) }), this.eye(list), button({ id: 'delete', icon: 'trash', label: t('do.delete'), key: t('key.delete'), run: () => app.commands.remove() }), this.more());
     return parts;
   }
   pop(id, look, label, content, dot = null) {
@@ -129,7 +137,7 @@ export class ContextBar {
   }
   special(el) {
     const { app } = this;
-    if (el.type === 'image') return [button({ id: 'alt', icon: 'edit', label: app.t('do.alt'), run: () => app.describeImage(el) })];
+    if (el.type === 'image') return [button({ id: 'alt', icon: 'edit', label: app.t('do.alt'), run: () => app.describeImage(el) }), ...pageButtons(app, el)];
     return [isScreen(el) ? app.design.button({ id: 'play', icon: 'play', label: app.t('proto.play'), run: () => app.play(el.key) }) : button({ id: 'present', icon: 'play', label: app.t('do.presentFrom'), run: () => app.presenter.start(el.key) })];
   }
   card(el) {
@@ -139,7 +147,7 @@ export class ContextBar {
     if (video) return [button({ id: 'open', icon: 'play', text: app.t('video.play'), run: () => app.video.play(el) }), button({ id: 'site', icon: 'open', label: app.t('video.site', { site: SITES[video.site] }), run: () => window.open(watchUrl(video), '_blank', 'noopener,noreferrer') }), button({ id: 'edit', icon: 'edit', label: app.t('do.nameLink'), run: () => app.editor.start(el.key) })];
     if (isCalendar(el)) return app.calendars.buttons(el);
     if (el.link?.kind === 'url') return [open, el.link.page ? button({ id: 'page', icon: 'close', text: app.t('page.hide'), run: () => app.pages.toggle(el, false) }) : button({ id: 'page', icon: 'image', text: app.t('page.show'), reason: canPreview(el) ? null : app.t('page.https'), run: () => app.pages.toggle(el, true) }), el.style.image && button({ id: 'unpicture', icon: 'image', label: app.t('page.noPicture'), run: () => { app.store.update([{ key: el.key, style: { image: undefined }, ...(el.link.page ? {} : { w: 260, h: 84 }) }]); app.emit('selection'); } }), button({ id: 'edit', icon: 'edit', label: app.t('do.nameLink'), run: () => app.editor.start(el.key) })];
-    return [el.link?.kind === 'row' ? recordButton(app, el) : open, ...(['file', 'chart'].includes(el.link?.kind) ? fileButtons(app, el) : []), el.link?.kind === 'row' && el.link.cols?.status && button({ id: 'status', icon: 'task', label: app.t('card.status'), menu: true, run: () => app.statusMenu(el.key) })].filter(Boolean);
+    return [el.link?.kind === 'row' ? recordButton(app, el) : open, ...(['file', 'chart', 'report'].includes(el.link?.kind) ? fileButtons(app, el) : []), el.link?.kind === 'row' && el.link.cols?.status && button({ id: 'status', icon: 'task', label: app.t('card.status'), menu: true, run: () => app.statusMenu(el.key) })].filter(Boolean);
   }
   activity(el) {
     const { t, activities } = this.app;

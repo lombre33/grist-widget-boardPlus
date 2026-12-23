@@ -86,6 +86,7 @@ function followers(list, keys, uses) {
   return style => {
     const s = { ...style };
     for (const k of ['in', 'pile']) if (s[k]) s[k] = keys.get(s[k]);
+    if (typeof s.hidden === 'string') s.hidden = keys.get(s.hidden) ?? true;
     if (s.go?.to && keys.has(s.go.to)) s.go = { ...s.go, to: keys.get(s.go.to) };
     if (s.unit) s.unit = fresh(`unit ${s.unit}`);
     if (s.master) {

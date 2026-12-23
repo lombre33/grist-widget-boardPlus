@@ -20,3 +20,29 @@
 .bp-cal-ghost { position: fixed; top: 0; left: 0; z-index: var(--z-floating-toolbar); max-width: 180px; pointer-events: none; box-shadow: var(--shadow-card); }
 /* Le visage d'une personne sur sa carte ; une photo remplit son rond. */
 .bp-node.bp-with-face { padding-left: 68px; } .bp-avatar.bp-face { position: absolute; left: 12px; top: 12px; width: 44px; height: 44px; font-size: 15px; } .bp-avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+
+/* ---------- une page de rapport vivante ---------- */
+.bp-node.bp-report { padding: 0; background: var(--surface-sunken); overflow: hidden; }
+.bp-rows-title { padding: 10px 4px 4px; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.bp-rep { position: absolute; inset: 0; display: flex; flex-direction: column; color: var(--text); font-size: 13px; }
+.bp-rep-head { flex: none; display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; background: var(--surface); border-bottom: 1px solid var(--border); } .bp-rep-head > .bp-icon { flex: none; color: var(--text-muted); }
+.bp-rep-title { min-width: 40px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; } .bp-rep-space { flex: 1; } .bp-rep-btn { --gf-btn-h: 28px; flex: none; }
+.bp-rep-chip { flex: 0 1 auto; display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 170px; height: 24px; padding: 0 8px; border: 1px solid var(--accent); border-radius: var(--radius-pill, 99px); background: var(--accent-soft); color: var(--accent-ink); font: inherit; font-size: 12px; cursor: pointer; }
+.bp-rep-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .bp-rep-chip .bp-icon { flex: none; }
+.bp-rep-body { position: relative; flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; } .bp-rep-body > .bp-rep-why { padding: 14px; }
+.bp-rep-tile { position: absolute; top: 0; left: 0; display: flex; flex-direction: column; padding: 8px 10px; overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.bp-rep-tile h4 { flex: none; margin: 0 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 600; line-height: 18px; }
+.bp-rep-in { position: relative; flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; container-type: inline-size; } .bp-rep-chart, .bp-rep-figure { overflow: hidden; } .bp-rep-plot { position: absolute; inset: 0; }
+.bp-rep-why, .bp-rep-cut { margin: 0; font-size: 12px; line-height: 1.4; color: var(--text-muted); } .bp-rep-cut { padding: 6px 0; }
+.bp-rep-value { font-size: clamp(14px, calc(150cqi / var(--signs, 5)), 28px); font-weight: 700; line-height: 34px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bp-rep-sub { margin-top: 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--text-muted); }
+.bp-rep-meter { height: 6px; overflow: hidden; border-radius: var(--radius-pill, 99px); background: var(--border); } .bp-rep-fill { display: block; height: 100%; border-radius: inherit; background: var(--accent-solid); }
+.bp-rep-fill.bp-rep-good { background: var(--good); } .bp-rep-fill.bp-rep-warn { background: var(--c-line); } .bp-rep-fill.bp-rep-bad { background: var(--danger); }
+.bp-rep-line { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; width: 100%; padding: 4px 4px 6px; border: 0; border-radius: var(--radius-xs, 3px); background: none; color: inherit; font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+.bp-rep-line .bp-rep-meter { grid-column: 1 / -1; } .bp-rep-line small { font-weight: 400; color: var(--text-muted); } .bp-rep-line:hover { background: var(--surface-sunken); } .bp-rep-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bp-rep-rest { opacity: .4; }
+.bp-rep-in table { width: 100%; border-collapse: collapse; font-size: 12px; } .bp-rep-in th, .bp-rep-in td { max-width: 220px; padding: 4px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; border-bottom: 1px solid var(--border); }
+.bp-rep-in thead :is(th, td) { position: sticky; top: 0; background: var(--surface); } .bp-rep-in th { font-weight: 600; } .bp-rep-in .bp-rep-num { text-align: right; font-variant-numeric: tabular-nums; }
+.bp-rep-in table button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; } .bp-rep-in table button:hover { text-decoration: underline; }
+.bp-rep-heat { background: color-mix(in srgb, var(--accent-solid) var(--heat, 0%), transparent); } .bp-rep-text { white-space: pre-wrap; line-height: 1.45; }
+.bp-stale { position: absolute; top: 8px; right: 8px; display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-pill, 99px); background: var(--surface); color: var(--text); font: inherit; font-size: 12px; cursor: pointer; box-shadow: var(--shadow-card); }

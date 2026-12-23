@@ -14,6 +14,8 @@ import { cardLines } from '../core/cards.js';
 import { colorFor, initials } from '../core/palette.js';
 import { canAssign, whoBadge } from './who.js';
 import { chartContent, fileContent } from './apps.js';
+import { isReport } from '../core/report.js';
+import { staleBadge } from './page-live.js';
 
 const pen = document.createElement('canvas').getContext('2d');
 export function measure(text, size, bold, font) { pen.font = `${bold ? 700 : 400} ${size}px ${fontStack(font)}`; return pen.measureText(text).width; }
@@ -67,6 +69,7 @@ export class Renderer {
     const { store, t } = this.app;
     const { hidden, kin } = store;
     n.classList.toggle('bp-folded', hidden.has(key));
+    n.classList.toggle('bp-ghost', store.seeing && store.away.has(key));
     const el = store.get(key);
     const frame = el?.type === 'frame';
     const wanted = new Map(!el ? [] : (frame ? ['title'] : sidesOf(kin, key)).map(side => [side, side]));
@@ -140,7 +143,6 @@ export class Renderer {
     const paint = hexOr(el.style.paint);
     for (const v of ['--c-soft', '--c-strong', '--c-line']) if (paint) n.style.setProperty(v, paint); else n.style.removeProperty(v);
     n.style.opacity = opacityOf(el) < 1 ? String(opacityOf(el)) : '';
-    n.classList.toggle('bp-hidden-el', Boolean(el.style.hidden));
     const shade = shadowOf(el);
     if (shade) n.classList.add(`bp-shade-${shade}`);
   }
@@ -266,6 +268,7 @@ export class Renderer {
   // ---------- cartes ----------
   card(n, el) {
     if (isCalendar(el)) { this.app.calendars.paint(n, el); return; }
+    if (isReport(el.link)) { this.app.reports.paint(n, el); return; }
     const c = this.cardContent(el);
     const page = this.app.pages.poster(n, el); // déjà chargé, il ne bouge pas : un cadre déplacé dans la page se recharge
     for (const x of [...n.childNodes]) if (x !== page) x.remove();
@@ -288,6 +291,7 @@ export class Renderer {
     if (link.kind === 'url') { let host = ''; try { host = new URL(link.url).hostname || link.url; } catch (error) { host = String(link.url ?? ''); } return { icon: 'link', kind: t('card.url'), title: el.text || host, lines: [link.url], page: Boolean(pageOf(el)), picture, body: h('div', { class: 'bp-card-sub' }, link.url) }; }
     if (isCalendar(el)) return this.app.calendars.content(el);
     if (link.kind === 'file') return fileContent(this.app, el);
+    if (isReport(link)) return this.app.reports.card(el);
     if (link.kind === 'chart') return chartContent(this.app, el);
     if (link.kind === 'person') return { icon: 'person', kind: t('kind.person'), title: link.name ?? '', face: { photo: this.app.faces.of(link) }, lines: [link.role, link.email, link.phone].filter(Boolean), body: h('div', { class: 'bp-card-sub' }, [link.role, link.email, link.phone].filter(Boolean).join(' · ')) };
     const v = cards.view(link, lang);
@@ -307,6 +311,8 @@ export class Renderer {
     const who = canAssign(el) && whoBadge(el, this.app.faces);
     if (who) n.append(who);
     if (el.link?.kind === 'url' && canHoldLink(el)) n.append(h('button', { type: 'button', tabindex: -1, class: 'bp-link', dataset: { act: 'link' }, title: `${this.app.t('do.openLink')} : ${el.link.url}` }, icon('link', 12)));
+    const old = el.type === 'image' && staleBadge(this.app, el);
+    if (old) n.append(old);
     const total = this.app.workshop?.countOf(el.key) ?? 0;
     if (!total && !this.app.workshop?.voting) return;
     if (!['note', 'card', 'image', 'shape'].includes(el.type)) return;

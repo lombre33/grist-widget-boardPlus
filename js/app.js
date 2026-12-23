@@ -20,6 +20,7 @@ import { CardData } from './grist/cards.js';
 import { AppData } from './grist/apps.js';
 import { ownerOf } from './core/apps.js';
 import { Charts } from './ui/charts.js';
+import { Reports } from './ui/report.js';
 import { Live } from './grist/live.js';
 import { buildLayout } from './ui/layout.js';
 import { ZOOM } from './ui/camera.js';
@@ -59,6 +60,7 @@ export class App {
     this.apps = new AppData(port, this.cards, this.store);
     this.apps.onChange = () => this.charts.again();
     this.charts = new Charts(this);
+    this.reports = new Reports(this);
     this.live = new Live({ port, sync: this.sync, me: this.me, state: () => this.presence(), onPeers: peers => this.peers(peers), onIdentity: me => { Object.assign(this.me, me); this.emit('extras'); }, onDenied: error => { if (isDenied(error)) this.setReadOnly(true); } });
     this.autosave = new Autosave({ exists: () => Boolean(this.board?.id), write: () => this.write(), delay: 400, maxWait: 1200 });
     this.autosave.onState(() => this.emit('save'));
@@ -68,7 +70,7 @@ export class App {
   }
   on(type, fn) { if (!this.listeners.has(type)) this.listeners.set(type, new Set()); this.listeners.get(type).add(fn); return () => this.listeners.get(type).delete(fn); }
   emit(type) { for (const fn of this.listeners.get(type) ?? []) fn(); }
-  redrawCards() { for (const el of this.store.list()) if (el.type === 'card' || el.link?.kind === 'data') this.renderer.draw(el.key); }
+  redrawCards() { for (const el of this.store.list()) if (el.type === 'card' || el.link?.kind === 'data' || el.style.page) this.renderer.draw(el.key); }
   // Dans la suite, une app n'écrit que dans ses tables et celles de la personne : pour la table d'une autre app, la raison d'être grisé ; sinon null.
   lockOf(table) { const owner = this.port.hosted ? ownerOf(table) : null; return owner ? this.t('apps.locked', { app: owner.name }) : null; }
   get lang() { return I18n.language; }
@@ -77,7 +79,8 @@ export class App {
   wire() {
     this.store.on(({ keys, remote }) => {
       if (!remote) { if (this.readOnly) return; this.autosave.touch(); this.hurry(); } else if (this.editor.key && (!keys || keys.includes(this.editor.key))) this.editor.remote();
-      const gone = [...this.sel].filter(k => !this.store.has(k));
+      const { away, seeing } = this.store;
+      const gone = [...this.sel].filter(k => !this.store.has(k) || (!seeing && away.has(k) && k !== this.editor.key));
       if (gone.length) { for (const k of gone) this.sel.delete(k); this.emit('selection'); } else if (keys?.some(k => this.sel.has(k))) this.overlay.drawSelection();
       this.overlay.drawPins();
       this.emit('elements');
@@ -314,7 +317,7 @@ export class App {
   fit(list = null, smooth = true) {
     const all = list ?? this.store.seen();
     const small = this.camera.rect.width < 760;
-    this.camera.fit(extentOf(all, k => this.store.get(k)), { smooth, max: list?.length === 1 ? Math.max(1.5, this.camera.z) : 1.25, pad: this.pads(small) });
+    this.camera.fit(extentOf(all, k => this.store.get(k)), { smooth, max: list?.length === 1 ? Math.max(1.5, this.camera.z) : 1.25, pad: this.pads(small), avoid: { left: this.zoombar.node.offsetLeft, top: this.zoombar.node.offsetTop } });
   }
   closeMenus() { return closeFloating(); }
   // L'échelle de ce qu'on crée au zoom du moment (js/core/geometry.js).
@@ -390,6 +393,7 @@ export class App {
     const { t, commands: c } = this;
     const list = this.selected();
     const locked = list.every(isLocked);
+    const away = list.every(el => el.style.hidden);
     const reason = locked ? t('why.locked') : undefined;
     const off = this.design.reason;
     const more = off ? { reason: off, explain: () => this.design.explain() } : {};
@@ -401,7 +405,7 @@ export class App {
     const folded = foldable && this.store.folded(one);
     const branch = !other && this.store.kin.kids.has(one.key);
     return [...(foldable ? [{ label: t(folded ? 'map.unfold' : 'map.fold'), icon: folded ? 'plus' : 'minus', key: folded ? '+' : '−', run: () => this.map.toggle(one) }] : []), ...(branch ? [{ label: t('map.tidy'), icon: 'tidy', reason, run: () => this.map.tidy(one.key) }] : []), foldable ? null : undefined, notes.length > 1 && notes.length <= OPTION_MAX ? { label: t('activity.fromNotes'), icon: 'rapport', run: () => this.activities.fromNotes(notes) } : undefined, { label: t('do.duplicate'), icon: 'copy', key: t('key.duplicate'), reason, run: () => c.duplicate() }, { label: t('do.front'), icon: 'front', key: ']', reason, run: () => c.stack(true) }, { label: t('do.back'), icon: 'back', key: '[', reason, run: () => c.stack(false) }, null, ...design, null,
-      { label: t(locked ? 'do.unlock' : 'do.lock'), icon: locked ? 'unlock' : 'lock', key: t('key.lock'), run: () => c.lock(!locked) }, ...(list.length === 1 && canHoldLink(list[0]) ? [{ label: t('do.link'), icon: 'link', reason, run: () => this.setLink(list[0]) }] : []), ...(list.some(canAssign) ? [{ label: t('do.assign'), icon: 'person', reason, run: () => this.assign(this.contextbar.node) }] : []), { label: t('do.exportSelection'), icon: 'export', run: () => this.exportMenu([...c.moving(), ...this.sel]) }, null,
+      { label: t(locked ? 'do.unlock' : 'do.lock'), icon: locked ? 'unlock' : 'lock', key: t('key.lock'), run: () => c.lock(!locked) }, away ? { label: t('hide.show'), icon: 'eye', key: t('key.hide'), run: () => c.show(list.map(el => el.key)) } : { label: t('hide.do'), icon: 'eyeOff', key: t('key.hide'), reason, run: () => c.hide() }, ...(list.length === 1 && canHoldLink(list[0]) ? [{ label: t('do.link'), icon: 'link', reason, run: () => this.setLink(list[0]) }] : []), ...(list.some(canAssign) ? [{ label: t('do.assign'), icon: 'person', reason, run: () => this.assign(this.contextbar.node) }] : []), { label: t('do.exportSelection'), icon: 'export', run: () => this.exportMenu([...c.moving(), ...this.sel]) }, null,
       { label: t('do.delete'), icon: 'trash', key: t('key.delete'), danger: true, reason, run: () => c.remove() }];
   }
   contextMenu(e, key) {

@@ -98,7 +98,7 @@ module.exports = bare => {
     const row = t.page.locator('.bp-layer').last();
     await row.hover();
     await row.getByRole('button', { name: 'Masquer' }).click();
-    assert.equal(await t.page.locator('.bp-hidden-el').count(), 1);
+    assert.equal(await t.page.locator('.bp-world .bp-folded').count(), 1); assert.equal((await t.page.locator('.bp-zoom [data-id="hidden"]').innerText()).trim(), '1');
     await t.page.waitForTimeout(80);
     const title = await t.page.locator('.bp-layer-name').last().getAttribute('title');
     await t.page.locator('.bp-layer').last().hover();

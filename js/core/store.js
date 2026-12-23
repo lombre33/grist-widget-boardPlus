@@ -2,6 +2,7 @@
 // geste) ; ce qui vient de Grist passe par `applyRemote`, qui n'entre jamais dans la pile d'annulation.
 import { canon, diff, merge, normalize, round, same } from './model.js';
 import { foldState, hiddenOf, kinship } from './branch.js';
+import { awayOf } from './hide.js';
 import { mergeText } from './textmerge.js';
 
 const LIMIT = 200;
@@ -19,6 +20,8 @@ export class Store {
   born = null; // (element) -> element : ce qu'un élément neuf reçoit de la séance en cours (js/core/session.js)
   #kin = null;
   #hidden = null;
+  #away = null;
+  #seeing = false; // les éléments cachés par l'œil se voient en transparence, sur cet écran seulement
   #peeks = new Map(); // plié ou déplié pour cet écran seulement (lecture seule, présentation)
 
   get size() { return this.#els.size; }
@@ -36,7 +39,12 @@ export class Store {
   get kin() { this.#kin ??= kinship(this.list()); return this.#kin; }
   // false, true, ou les côtés repliés d'un sujet (« w »).
   folded(el) { const value = this.#peeks.get(el.key) ?? el.style.fold; return value ? foldState(this.kin, el, value) : false; }
-  get hidden() { if (!this.#hidden) { const list = this.list(); this.#hidden = list.some(el => this.folded(el)) ? hiddenOf(list, el => this.folded(el), this.kin) : new Set(); } return this.#hidden; }
+  get hidden() { if (!this.#hidden) { const list = this.list(); const tucked = list.some(el => this.folded(el)) ? hiddenOf(list, el => this.folded(el), this.kin) : new Set(); this.#hidden = this.#seeing || !this.away.size ? tucked : new Set([...tucked, ...this.away]); } return this.#hidden; }
+  // Ce que l'œil cache (js/core/hide.js) ; `unseen` : ce qui ne doit jamais sortir du tableau (présentation, image, PDF), même quand cet écran le montre en transparence.
+  get away() { this.#away ??= awayOf(this.list()); return this.#away; }
+  get unseen() { const { hidden, away } = this; return this.#seeing && away.size ? new Set([...hidden, ...away]) : hidden; }
+  get seeing() { return this.#seeing; }
+  see(on) { if (on === this.#seeing) return; this.#seeing = on; this.#emit([], true); }
   seen() { const { hidden } = this; return hidden.size ? this.list().filter(el => !hidden.has(el.key)) : this.list(); }
   peek(key, state) { if (state === null) this.#peeks.delete(key); else this.#peeks.set(key, state); this.#emit([key], true); }
   unpeek() { if (this.#peeks.size) { this.#peeks.clear(); this.#emit([], true); } }
@@ -46,7 +54,7 @@ export class Store {
 
   // fn({ keys, remote }) après chaque changement.
   on(fn) { this.#subs.add(fn); return () => this.#subs.delete(fn); }
-  #emit(keys, remote = false) { this.#sorted = this.#kin = this.#hidden = null; for (const fn of [...this.#subs]) fn({ keys, remote }); }
+  #emit(keys, remote = false) { this.#sorted = this.#kin = this.#hidden = this.#away = null; for (const fn of [...this.#subs]) fn({ keys, remote }); }
 
   load(list) {
     this.#els = new Map(list.map(el => { const n = normalize(el); return [n.key, n]; }));
@@ -54,6 +62,7 @@ export class Store {
     this.#redo = [];
     this.#open = null;
     this.#peeks.clear();
+    this.#seeing = false;
     this.#emit(null, true);
   }
 

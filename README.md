@@ -16,6 +16,7 @@ Au premier tableau, Board+ demande votre accord avant de créer ses tables (`Boa
 
 - **Poser et relier** : double-clic pour une note, Tab pour la suivante ; formes, textes, cadres, images, crayon et surligneur ; un point bleu tiré vers un autre élément le relie.
 - **Tout ajouter d'un clic droit** : « Ajouter » ouvre son deuxième volet au survol, et l'élément se pose à cet endroit. La touche A ouvre le même menu.
+- **Cacher avec l'œil** : dans la barre de la sélection, au clic droit ou Ctrl+Maj+H. C'est caché pour tout le monde, et absent de la présentation, des images et des PDF. Un bouton œil avec le nombre d'éléments cachés reste alors près du zoom : en réafficher un, tous, ou les voir en transparence sur son écran
 - **Replier et déplier** : un bouton − ou + sur chaque sujet qui a des branches et sur chaque cadre, avec le nombre d'éléments cachés ; la carte se resserre et se rouvre à l'identique.
 - **Cocher** : une ligne qui commence par `[ ]` devient une case, à cocher d'un clic.
 - **Coller** : une liste donne une note par ligne, un tableau une grille de notes, une adresse une carte de lien, une image une image.
@@ -38,7 +39,8 @@ Au premier tableau, Board+ demande votre accord avant de créer ses tables (`Boa
 - **Voir un site** : sur la carte d'un lien, « Aperçu de la page » montre le site figé, sans ses scripts. Certains sites le refusent : collez alors une capture sur la carte.
 - **Travailler avec les autres apps** : poser des tâches ou des événements rangés par statut, par personne ou par mois ; corriger une ligne depuis sa carte ; changer des notes en tâches ou en événements d'un agenda.
 - **Voir les autres apps de la suite** : un projet de Tuesday montre son avancement, un agenda de Calendar+ ses prochains événements, un formulaire de Form+ ses réponses, un rapport de Grist BI et un document de Publipostage+ leur carte. « Poser le contenu » pose les tâches, les événements, les réponses en notes ou les graphiques. Les cartes se mettent à jour seules.
-- **Dans Grist Factory Suite** : les graphiques de Grist BI (extension « Graphique ») et l'image d'une page remplie par Publipostage+.
+- **Une page entière de Grist BI, vivante** : « Insérer », « Graphique », « Rapports entiers ». Chiffres, tableaux et graphiques suivent les données ; un clic sur une valeur filtre les autres tuiles, chacun pour soi. Sans l'extension « Graphique », les chiffres et les tableaux restent.
+- **Dans Grist Factory Suite** : les graphiques de Grist BI (extension « Graphique ») et l'image d'une page remplie par Publipostage+, qui prévient quand sa ligne a changé et se refait d'un clic.
 - **Télécharger depuis l'explorateur de la suite** : un tableau donne son fichier Board+ (`.json`, que « Importer » rouvre) et son PDF, seul ou avec tout un dossier.
 - **Relier au web** : une adresse sur une note, une forme, un texte ou une image ; sa pastille l'ouvre.
 - **Exporter et importer** : PNG, PDF, SVG, fichier Board+, format Excalidraw. Le PDF est fait de tracés et de lettres : net à toute taille, ses textes se cherchent et se copient, ses liens se cliquent.

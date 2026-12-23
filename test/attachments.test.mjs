@@ -75,3 +75,13 @@ test('l\'export montre la photo ou les initiales, sans toucher aux autres cartes
   assert.match(draw({ photo: null }), />ZD<\/text>/);
   assert.doesNotMatch(draw(undefined), /<image|>ZD</);
 });
+test('quelques colonnes d\'une table : une seule demande, en lecture ; null quand le serveur refuse, pour que la table se lise entière', async () => {
+  const ok = lab({ json: { records: [{ fields: { id: 1, Name: 'Lettre' } }] } });
+  assert.deepEqual(await ok.files.columns('Publipostage_Templates', ['Name']), [{ id: 1, Name: 'Lettre' }]);
+  assert.deepEqual(ok.asked, [{ readOnly: true }]);
+  assert.ok(ok.calls[0].url.endsWith(`&q=${encodeURIComponent('select "id", "Name" from "Publipostage_Templates"')}`) && ok.calls[0].credentials === 'omit');
+  assert.equal(await lab({ status: 403 }).files.columns('T', ['Name']), null);
+  assert.equal(await lab({ json: {} }).files.columns('T', ['Name']), null);
+  assert.equal(await lab({ baseUrl: 'https://ailleurs.example/api' }).files.columns('T', ['Name']), null);
+  assert.equal(await ok.files.columns('T"; drop', ['Name']), null);
+});

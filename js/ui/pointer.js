@@ -40,7 +40,8 @@ export class Pointer {
 
   down(e) {
     const { app } = this;
-    if (e.target.closest('.bp-ui') && !(e.button && e.target.closest('.bp-starts'))) return; // un clic droit ou la molette sur un départ vaut pour le tableau
+    const live = e.target.closest('.bp-ui');
+    if (live && !(e.button && live.closest('.bp-starts')) && !(live.closest('.bp-rep') && this.over(e))) return; // un clic droit ou la molette sur un départ vaut pour le tableau
     const pin = e.target.closest('[data-comment]');
     if (pin) { app.comments.open(pin.dataset.comment); return; }
     if (e.pointerType === 'touch') { this.touches.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (this.touches.size === 2) { this.abort(); this.gesture = this.pinch(); return; } }
@@ -55,6 +56,8 @@ export class Pointer {
     if (e.pointerType === 'touch') this.press(e);
     app.gesture = Boolean(this.gesture && !this.gesture.quiet);
   }
+  // Sur un rapport vivant, le tableau garde la main pour le clic droit, la molette, l'espace, un autre outil que la flèche et le vote : on annote un rapport comme le reste.
+  over(e) { const { app } = this; return Boolean(e.button || this.space || (app.mode !== 'present' && (app.tool !== 'select' || app.workshop.voting))); }
   spot(e) { const top = document.elementsFromPoint(e.clientX, e.clientY).find(n => n.closest('.bp-node:not([data-type="line"]), .bp-float-bar, .bp-studio, .bp-props')); return top?.closest('.bp-link, .bp-play, .bp-page-show, .bp-fold, .bp-tick') ?? null; }
   begin(e) {
     const { app } = this;

@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TYPES, canHoldLink, cloneAll, merge, normalize } from '../js/core/model.js';
 import { below, foldFrame, hiddenOf, kinship } from '../js/core/branch.js';
+import { hiddenHeads, hideMoves, showMoves } from '../js/core/hide.js';
 import { pack, unpack } from '../js/core/clipboard.js';
 import { fromExcalidraw, toExcalidraw } from '../js/core/excalidraw.js';
 import { isCalendar, monthView } from '../js/core/calendar.js';
@@ -12,6 +13,7 @@ import { FORMATS } from '../js/core/mindwrite.js';
 import { fromRow, toRow } from '../js/core/rows.js';
 import { pack as writeVersion, restore, unpack as readVersion } from '../js/core/versions.js';
 import { born, HIDDEN, veil, veils } from '../js/core/session.js';
+import { isReport } from '../js/core/report.js';
 import { Store } from '../js/core/store.js';
 import { Pdf } from '../js/core/pdf.js';
 import { closeFonts } from '../js/core/pdf-fonts.js';
@@ -32,23 +34,43 @@ const KINDS = {
   'lien illustré': { type: 'card', w: 320, h: 268, text: 'Une page', style: { image: 'img1' }, link: { kind: 'url', url: 'https://example.org/page' } },
   'lien avec aperçu': { type: 'card', w: 480, h: 400, text: 'Une page', link: { kind: 'url', url: 'https://example.org/page', page: true } },
   'sujet replié': { type: 'shape', text: 'Sujet', style: { shape: 'round', mind: true, fold: true } }, 'sujet replié d\'un côté': { type: 'shape', text: 'Sujet', style: { shape: 'round', mind: true, fold: 'w' } }, 'liste à cocher': { type: 'note', text: '[ ] pain\n- [x] lait' },
-  'cadre replié': { type: 'frame', text: 'Plié', w: 900, h: 44, x: -50, y: -50, style: { fold: true, tall: 700 } },
+  'note cachée': { type: 'note', text: 'Cachée', style: { hidden: true } }, 'cadre replié': { type: 'frame', text: 'Plié', w: 900, h: 44, x: -50, y: -50, style: { fold: true, tall: 700 } },
   'projet de Tuesday': { type: 'card', w: 280, h: 140, link: { kind: 'file', app: 'tuesday', id: '1', type: 'projet', name: 'Accueil' } }, 'document de Publipostage+': { type: 'card', w: 260, h: 100, link: { kind: 'file', app: 'publipostage', id: '7', type: 'document', name: 'Lettre' } },
   'événement répété': { type: 'card', link: { kind: 'row', table: 'Calendrier_Events', row: 2, as: 'event', name: 'Point', cols: { title: 'Title', start: 'Start' } } }, 'réponse en note': { type: 'note', w: 170, h: 170, text: 'Le binôme' },
   'graphique de Grist BI': { type: 'card', w: 420, h: 320, link: { kind: 'chart', app: 'bi', id: '1', tile: 'c1', name: 'Tâches par statut' } },
+  'rapport entier': { type: 'card', w: 960, h: 640, link: { kind: 'report', app: 'bi', id: '1', type: 'rapport', name: 'Suivi', page: 'p2' } },
+  'page de Publipostage+': { type: 'image', w: 300, h: 420, text: 'Lettre', style: { image: 'img1', page: { app: 'publipostage', id: '1', type: 'document', name: 'Lettre', table: 'Tasks', row: 2, sig: 'abc' } } },
   'cadre calendrier': { type: 'card', w: 700, h: 560, link: { kind: 'calendar', table: 'Calendrier_Events', month: '2026-12', cols: { title: 'Title', start: 'Start' } } },
   'note confiée, triée': { type: 'note', text: '• un\n• deux', style: { who: { name: 'Zoé Durand', email: 'z@exemple.fr' }, align: 'left' } }, 'titre de tri': { type: 'text', text: 'Rouge', style: { sorted: true, bold: true } },
   'page de PDF': { type: 'image', w: 480, h: 679, text: 'Plan (3)', style: { image: 'img1' } },   'élément à venir': { type: 'hologram', text: 'futur', style: { beam: 3 } }, 'tourné, verrouillé, groupé': { type: 'shape', text: 'x', rot: 30, group: 'g1', style: { shape: 'rect', locked: true } },
 };
+const REPORT_VIEW = { title: 'Suivi & <suite>', note: 'Sorte : Badge', tiles: [{ x: 12, y: 12, w: 300, h: 104, title: 'Total', model: { kind: 'figure', value: '96', goal: null, scale: null }, sub: '' }, { x: 12, y: 130, w: 400, h: 200, title: 'Table', model: { kind: 'grid', cols: [{ name: 'A' }, { name: 'B', number: true }], rows: [['<x>', '1']] } }, { x: 430, y: 130, w: 400, h: 200, title: 'Barres', src: 'data:image/png;base64,AAAA' }, { x: 12, y: 340, w: 400, h: 200, title: 'Refus', why: 'Pas ici' }] };
 const make = name => normalize({ key: 'k1', type: name, x: 40, y: 60, by: 'Camille', ...KINDS[name] });
 const other = () => normalize({ key: 'k2', type: 'shape', x: 700, y: 60, w: 160, h: 60, text: 'Voisin' });
 const line = () => normalize({ key: 'l1', type: 'line', from: 'k2', to: 'k1', text: 'vers' });
 const scene = name => [make(name), other(), ...(make(name).type === 'frame' ? [] : [line()])];
 const getter = list => k => list.find(el => el.key === k);
 const finite = el => { for (const v of [el.x, el.y, el.w, el.h]) assert.ok(Number.isFinite(v)); };
-const sinks = { imageOf: () => 'data:image/png;base64,AAAA', cardOf: el => ({ ...(isCalendar(el) ? { month: monthView(el.link, null, [], new Map(), 'fr') } : {}), kind: 'Carte', title: el.text || el.link?.name || '', face: el.link?.as === 'person' ? { photo: null } : undefined, lines: [], picture: el.link?.kind === 'chart' ? 'data:image/png;base64,AAAA' : null }) };
+const sinks = { imageOf: () => 'data:image/png;base64,AAAA', cardOf: el => ({ ...(isCalendar(el) ? { month: monthView(el.link, null, [], new Map(), 'fr') } : isReport(el.link) ? { report: REPORT_VIEW } : {}), kind: 'Carte', title: el.text || el.link?.name || '', face: el.link?.as === 'person' ? { photo: null } : undefined, lines: [], picture: el.link?.kind === 'chart' ? 'data:image/png;base64,AAAA' : null }) };
 
 const OPERATIONS = {
+  'cacher et remontrer'(list) {
+    const s = new Store(); s.load(list); s.update(showMoves(null, list)); s.load(s.list()); const start = s.list(); const all = () => hiddenHeads(s.list()).map(el => el.key);
+    s.update(hideMoves(['k1'], s.list(), s.kin));
+    assert.deepEqual(all(), ['k1']); assert.ok(!s.seen().some(el => ['k1', 'l1'].includes(el.key)), 'ni lui ni son trait');
+    s.see(true); assert.ok(s.seen().some(el => el.key === 'k1') && s.unseen.has('k1'), 'en transparence : vu ici, jamais exporté'); s.see(false);
+    assert.equal(toSvg(s.list().filter(el => !s.unseen.has(el.key)), { get: getter(s.list()), measure: estimate, ...sinks }).svg.includes('vers'), false);
+    // Ce qui part avec lui revient avec lui, y compris dans une copie et après une version.
+    for (const el of s.list()) assert.deepEqual(fromRow({ id: 1, ...toRow(el) }), el);
+    assert.equal(hiddenHeads(cloneAll(s.list())).length, 1);
+    assert.deepEqual(readVersion(writeVersion(s.list())).map(el => el.style.hidden), s.list().map(el => el.style.hidden));
+    s.update(showMoves(null, s.list())); assert.deepEqual(s.list(), start); s.undo(); assert.deepEqual(all(), ['k1']); s.undo(); assert.deepEqual(s.list(), start);
+    // Dans un cadre caché : il part et revient avec lui ; ce qu'on pose ensuite à la même place se voit.
+    const [el] = list; s.add(normalize({ key: 'box', type: 'frame', x: el.x - 200, y: el.y - 200, w: el.w + 400, h: el.h + 400 }));
+    s.update(hideMoves(['box'], s.list(), s.kin)); assert.ok(s.away.has('k1') && s.away.has('box')); assert.deepEqual(all(), ['box']);
+    s.add(normalize({ key: 'new', type: 'note', x: el.x, y: el.y, w: 20, h: 20 })); assert.ok(!s.hidden.has('new'));
+    s.remove(['box']); assert.ok(all().includes('k1'), 'sans son cadre, il reste dans la liste'); s.update(showMoves(all(), s.list())); assert.equal(s.away.size, 0);
+  },
   'la ligne de Grist'(list) { for (const el of list) assert.deepEqual(fromRow({ id: 1, ...toRow(el) }), el); },
   'le presse-papiers et la copie'(list) {
     const copy = cloneAll(unpack(pack(list)), { dx: 24 });
