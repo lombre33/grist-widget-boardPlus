@@ -1,19 +1,20 @@
 # GFS-ETAT : Board+
 
-Mis à jour le 2026-12-23, pour la 0.18.1 (kit 0.52.0).
+Mis à jour le 2026-12-23, pour la 0.19.0 (kit 0.52.0).
 
 ## Consignes
 - 001 · faite · 0.15.0 · « Télécharger » joué dans une copie jetable de GFS (`8c5ca67`, vrai Grist, 700 × 400) : le ZIP porte le `.json` et le PDF, rien n'est écrit dans le document pendant la fabrication (ni élément, ni date, ni présence)
 - 002 · faite · 0.18.0 · mesuré par `test/browser/composants.cjs` à 700 × 400, clair français et sombre anglais : au plus un bleu plein par écran, un seul grisé (tirets, aucune transparence, 4,5:1 au moins, la raison en infobulle et au clic), plus aucun bouton `disabled`. Rejoué dans une copie jetable de GFS (`a3bdc4a3`, 700 × 400, clair français et sombre anglais) : mêmes mesures sur l'accueil, le tableau, l'atelier, « Insérer » et « Faire participer », aucun refus du courtier
 
 ### Ce que Board+ garde de différent (002) : au porteur de décider
-- **La fenêtre « Faire participer » et ses cartes** : une couleur par sorte (sondage, quiz…), sur la liste de gauche, les pastilles et le bouton « Lancer » de la carte, qui n'est donc pas le bleu plein. Demande du porteur : l'ancienne fenêtre était terne. **Décidé par le porteur le 23/12** : les couleurs restent, moins fortes et harmonisées avec les autres fenêtres (changement en cours).
+- **La fenêtre « Faire participer » et ses cartes** : décidé par le porteur le 23/12 : on garde une touche de couleur par sorte (sondage, quiz…), mais moins. Dans la fenêtre, elle ne reste que sur la pastille de la liste, le filet de la carte et les lettres des réponses ; liste, choix, interrupteurs et boutons sont ceux des autres fenêtres. Sur le tableau, « Lancer » prend la couleur de sa carte.
 - **Les listes verticales** de « Insérer », « Faire participer » et « Versions » : dix sources ne tiennent pas dans une rangée d'onglets à 700 px. Les réglages d'un élément, eux, ont les onglets du kit.
 - **Le studio de l'extension « Design et maquettes »** : la palette de gauche (une icône et son nom dessous), les tuiles à poser, les pastilles de couleur, les rangées de choix exclusifs, les champs de mesure sans bord. C'est l'outil de dessin lui-même.
 - **La palette d'outils du tableau** : icônes de 18 px (16 px pour une icône seule ailleurs, au lieu de 14), parce que rien d'autre ne dit l'outil ; 38 px de haut au doigt.
 - **Un bouton enfoncé** (`aria-pressed`) : fond `--accent-soft`, le kit n'ayant pas cet état.
 
 ## Changements qui touchent GFS
+- 2026-12-23 · 0.19.0 · interface seulement (accueil, tableau vide, infobulles, téléphone, « Faire participer »). Ni table, ni droit, ni adresse de plus
 - 2026-12-23 · 0.18.0 · kit 0.52.0, `kit/css/composants.css` chargée en dernier (son grisé l'emporte) ; `gfs.json` : `design` pèse 96. Ni table, ni droit, ni adresse de plus
 - 2026-12-23 · 0.15.0 · `gfs.json` : `suppression.liees` (les six tables de la 001, et `Board_Versions`, arrivée en 0.11.0) ; un essai refuse une table de contenu oubliée
 - 2026-12-23 · 0.15.0 · `gfs.json` : `actions.exporter` `{ "tableau": ["json", "pdf"] }` ; `GfsLink.onFabriquer` répond aux deux, en lecture seule. Un tableau vide rend son `.json`, et dit pour le PDF qu'il n'y a rien à exporter

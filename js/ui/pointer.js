@@ -38,7 +38,7 @@ export class Pointer {
 
   down(e) {
     const { app } = this;
-    if (e.target.closest('.bp-ui')) return;
+    if (e.target.closest('.bp-ui') && !(e.button && e.target.closest('.bp-starts'))) return; // un clic droit ou la molette sur un départ vaut pour le tableau
     const pin = e.target.closest('[data-comment]');
     if (pin) { app.comments.open(pin.dataset.comment); return; }
     if (e.pointerType === 'touch') { this.touches.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (this.touches.size === 2) { this.abort(); this.gesture = this.pinch(); return; } }

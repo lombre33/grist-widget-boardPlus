@@ -1,10 +1,10 @@
 // En bas à droite : le zoom et la carte du tableau (cliquer ou glisser dedans déplace la vue).
 import { h } from '../../kit/js/dom.js';
-import { boxOf, union } from '../core/geometry.js';
+import { union } from '../core/geometry.js';
 import { extentOf } from '../core/svg.js';
-import { PALETTE } from '../core/palette.js';
 import { bar, button, divider } from './widgets.js';
 import { openMenu } from './menu.js';
+import { drawMini } from './mini.js';
 
 const [W, H] = [168, 104];
 export class ZoomBar {
@@ -45,17 +45,9 @@ export class ZoomBar {
     this.origin = { x: u.x - (W / this.scale - u.w) / 2, y: u.y - (H / this.scale - u.h) / 2 };
     const k = this.scale * 2;
     g.setTransform(k, 0, 0, k, -this.origin.x * k, -this.origin.y * k);
-    for (const el of list) {
-      if (el.type === 'line') continue;
-      const b = boxOf(el);
-      const p = PALETTE[el.color] ?? PALETTE.gray;
-      if (el.type === 'frame') { g.strokeStyle = p.strong; g.lineWidth = 2 / k; g.globalAlpha = 0.5; g.strokeRect(b.x, b.y, b.w, b.h); g.globalAlpha = 1; continue; }
-      g.fillStyle = el.type === 'note' ? p.soft : p.strong;
-      g.globalAlpha = el.type === 'note' ? 1 : 0.55;
-      g.fillRect(b.x, b.y, Math.max(b.w, 3 / k), Math.max(b.h, 3 / k));
-      g.globalAlpha = 1;
-    }
-    g.strokeStyle = getComputedStyle(canvas).color;
+    const look = getComputedStyle(canvas);
+    drawMini(g, list, key => app.store.get(key), k, look.backgroundColor);
+    g.strokeStyle = look.color;
     g.lineWidth = 3 / k;
     g.strokeRect(view.x, view.y, view.w, view.h);
   }

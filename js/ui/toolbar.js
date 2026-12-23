@@ -36,7 +36,8 @@ export class Toolbar {
     const same = this.app.tool === id;
     this.app.setTool(id);
     if (!OPTIONS.includes(id)) { closeFloating(false); return; }
-    openPanel(this.node.querySelector(`[data-id="tool-${id}"]`) ?? node, this.app.t(`tool.${id}`), this.options(id), { side: 'right', focus: same });
+    const flat = this.node.offsetWidth > this.node.offsetHeight; // en rangée, sur un téléphone
+    openPanel(this.node.querySelector(`[data-id="tool-${id}"]`) ?? node, this.app.t(`tool.${id}`), this.options(id), flat ? { focus: same } : { side: 'right', focus: same, edge: this.node });
   }
   options(id) {
     const { app } = this;

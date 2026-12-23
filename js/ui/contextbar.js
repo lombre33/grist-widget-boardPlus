@@ -46,7 +46,7 @@ export class ContextBar {
     const r = app.camera.rect;
     const p = app.camera.toScreen(u);
     const [w, tall] = [this.node.offsetWidth, this.node.offsetHeight];
-    const [safeTop, safeLeft] = [56, 60];
+    const [safeTop, safeLeft] = r.width <= 520 ? [100, 8] : [56, 60];
     let y = p.y - tall - 22;
     if (list.length === 1 && app.map.grows(list[0])) y = Math.min(y, p.y + u.h * app.camera.z / 2 - 46 - tall); // au-dessus des « + » de ses bords
     if (y < safeTop) y = p.y + u.h * app.camera.z + 30;

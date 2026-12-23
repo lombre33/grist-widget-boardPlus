@@ -81,7 +81,7 @@ module.exports = test => {
     assert.equal(await t.page.locator('.bp-banner [data-id="reveal"]').count(), 1);
     await t.page.keyboard.press('Escape');
     const size = t.page.viewportSize();
-    await put(t, size.width / 2, size.height / 2, 'Mon idée');
+    await put(t, size.width / 2, size.height * 0.25, 'Mon idée');
     assert.equal(await t.page.locator('.bp-veiled').count(), 0); assert.equal(await t.page.locator('.bp-by').count(), 0);
     await t.shot(`prive-${name}`);
     await t.page.click('[data-id="reveal"]'); await t.page.waitForTimeout(300);

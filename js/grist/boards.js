@@ -9,6 +9,14 @@ export const boardOf = r => ({ id: r.id, key: r.Key || '', name: r.Name || '', t
 export class Boards {
   constructor(port, author) { this.port = port; this.author = author; }
   async list() { return (await this.port.rows(TABLES.boards)).map(boardOf).sort((a, b) => (b.modifiedAt || 0) - (a.modifiedAt || 0)); }
+  // Les éléments de chaque tableau, pour les vignettes de l'accueil : une seule lecture pour tous.
+  async contents(boards) {
+    const rows = await this.port.rows(TABLES.elements);
+    const byId = new Map(boards.map(b => [b.id, []]));
+    const byKey = new Map(boards.filter(b => b.key).map(b => [b.key, b.id]));
+    for (const r of rows) (byId.get(r.Board) ?? (r.Board ? null : byId.get(byKey.get(r.BoardKey))))?.push(fromRow(r));
+    return byId;
+  }
   async #add(name, settings = {}) {
     const free = provisionalName((await this.list()).map(b => b.name), name);
     const key = newKey();

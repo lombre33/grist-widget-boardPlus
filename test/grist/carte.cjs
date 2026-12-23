@@ -15,7 +15,7 @@ const step = name => process.stdout.write(`ok   ${name}\n`);
   try {
     const doc = await lab.creerDocument(L, { nom: 'Carte', tables: [{ id: 'Actions', colonnes: [{ id: 'Titre', type: 'Text', isFormula: false }] }] });
     let f = await lab.ouvrir(L, doc);
-    await f.locator('button', { hasText: 'Carte mentale' }).first().click();
+    await f.locator('button:visible', { hasText: 'Carte mentale' }).first().click();
     await f.getByRole('button', { name: 'Créer les tables' }).click();
     const topic = text => f.locator('.bp-node[data-type="shape"]', { hasText: text });
     await topic('Idée 1').waitFor(); await page.waitForTimeout(500);
