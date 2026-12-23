@@ -107,6 +107,25 @@ const step = name => process.stdout.write(`ok   ${name}\n`);
     assert.deepEqual(events.map(r => [r.fields.Title, r.fields.Agenda, r.fields.Start]), [['Accueil', 1, Date.UTC(2027, 6, 1, 7) / 1000], ['Bilan', 1, Date.UTC(2027, 6, 1, 7, 30) / 1000]]);
     await until('les cartes d\'événement', async () => (await f.locator('.bp-node[data-type="card"]', { hasText: '1 juil. 2027' }).count()) === 2);
     step('des notes deviennent des événements, dans leur agenda et à la bonne heure');
+    // Une version gardée, tout effacé, puis restauré : les mêmes éléments, aux mêmes clés, dans Grist.
+    const whole = async () => (await api.table(doc.id, 'Board_Elements')).map(r => `${r.fields.Key} ${r.fields.Text} ${r.fields.X}`).sort().join('|');
+    const before = await whole();
+    const versions = async () => { await f.click('[data-id="name"]'); await f.getByRole('menuitem', { name: 'Versions' }).click(); await f.locator('#bp-versions .bp-empty-state, #bp-versions .bp-version').first().waitFor(); };
+    await versions();
+    await f.locator('#bp-versions input').fill('Repère');
+    await page.keyboard.press('Enter');
+    await f.locator('.bp-version').waitFor();
+    await page.keyboard.press('Escape');
+    await f.locator('.bp-stage').focus();
+    await page.keyboard.press('Control+a');
+    await page.keyboard.press('Delete');
+    await until('le tableau vidé', async () => (await api.table(doc.id, 'Board_Elements')).length === 0);
+    await versions();
+    await f.locator('.bp-version').click();
+    await f.locator('#bp-versions .pp-modal-primary').click();
+    await until('la version restaurée', async () => (await whole()) === before);
+    assert.deepEqual((await api.table(doc.id, 'Board_Versions')).map(r => r.fields.Name), ['Repère']);
+    step('une version gardée se restaure, élément par élément');
     // La V2 : une maquette et ses vraies lignes, la marque et sa table facultative, puis la relecture depuis Grist.
     assert.ok(!(await api.tables(doc.id)).includes('Board_Brand'), 'la table de la marque ne se crée pas toute seule');
     // Elle appartient à l'extension « design » : grisée dans Grist seul, puis la même page relue avec `?gfs=0`, où un script tient le rôle de la suite et rend un contexte.

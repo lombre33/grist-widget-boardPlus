@@ -55,7 +55,7 @@ export class TopBar {
     const locked = app.readOnly ? t('state.readOnlyWhy') : undefined;
     const back = app.board?.settings?.background ?? 'dots';
     return [
-      { label: t('board.rename'), icon: 'edit', reason: locked, run: () => app.renameBoard() }, { label: t('board.duplicate'), icon: 'copy', reason: locked, run: () => app.duplicateBoard(app.board) }, { label: t('board.templates'), icon: 'frame', reason: locked, run: () => app.pickTemplate() }, null,
+      { label: t('board.rename'), icon: 'edit', reason: locked, run: () => app.renameBoard() }, { label: t('board.duplicate'), icon: 'copy', reason: locked, run: () => app.duplicateBoard(app.board) }, { label: t('board.templates'), icon: 'frame', reason: locked, run: () => app.pickTemplate() }, { label: t('version.title'), icon: 'timer', run: () => app.versions() }, null,
       { label: t('board.export'), icon: 'export', run: () => app.exportMenu() }, { label: t('board.import'), icon: 'import', reason: locked, run: () => app.files.pick() }, null,
       { title: t('board.background') }, ...['dots', 'grid', 'none'].map(b => ({ label: t(`background.${b}`), checked: back === b, reason: locked, run: () => app.setBackground(b) })), null,
       { label: t('board.snap'), checked: app.options.snap, run: () => app.setOptions({ snap: !app.options.snap }) }, { label: t('board.map'), checked: app.options.map, run: () => app.setOptions({ map: !app.options.map }) },

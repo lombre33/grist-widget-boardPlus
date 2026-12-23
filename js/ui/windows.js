@@ -25,7 +25,7 @@ export function help({ t }) {
   win.body.replaceChildren(h('div', { class: 'bp-help' },
     rows('bar.tools', [['V', 'tool.select'], ['H', 'tool.hand'], ['N', 'tool.note'], ['T', 'tool.text'], ['R', 'tool.shape'], ['L', 'tool.line'], ['F', 'tool.frame'], ['P', 'tool.pen'], ['M', 'tool.marker'], ['E', 'tool.eraser'], ['C', 'tool.comment'], ['Q', 'activity.add'], ['A', 'add.title'], ['D', 'map.new'], ['K', 'add.link'], ['U', 'insert.image'], ['W', 'board.templates'], ['J', 'insert.task'], ['I', 'tool.insert'], ['S', 'tool.studio']]),
     rows('help.edit', [[t('key.dbl'), 'help.dbl'], ['Tab', 'help.tab'], [t('key.arrows'), 'help.sprout'], ['Alt + ↔', 'help.alt'], [t('key.duplicate'), 'do.duplicate'], [t('key.undo'), 'tool.undo'], [t('key.redo'), 'tool.redo'], [t('key.group'), 'do.group'], [t('key.stack'), 'help.stack2'], [t('key.lock'), 'do.lock'], ['[  ]', 'help.stack'], [t('key.paste'), 'help.paste']]),
-    rows('help.map', [['Tab', 'map.child'], [t('key.enter'), 'map.sibling'], ['F2', 'help.write'], ['−  +', 'help.fold'], ['[ ]', 'help.boxes']]),
+    rows('help.map', [['Tab', 'map.child'], [t('key.enter'), 'map.sibling'], ['F2', 'help.write'], ['−  +', 'help.fold'], ['[ ]', 'help.boxes'], ['-', 'help.bullets']]),
     rows('help.move', [[t('key.space'), 'help.pan'], [t('key.wheel'), 'help.wheel'], [t('key.fit'), 'zoom.fit'], [t('key.fitSelection'), 'zoom.selection'], [t('key.search'), 'top.search'], ['?', 'top.help']])));
   win.show(win.close);
 }
@@ -44,7 +44,7 @@ export function search(app, anchor) {
   const fill = () => {
     const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const q = fold(input.value.trim());
-    found = q ? app.store.list().filter(el => fold(`${app.titleOf(el)} ${el.text}`).includes(q)).slice(0, 30) : [];
+    found = q ? app.store.list().filter(el => fold(`${app.titleOf(el)} ${el.text} ${el.style.who?.name ?? ''}`).includes(q)).slice(0, 30) : [];
     list.replaceChildren(...found.map(el => h('button', { type: 'button', class: 'bp-menu-item', on: { click: () => go(el) } }, h('span', { class: 'bp-dot', dataset: { color: el.color } }), h('span', { class: 'bp-menu-label' }, app.titleOf(el)))), ...(q && !found.length ? [h('p', { class: 'bp-muted' }, t('search.none'))] : []));
   };
   const input = h('input', { class: 'bp-input', type: 'search', placeholder: t('top.search'), 'aria-label': t('top.search'), on: { input: fill, keydown: e => { if (e.key === 'Enter' && found[0]) { e.preventDefault(); go(found[0]); } else if (e.key === 'ArrowDown') { e.preventDefault(); list.querySelector('button')?.focus(); } } } });

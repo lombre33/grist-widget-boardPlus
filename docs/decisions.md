@@ -45,5 +45,9 @@ Les choix pris en autonomie le 23/12/2026, avec leur raison. Chacun peut être r
 | Les cartes des apps sont relues chaque minute, sauf la table de Publipostage+ | Cette table contient des documents entiers, lourds à relire | Un document renommé se voit à la réouverture du tableau |
 | Une réponse de Form+ posée en note n'est pas signée | La note porterait le nom de qui la pose, pas de qui a répondu | Aucun |
 | Board+ n'écrit jamais dans les tables d'une autre app de la suite, dans GFS | Le courtier le refuse | Changer un événement demande d'ouvrir Calendar+ |
+| Une version est une photographie des éléments en JSON, dans `Board_Versions` | Une ligne par version, relue seulement quand la fenêtre s'ouvre ; restaurer compare élément par élément et ne touche pas le reste | Les commentaires, votes, réponses et réglages du tableau ne reviennent pas en arrière |
+| Les versions ne suivent ni la copie ni le partage d'un tableau | Une version peut contenir ce que la personne a retiré avant de partager | Un tableau partagé repart sans son historique |
+| Une liste est du texte (« • », « 1. », « [ ] ») | Se copie, s'exporte et se lit dans Grist sans conversion | Une ligne longue ne se décale pas sous sa puce |
+| Une personne chargée est un nom et une adresse dans `Style.who` | Marche avec n'importe quelle table de personnes, l'annuaire de la suite ou un nom libre | Renommer la personne dans sa table ne change pas la pastille |
 
 Le format Excalidraw est lu et écrit ; son moteur n'est pas utilisé. tldraw est écarté (licence).

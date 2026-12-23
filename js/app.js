@@ -30,6 +30,8 @@ import * as windows from './ui/windows.js';
 import { EventWindow } from './ui/events.js';
 import { TaskWindow } from './ui/tasks.js';
 import { InsertWindow } from './ui/insert.js';
+import { VersionWindow } from './ui/versions.js';
+import { assign, canAssign } from './ui/who.js';
 import { MindWindow } from './ui/mindmap.js';
 import { safeUrl } from './core/clipboard.js';
 
@@ -118,6 +120,18 @@ export class App {
     const names = missingTables(this.model).map(a => a[1]).join(', ');
     if (!(await Dialogs.confirm({ title: this.t('tables.title'), message: this.t('tables.why', { names }), confirmLabel: this.t('tables.ok') }))) return false;
     try { await this.port.createTables(this.model); await this.readModel(); return this.hasTables; } catch (error) { this.failed(error, false); return false; }
+  }
+
+  // Une table facultative (réponses, versions) : absente des documents d'avant, créée une fois, avec l'accord de la personne.
+  async ensureTable(id, why) {
+    try {
+      await this.readModel();
+      if (!missingTables(this.model, { only: id }).length) return true;
+      if (!(await Dialogs.confirm({ title: this.t('tables.title'), message: this.t(why, { names: id }), confirmLabel: this.t('tables.ok') }))) return false;
+      await this.port.createTables(this.model, id);
+      await this.readModel();
+      return true;
+    } catch (error) { this.failed(error, false); return false; }
   }
 
   // ---------- ouvrir, créer ----------
@@ -342,6 +356,8 @@ export class App {
   drawers() { this.root.dataset.props = this.props?.open ? 'on' : 'off'; this.root.dataset.studio = !this.studio?.open ? 'off' : this.studio.folded ? 'rail' : 'on'; this.camera.resize(); this.reveal(); this.emit('drawers'); }
   play(key = null) { return this.design.run('play', key); }
   playButton(key = null) { return this.design.button({ id: 'play', icon: 'play', text: this.t('proto.play'), kind: 'wide', reason: this.store.frames().some(isScreen) ? null : this.t('proto.noScreens'), run: () => this.play(key) }); }
+  versions() { this.versionWindow ??= new VersionWindow(this); return this.versionWindow.open(); }
+  assign(anchor) { assign(this, anchor); }
   help() { windows.help(this); }
   pickTemplate(at) { windows.pickTemplate(this, at); }
   search() { windows.search(this, this.root.querySelector('[data-id="search"]')); }
@@ -364,7 +380,7 @@ export class App {
     const folded = foldable && this.store.folded(one);
     const branch = !other && this.store.kin.kids.has(one.key);
     return [...(foldable ? [{ label: t(folded ? 'map.unfold' : 'map.fold'), icon: folded ? 'plus' : 'minus', key: folded ? '+' : '−', run: () => this.map.toggle(one) }] : []), ...(branch ? [{ label: t('map.tidy'), icon: 'tidy', reason, run: () => this.map.tidy(one.key) }] : []), foldable ? null : undefined, notes.length > 1 && notes.length <= OPTION_MAX ? { label: t('activity.fromNotes'), icon: 'rapport', run: () => this.activities.fromNotes(notes) } : undefined, { label: t('do.duplicate'), icon: 'copy', key: t('key.duplicate'), reason, run: () => c.duplicate() }, { label: t('do.front'), icon: 'front', key: ']', reason, run: () => c.stack(true) }, { label: t('do.back'), icon: 'back', key: '[', reason, run: () => c.stack(false) }, null, ...design, null,
-      { label: t(locked ? 'do.unlock' : 'do.lock'), icon: locked ? 'unlock' : 'lock', key: t('key.lock'), run: () => c.lock(!locked) }, ...(list.length === 1 && canHoldLink(list[0]) ? [{ label: t('do.link'), icon: 'link', reason, run: () => this.setLink(list[0]) }] : []), { label: t('do.exportSelection'), icon: 'export', run: () => this.exportMenu([...c.moving(), ...this.sel]) }, null,
+      { label: t(locked ? 'do.unlock' : 'do.lock'), icon: locked ? 'unlock' : 'lock', key: t('key.lock'), run: () => c.lock(!locked) }, ...(list.length === 1 && canHoldLink(list[0]) ? [{ label: t('do.link'), icon: 'link', reason, run: () => this.setLink(list[0]) }] : []), ...(list.some(canAssign) ? [{ label: t('do.assign'), icon: 'person', reason, run: () => this.assign(this.contextbar.node) }] : []), { label: t('do.exportSelection'), icon: 'export', run: () => this.exportMenu([...c.moving(), ...this.sel]) }, null,
       { label: t('do.delete'), icon: 'trash', key: t('key.delete'), danger: true, reason, run: () => c.remove() }];
   }
   contextMenu(e, key) {

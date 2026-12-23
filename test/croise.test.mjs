@@ -9,6 +9,7 @@ import { align, boxOf, resizeBox, scaleAt, tidy } from '../js/core/geometry.js';
 import { readMap } from '../js/core/mindread.js';
 import { FORMATS } from '../js/core/mindwrite.js';
 import { fromRow, toRow } from '../js/core/rows.js';
+import { pack as writeVersion, restore, unpack as readVersion } from '../js/core/versions.js';
 import { Store } from '../js/core/store.js';
 import { extentOf, toSvg } from '../js/core/svg.js';
 import { estimate } from '../js/core/textfit.js';
@@ -30,6 +31,7 @@ const KINDS = {
   'projet de Tuesday': { type: 'card', w: 280, h: 140, link: { kind: 'file', app: 'tuesday', id: '1', type: 'projet', name: 'Accueil' } }, 'document de Publipostage+': { type: 'card', w: 260, h: 100, link: { kind: 'file', app: 'publipostage', id: '7', type: 'document', name: 'Lettre' } },
   'événement répété': { type: 'card', link: { kind: 'row', table: 'Calendrier_Events', row: 2, as: 'event', name: 'Point', cols: { title: 'Title', start: 'Start' } } }, 'réponse en note': { type: 'note', w: 170, h: 170, text: 'Le binôme' },
   'graphique de Grist BI': { type: 'card', w: 420, h: 320, link: { kind: 'chart', app: 'bi', id: '1', tile: 'c1', name: 'Tâches par statut' } },
+  'note confiée, triée': { type: 'note', text: '• un\n• deux', style: { who: { name: 'Zoé Durand', email: 'z@exemple.fr' }, align: 'left' } }, 'titre de tri': { type: 'text', text: 'Rouge', style: { sorted: true, bold: true } },
   'élément à venir': { type: 'hologram', text: 'futur', style: { beam: 3 } }, 'tourné, verrouillé, groupé': { type: 'shape', text: 'x', rot: 30, group: 'g1', style: { shape: 'rect', locked: true } },
 };
 const make = name => normalize({ key: 'k1', type: name, x: 40, y: 60, by: 'Camille', ...KINDS[name] });
@@ -56,6 +58,7 @@ const OPERATIONS = {
   },
   'deux personnes à la fois'(list) { const [el] = list; const out = merge(el, { ...el, x: 5 }, { ...el, color: 'red', link: url }); assert.equal(out.x, 5); assert.equal(out.color, 'red'); assert.deepEqual(out.link, url); },
   'ranger et redimensionner'(list) { const boxes = list.filter(el => el.type !== 'line'); for (const m of [...align(boxes, 'left'), ...tidy(boxes)]) assert.ok(boxes.some(b => b.key === m.key)); finite({ ...list[0], ...resizeBox(list[0], 'se', { x: 300, y: 300 }) }); },
+  'une version'(list) { const s = new Store(); s.load(list); const kept = readVersion(writeVersion(s.list())); s.remove(['k1']); s.add(normalize({ key: 'z' })); restore(s, kept); assert.deepEqual(s.list().map(el => el.key).sort(), list.map(el => el.key).sort()); assert.deepEqual(s.get('k1'), list[0]); s.undo(); assert.ok(s.has('z') && !s.has('k1')); },
   'le dessin SVG'(list) {
     const { svg, width, height } = toSvg(list, { get: getter(list), measure: estimate, ...sinks });
     assert.ok(width > 0 && height > 0); assert.doesNotMatch(svg, /NaN|undefined|<suite>|Infinity/); assert.ok(svg.includes('Voisin'));

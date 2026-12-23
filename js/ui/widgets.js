@@ -32,7 +32,7 @@ export function refill(node, ...children) {
   node.replaceChildren(...children.flat().filter(Boolean));
   if (id) node.querySelector(`[data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
 }
-export const initials = name => String(name || '?').trim().split(/[\s@._-]+/).slice(0, 2).map(w => [...w][0] ?? '').join('').toUpperCase() || '?';
+export { initials } from '../core/palette.js';
 export function ago(seconds, lang) {
   if (!seconds) return '';
   const d = seconds - Date.now() / 1000;

@@ -10,6 +10,7 @@ import { canHoldLink, isKnown } from '../core/model.js';
 import { below, boxLines, hasBoxes } from '../core/branch.js';
 import { canPicture, pageOf, SITES, videoOf } from '../core/video.js';
 import { cardLines } from '../core/cards.js';
+import { canAssign, whoBadge } from './who.js';
 import { chartContent, fileContent } from './apps.js';
 
 const pen = document.createElement('canvas').getContext('2d');
@@ -280,6 +281,8 @@ export class Renderer {
   }
 
   badge(n, el) {
+    const who = canAssign(el) && whoBadge(el);
+    if (who) n.append(who);
     if (el.link?.kind === 'url' && canHoldLink(el)) n.append(h('button', { type: 'button', tabindex: -1, class: 'bp-link', dataset: { act: 'link' }, title: `${this.app.t('do.openLink')} : ${el.link.url}` }, icon('link', 12)));
     const total = this.app.workshop?.countOf(el.key) ?? 0;
     if (!total && !this.app.workshop?.voting) return;

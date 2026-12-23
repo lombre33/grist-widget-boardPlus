@@ -125,11 +125,11 @@ test('× modèles : la réunion animée est prête à lancer', () => {
 const memory = (without = []) => createMemoryPort(Object.entries(SCHEMA).filter(([t]) => !without.includes(t)).map(([t, cols]) => ({ id: t, columns: cols.map(c => [c.id, c.type]), rows: [] })));
 test('× documents d’avant : sans Board_Answers, tout s’ouvre, se copie et se supprime ; la table s’ajoute seule', async () => {
   const port = memory(OPTIONAL); const model = await port.model();
-  assert.equal(missingTables(model, { needed: true }).length, 0); assert.deepEqual(missingTables(model).map(a => a[1]), [TABLES.answers]);
+  assert.equal(missingTables(model, { needed: true }).length, 0); assert.deepEqual(missingTables(model, { only: TABLES.answers }).map(a => a[1]), [TABLES.answers]);
   const boards = new Boards(port, () => 'A'); const b = await boards.create('T', [act('poll')]); const store = new Store(); const sync = new BoardSync(port, store);
   await sync.open(b, model); assert.equal(store.size, 1); assert.deepEqual(sync.answers, []);
   await sync.saveSettings({ [runKey('poll')]: run, background: 'grid' }); assert.equal(sync.board.settings[runKey('poll')].round, 1, 'un sondage lancé ailleurs ne casse pas la lecture');
-  await port.createTables(model); const { id: _, ...cells } = row('poll', 'a', ['a']); await sync.write([['AddRecord', TABLES.answers, null, { Board: b.id, BoardKey: b.key, ...cells }]]);
+  await port.createTables(model, TABLES.answers); const { id: _, ...cells } = row('poll', 'a', ['a']); await sync.write([['AddRecord', TABLES.answers, null, { Board: b.id, BoardKey: b.key, ...cells }]]);
   assert.equal(sync.answers.length, 1, 'la table créée par une autre personne est trouvée');
   const copy = await boards.duplicate((await boards.list()).find(x => x.id === b.id), 'C'); assert.deepEqual(copy.settings, { background: 'grid' });
   await boards.remove(b.id); assert.equal((await port.rows(TABLES.answers)).length, 0);

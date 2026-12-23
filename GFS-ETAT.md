@@ -1,11 +1,12 @@
 # GFS-ETAT : Board+
 
-Mis à jour le 2026-12-23, pour la 0.10.0 (kit 0.51.0).
+Mis à jour le 2026-12-23, pour la 0.11.0 (kit 0.51.0).
 
 ## Consignes
 - aucune reçue : `consignes/board/` n'existe pas encore. Suivies d'elles-mêmes, comme règles de la suite : barre, `fermer`, « toujours enregistré », marque blanche, « jamais d'impasse », pages rangées par GFS, nom et adresse dits dans la raison d'identité.
 
 ## Changements qui touchent GFS
+- 2026-12-23 · 0.11.0 · table facultative `Board_Versions` (versions nommées d'un tableau, colonnes `Board`, `BoardKey`, `Name`, `Author`, `CreatedAt`, `Count`, `Data`). **Volontairement absente de `partage.liees`** : une version peut contenir ce qui a été retiré avant le partage
 - 2026-12-23 · 0.10.0 · `gfs.json` : deuxième **extension**, `design` (« Design et maquettes »), code dans `extensions/design/`, un point d'entrée `bouton` `tool-studio`, aucune bibliothèque. Sans elle, ses fonctions sont grisées avec la raison ; dans GFS leur clic appelle l'installation, app seule une fenêtre explique. Un tableau qui en contient s'ouvre, se modifie et s'exporte sans elle
 - 2026-12-23 · 0.10.0 · `modeles/modeles.json` : douze modèles de plus, avec `"extensions": ["design"]` ; table facultative `Board_Brand`, propre au document et non à un fichier : à ne pas mettre dans `partage.liees`
 - 2026-12-23 · 0.9.0 · `gfs.json` : `lit` nomme `Publipostage_*`, `Tuesday_*`, `Calendrier_*`, `FormPlus_*`, `BI_*` (lecture seule) ; `lit: ["*"]` ne couvre que les tables de la personne
