@@ -3,6 +3,15 @@ const assert = require('node:assert/strict');
 
 const apart = (a, b) => a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
 module.exports = test => {
+  for (const [name, options, why] of [['la démonstration', {}, /démonstration/], ['la suite', { gfs: [] }, /partage du fichier/]]) test(`droits par tableau dans ${name} : grisé, avec la raison`, options, async t => {
+    await t.page.click('[data-id="name"]');
+    const item = t.page.getByRole('menuitem', { name: /^Qui peut ouvrir ce tableau/ });
+    assert.ok(await item.evaluate(n => n.classList.contains('gf-greyed')));
+    await item.click({ force: true });
+    assert.match(await t.page.locator('.bp-app').innerText() + await item.getAttribute('title').catch(() => ''), why);
+    assert.equal(await t.page.locator('#bp-rights').count(), 0);
+    await t.page.keyboard.press('Escape');
+  });
   test('faire participer : la question se lit entière dès la première ouverture', async t => {
     await t.page.keyboard.press('q');
     await t.page.waitForSelector('.bp-act-ask');
