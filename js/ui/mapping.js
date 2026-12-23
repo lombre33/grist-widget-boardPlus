@@ -33,8 +33,9 @@ export class Mapping {
     if ([...this.app.sel].some(k => gone.has(k))) this.app.select([el.key]);
     this.app.emit('selection');
   }
-  // Déplie tout ce qui cache un élément (une recherche, un commentaire y mène).
+  // Déplie tout ce qui cache un élément (une recherche, un commentaire y mène). Caché par l'œil, il se voit en transparence, sur cet écran seulement : chercher ne le remontre pas aux autres.
   reveal(key) {
+    if (this.store.away.has(key)) this.store.see(true);
     for (let i = 0; i < 50 && this.store.hidden.has(key); i++) {
       const el = this.store.get(key);
       const kin = this.kin();

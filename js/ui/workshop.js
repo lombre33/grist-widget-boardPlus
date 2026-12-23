@@ -67,7 +67,7 @@ export class Workshop {
     const { window: win } = this;
     win.title.textContent = t('vote.results');
     const top = rows[0]?.n ?? 1;
-    win.body.replaceChildren(rows.length ? h('ol', { class: 'bp-results' }, rows.map(({ el, n }) => h('li', null, h('button', { type: 'button', on: { click: () => { win.hide(); app.select([el.key]); app.fit([el]); } } }, h('span', { class: 'bp-results-text' }, app.titleOf(el)), h('span', { class: 'bp-results-bar', vars: { '--part': n / top } }), h('b', null, String(n)))))) : h('p', { class: 'bp-muted' }, t('vote.none')));
+    win.body.replaceChildren(rows.length ? h('ol', { class: 'bp-results' }, rows.map(({ el, n }) => h('li', null, h('button', { type: 'button', on: { click: () => { win.hide(); app.map.reveal(el.key); app.select([el.key]); app.fit([el]); } } }, h('span', { class: 'bp-results-text' }, app.titleOf(el)), h('span', { class: 'bp-results-bar', vars: { '--part': n / top } }), h('b', null, String(n)))))) : h('p', { class: 'bp-muted' }, t('vote.none')));
     win.buttons.first.textContent = t('vote.clear');
     win.buttons.first.hidden = !rows.length || app.readOnly;
     win.buttons.first.onclick = () => { win.hide(); this.save({ vote: null }, [['BulkRemoveRecord', TABLES.votes, app.sync.votes.map(v => v.id)]]); };

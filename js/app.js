@@ -77,7 +77,8 @@ export class App {
   wire() {
     this.store.on(({ keys, remote }) => {
       if (!remote) { if (this.readOnly) return; this.autosave.touch(); this.hurry(); } else if (this.editor.key && (!keys || keys.includes(this.editor.key))) this.editor.remote();
-      const gone = [...this.sel].filter(k => !this.store.has(k));
+      const { away, seeing } = this.store;
+      const gone = [...this.sel].filter(k => !this.store.has(k) || (!seeing && away.has(k) && k !== this.editor.key));
       if (gone.length) { for (const k of gone) this.sel.delete(k); this.emit('selection'); } else if (keys?.some(k => this.sel.has(k))) this.overlay.drawSelection();
       this.overlay.drawPins();
       this.emit('elements');
@@ -390,6 +391,7 @@ export class App {
     const { t, commands: c } = this;
     const list = this.selected();
     const locked = list.every(isLocked);
+    const away = list.every(el => el.style.hidden);
     const reason = locked ? t('why.locked') : undefined;
     const off = this.design.reason;
     const more = off ? { reason: off, explain: () => this.design.explain() } : {};
@@ -401,7 +403,7 @@ export class App {
     const folded = foldable && this.store.folded(one);
     const branch = !other && this.store.kin.kids.has(one.key);
     return [...(foldable ? [{ label: t(folded ? 'map.unfold' : 'map.fold'), icon: folded ? 'plus' : 'minus', key: folded ? '+' : '−', run: () => this.map.toggle(one) }] : []), ...(branch ? [{ label: t('map.tidy'), icon: 'tidy', reason, run: () => this.map.tidy(one.key) }] : []), foldable ? null : undefined, notes.length > 1 && notes.length <= OPTION_MAX ? { label: t('activity.fromNotes'), icon: 'rapport', run: () => this.activities.fromNotes(notes) } : undefined, { label: t('do.duplicate'), icon: 'copy', key: t('key.duplicate'), reason, run: () => c.duplicate() }, { label: t('do.front'), icon: 'front', key: ']', reason, run: () => c.stack(true) }, { label: t('do.back'), icon: 'back', key: '[', reason, run: () => c.stack(false) }, null, ...design, null,
-      { label: t(locked ? 'do.unlock' : 'do.lock'), icon: locked ? 'unlock' : 'lock', key: t('key.lock'), run: () => c.lock(!locked) }, ...(list.length === 1 && canHoldLink(list[0]) ? [{ label: t('do.link'), icon: 'link', reason, run: () => this.setLink(list[0]) }] : []), ...(list.some(canAssign) ? [{ label: t('do.assign'), icon: 'person', reason, run: () => this.assign(this.contextbar.node) }] : []), { label: t('do.exportSelection'), icon: 'export', run: () => this.exportMenu([...c.moving(), ...this.sel]) }, null,
+      { label: t(locked ? 'do.unlock' : 'do.lock'), icon: locked ? 'unlock' : 'lock', key: t('key.lock'), run: () => c.lock(!locked) }, away ? { label: t('hide.show'), icon: 'eye', key: t('key.hide'), run: () => c.show(list.map(el => el.key)) } : { label: t('hide.do'), icon: 'eyeOff', key: t('key.hide'), reason, run: () => c.hide() }, ...(list.length === 1 && canHoldLink(list[0]) ? [{ label: t('do.link'), icon: 'link', reason, run: () => this.setLink(list[0]) }] : []), ...(list.some(canAssign) ? [{ label: t('do.assign'), icon: 'person', reason, run: () => this.assign(this.contextbar.node) }] : []), { label: t('do.exportSelection'), icon: 'export', run: () => this.exportMenu([...c.moving(), ...this.sel]) }, null,
       { label: t('do.delete'), icon: 'trash', key: t('key.delete'), danger: true, reason, run: () => c.remove() }];
   }
   contextMenu(e, key) {

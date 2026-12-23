@@ -1,6 +1,6 @@
 # GFS-ETAT : Board+
 
-Mis à jour le 2026-12-23, pour la 0.23.0 (kit 0.53.0).
+Mis à jour le 2026-12-23, pour la 0.24.0 (kit 0.53.0).
 
 ## Consignes
 - 001 · faite · 0.15.0 · « Télécharger » joué dans une copie jetable de GFS (`8c5ca67`, vrai Grist, 700 × 400) : le ZIP porte le `.json` et le PDF, rien n'est écrit dans le document pendant la fabrication (ni élément, ni date, ni présence)
@@ -8,7 +8,7 @@ Mis à jour le 2026-12-23, pour la 0.23.0 (kit 0.53.0).
 - 003 · lue · aucun code attendu ; `Board_Versions` reste hors de `partage.liees`, comme convenu
 - 004 · faite · 0.21.0 · message envoyé au porteur le 23/12 ; relevé dans « Dépendances : pourquoi celle-là »
 - 005 · faite · 0.21.0 · joué dans une copie jetable de GFS (`1d7af218`, grist-static, 700 × 400, français clair) avec une doublure de Calendar+ (la réception de votre sonde O, qui écrit dans `Calendrier_Events`) : Calendar+ installé depuis la fenêtre des apps, la question des tables, trois événements demandés, deux créés et changés en cartes reliées, un refusé (`GFS_ACCES`) resté en note avec sa raison ; et, avec votre manifeste actuel de Calendar+, le `GFS_REFUSE` dit à la personne. À rejouer avec la vraie Calendar+ après sa 028
-- 006 · faite · 0.23.0 · voir « Fenêtres et liens » ; rien changé dans le code
+- 006 · faite · 0.24.0 · voir « Fenêtres et liens » ; rien changé dans le code
 
 ### Ce que Board+ garde de différent (002) : au porteur de décider
 - **La fenêtre « Faire participer » et ses cartes** : décidé par le porteur le 23/12 : on garde une touche de couleur par sorte (sondage, quiz…), mais moins. Dans la fenêtre, elle ne reste que sur la pastille de la liste, le filet de la carte et les lettres des réponses ; liste, choix, interrupteurs et boutons sont ceux des autres fenêtres. Sur le tableau, « Lancer » prend la couleur de sa carte.
@@ -18,7 +18,8 @@ Mis à jour le 2026-12-23, pour la 0.23.0 (kit 0.53.0).
 - **Un bouton enfoncé** (`aria-pressed`) : fond `--accent-soft`, le kit n'ayant pas cet état.
 
 ## Changements qui touchent GFS
-- 2026-12-23 · 0.23.0 · fenêtre « Insérer » : pour afficher la liste des fichiers des autres apps, Board+ lit seulement leurs colonnes de nom, de type et de date, par l'API du serveur (`/sql`, une lecture, avec le jeton en lecture seule déjà déclaré), au lieu de charger le contenu de tous les documents par le courtier. Seulement des tables que `lit` nomme, et seulement sur les serveurs que `connect-src` nomme ; sinon, ou si Grist refuse, `fetchTable` comme avant. `gfs.json` : la raison de `permissions.jeton` le dit. **Dites-nous si vous préférez que cela passe par le courtier** (il faudrait pouvoir lire quelques colonnes d'une table)
+- 2026-12-23 · 0.24.0 · fenêtre « Insérer » : pour afficher la liste des fichiers des autres apps, Board+ lit seulement leurs colonnes de nom, de type et de date, par l'API du serveur (`/sql`, une lecture, avec le jeton en lecture seule déjà déclaré), au lieu de charger le contenu de tous les documents par le courtier. Seulement des tables que `lit` nomme, et seulement sur les serveurs que `connect-src` nomme ; sinon, ou si Grist refuse, `fetchTable` comme avant. `gfs.json` : la raison de `permissions.jeton` le dit. **Dites-nous si vous préférez que cela passe par le courtier** (il faudrait pouvoir lire quelques colonnes d'une table)
+- 2026-12-23 · 0.23.0 · cacher un élément (œil) : interface et `Style` seulement. Ni table, ni droit, ni adresse de plus
 - 2026-12-23 · 0.21.0 · kit 0.53.0 ; `gfs.json` : `actions.demander` (`calendrier`, `evenement.creer`) : **recopier `gfs.json`**, sans quoi la demande est refusée. Dans GFS, des notes choisies, une note lâchée sur un jour du cadre « calendrier » et « Ajouter un événement » passent par `GfsLink.demander`. Toujours une heure de début et une de fin, jamais de journée entière ; un titre de plus de 200 signes part coupé, son texte entier dans `note`. Après `GFS_ECHEC` ou `GFS_INACTIF`, Board+ relit `Calendrier_Events` et reconnaît par leur titre les événements arrivés. App seule, rien ne change. Ni table, ni droit, ni adresse de plus
 - 2026-12-23 · 0.20.0 · interface seulement (bords ombrés de ce qui défile, « Supprimer » dans la barre de la sélection, barre de présentation qui restait affichée, « Annuler » actif dès la première suppression, bandeau du vote jamais caché). Ni table, ni droit, ni adresse de plus.
 - 2026-12-23 · 0.19.0 · interface seulement (accueil, tableau vide, infobulles, téléphone, « Faire participer »). Ni table, ni droit, ni adresse de plus
