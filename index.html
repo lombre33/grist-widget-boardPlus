@@ -11,7 +11,7 @@
      connect-src : docs.getgrist.com et grist.numerique.gouv.fr, pour lire la photo d'une personne et déposer un PDF dans une cellule « Pièces jointes », avec le jeton que Grist donne ; les polices libres de l'extension « Polices libres » (extensions/polices/), la même adresse que Publipostage+, chaque fichier vérifié par son empreinte.
      frame-src https: : un cadre peut montrer n'importe quel site, pour l'aperçu d'un lien (js/ui/pages.js, accord du porteur, exception à S3) : au clic, sans script, sans
      cookie quand le navigateur le permet. Le même droit sert aux lecteurs de YouTube et de Vimeo hors de la suite (js/ui/video.js). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js 'sha256-ArlXHrJhdHzs35osJvQRtTdz5yblr99lN8TkR5a2m9w='; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://docs.getgrist.com https://grist.numerique.gouv.fr https://cdn.jsdelivr.net/npm/@fontsource/; object-src 'none'; base-uri 'none'; frame-src https:; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js 'sha256-NtfJaATfGZ63bujmTl0EVfJ/8O1gmEuwYNniraAN7zA='; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://docs.getgrist.com https://grist.numerique.gouv.fr https://cdn.jsdelivr.net/npm/@fontsource/; object-src 'none'; base-uri 'none'; frame-src https:; form-action 'none'">
 <link rel="icon" href="img/grist-factory-logo.jpg?v=0.26.0" data-sans-marque>
 <link rel="stylesheet" href="kit/css/tokens.css?v=0.26.0">
 <link rel="stylesheet" href="kit/css/windows.css?v=0.26.0">
@@ -73,6 +73,7 @@
     "./js/core/repeat.js": "./js/core/repeat.js?v=0.26.0",
     "./js/core/report-draw.js": "./js/core/report-draw.js?v=0.26.0",
     "./js/core/report.js": "./js/core/report.js?v=0.26.0",
+    "./js/core/route.js": "./js/core/route.js?v=0.26.0",
     "./js/core/rows.js": "./js/core/rows.js?v=0.26.0",
     "./js/core/session.js": "./js/core/session.js?v=0.26.0",
     "./js/core/settle.js": "./js/core/settle.js?v=0.26.0",

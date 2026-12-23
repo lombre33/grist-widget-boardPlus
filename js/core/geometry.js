@@ -1,5 +1,6 @@
 // Géométrie du tableau : boîtes, ancres, tracés des formes et des connecteurs, alignement, magnétisme. Sans DOM : l'écran et l'export SVG dessinent avec les mêmes tracés.
 import { isBox, round } from './model.js';
+import { P, trace, viaOf } from './route.js';
 
 const RAD = Math.PI / 180;
 // Ce qu'on crée se voit et s'écrit au zoom du moment : autour de 100 %, tout garde sa taille ; loin ou près, elle double ou se divise par deux autant de fois qu'il faut.
@@ -124,6 +125,7 @@ export function lineEnds(line, get) {
   const f2 = pointOf(line.style.p2) ?? { x: line.x + 100, y: line.y };
   const c1 = a ? center(a) : f1;
   const c2 = b ? center(b) : f2;
+  const via = viaOf(line);
   const straight = (line.style.route ?? 'elbow') === 'straight';
   const end = (el, free, other, side) => {
     if (!el) return { p: free, d: heading(free, other) };
@@ -135,104 +137,24 @@ export function lineEnds(line, get) {
     const h = heading(c, v);
     return { p: anchor(el, chosen), d: h };
   };
-  return [end(a, f1, c2, line.style.s1), end(b, f2, c1, line.style.s2)];
+  return [end(a, f1, via[0] ?? c2, line.style.s1), end(b, f2, via.at(-1) ?? c1, line.style.s2)]; // un coude posé à la main attire le bout de son côté
 }
 
-// Ce qu'un connecteur coudé garde de droit à chaque bout ; à la mesure du trait quand il a été tracé de très près ou de très loin.
-const stubOf = (width = 2) => (width < 1 ? width * 12 : Math.max(24, width));
-function elbowPoints(e1, e2, STUB) {
-  const a = { x: e1.p.x + e1.d[0] * STUB, y: e1.p.y + e1.d[1] * STUB };
-  const b = { x: e2.p.x + e2.d[0] * STUB, y: e2.p.y + e2.d[1] * STUB };
-  const h1 = e1.d[0] !== 0;
-  const h2 = e2.d[0] !== 0;
-  let mid;
-  if (h1 && h2) mid = parallel(a, b, e1.d[0], e2.d[0], 'x', 'y');
-  else if (!h1 && !h2) mid = parallel(a, b, e1.d[1], e2.d[1], 'y', 'x');
-  else {
-    const corner = h1 ? { x: b.x, y: a.y } : { x: a.x, y: b.y };
-    const along = h1 ? (b.x - a.x) * e1.d[0] >= 0 && (a.y - b.y) * e2.d[1] >= 0 : (b.y - a.y) * e1.d[1] >= 0 && (a.x - b.x) * e2.d[0] >= 0;
-    mid = [along ? corner : (h1 ? { x: a.x, y: b.y } : { x: b.x, y: a.y })];
-  }
-  return simplify([e1.p, a, ...mid, b, e2.p], Math.min(0.5, STUB / 48));
-}
-function parallel(a, b, d1, d2, main, cross) {
-  const at = (m, c) => ({ [main]: m, [cross]: c });
-  if (d1 === d2) { const m = d1 > 0 ? Math.max(a[main], b[main]) : Math.min(a[main], b[main]); return [at(m, a[cross]), at(m, b[cross])]; }
-  if ((b[main] - a[main]) * d1 >= 0) { const m = (a[main] + b[main]) / 2; return [at(m, a[cross]), at(m, b[cross])]; }
-  const c = (a[cross] + b[cross]) / 2;
-  return [at(a[main], c), at(b[main], c)];
-}
-function simplify(points, near) {
-  const out = [];
-  for (const p of points) {
-    const q = out[out.length - 1];
-    if (q && Math.abs(q.x - p.x) < near && Math.abs(q.y - p.y) < near) continue;
-    const r = out[out.length - 2];
-    if (r && ((Math.abs(r.x - q.x) < near && Math.abs(q.x - p.x) < near) || (Math.abs(r.y - q.y) < near && Math.abs(q.y - p.y) < near))) out.pop();
-    out.push(p);
-  }
-  return out;
-}
-const P = p => `${round(p.x)} ${round(p.y)}`;
-function roundedPath(pts, radius = 10) {
-  let d = `M${P(pts[0])}`;
-  for (let i = 1; i < pts.length - 1; i++) {
-    const [a, b, c] = [pts[i - 1], pts[i], pts[i + 1]];
-    const l1 = Math.hypot(b.x - a.x, b.y - a.y);
-    const l2 = Math.hypot(c.x - b.x, c.y - b.y);
-    const r = Math.min(radius, l1 / 2, l2 / 2);
-    if (!r) continue;
-    d += `L${P({ x: b.x - (b.x - a.x) / l1 * r, y: b.y - (b.y - a.y) / l1 * r })}Q${P(b)} ${P({ x: b.x + (c.x - b.x) / l2 * r, y: b.y + (c.y - b.y) / l2 * r })}`;
-  }
-  return `${d}L${P(pts[pts.length - 1])}`;
-}
-function middle(pts) {
-  const lengths = pts.slice(1).map((p, i) => Math.hypot(p.x - pts[i].x, p.y - pts[i].y));
-  let left = lengths.reduce((a, b) => a + b, 0) / 2;
-  for (let i = 0; i < lengths.length; i++) {
-    if (left <= lengths[i] && lengths[i]) { const t = left / lengths[i]; return { x: pts[i].x + (pts[i + 1].x - pts[i].x) * t, y: pts[i].y + (pts[i + 1].y - pts[i].y) * t }; }
-    left -= lengths[i];
-  }
-  return pts[0];
-}
-
-// Le tracé complet d'un connecteur : { d, mid, start, end, dirStart, dirEnd, box }. dirStart et dirEnd : le sens d'arrivée des pointes (vecteurs unitaires).
+// Le tracé complet d'un connecteur : { d, mid, legs, start, end, dirStart, dirEnd, box }. dirStart et dirEnd : le sens d'arrivée des pointes (vecteurs unitaires) ; `legs` : le milieu de chaque tronçon, là où l'on tire un coude.
 export function linePath(line, get) {
   const [e1, e2] = lineEnds(line, get);
-  const route = line.style.route ?? 'elbow';
-  const stub = stubOf(line.style.width);
-  let d;
-  let mid;
-  let near = [e2.p, e1.p];
-  let points = [e1.p, e2.p];
-  if (route === 'curve') {
-    const k = Math.max(stub * 5 / 3, Math.hypot(e2.p.x - e1.p.x, e2.p.y - e1.p.y) * 0.4);
-    const c1 = { x: e1.p.x + e1.d[0] * k, y: e1.p.y + e1.d[1] * k };
-    const c2 = { x: e2.p.x + e2.d[0] * k, y: e2.p.y + e2.d[1] * k };
-    d = `M${P(e1.p)}C${P(c1)} ${P(c2)} ${P(e2.p)}`;
-    mid = { x: (e1.p.x + 3 * c1.x + 3 * c2.x + e2.p.x) / 8, y: (e1.p.y + 3 * c1.y + 3 * c2.y + e2.p.y) / 8 };
-    near = [c1, c2];
-    points = [e1.p, c1, c2, e2.p];
-  } else if (route === 'straight') {
-    d = `M${P(e1.p)}L${P(e2.p)}`;
-    mid = middle(points);
-  } else {
-    points = elbowPoints(e1, e2, stub);
-    d = roundedPath(points, stub * 10 / 24);
-    mid = middle(points);
-    near = [points[1] ?? e2.p, points[points.length - 2] ?? e1.p];
-  }
-  const unit = (from, to) => { const l = Math.hypot(to.x - from.x, to.y - from.y) || 1; return [(to.x - from.x) / l, (to.y - from.y) / l]; };
-  return { d, mid, start: e1.p, end: e2.p, dirStart: unit(near[0], e1.p), dirEnd: unit(near[1], e2.p), box: boundsOfPoints(points) };
+  const { d, mid, legs, near, points, track } = trace(e1, e2, viaOf(line), line.style.route ?? 'elbow', line.style.width);
+  const unit = (from, to) => { const l = Math.hypot(to.x - from.x, to.y - from.y); return l ? [(to.x - from.x) / l, (to.y - from.y) / l] : [1, 0]; };
+  return { d, mid, legs, track, start: e1.p, end: e2.p, dirStart: unit(near[0], e1.p), dirEnd: unit(near[1], e2.p), box: boundsOfPoints(points) };
 }
-// Le tracé d'une pointe : `kind` vaut 'arrow', 'triangle', 'dot' ou rien.
-export function capPath(kind, p, [dx, dy], width = 2) {
-  const s = width < 1 ? width * 5.7 : 7 + width * 2.2;
-  const at = (back, side) => P({ x: p.x - dx * back - dy * side, y: p.y - dy * back + dx * side });
-  if (kind === 'arrow') return { d: `M${at(s, s * 0.6)}L${P(p)}L${at(s, -s * 0.6)}`, fill: false };
-  if (kind === 'triangle') return { d: `M${P(p)}L${at(s, s * 0.5)}L${at(s, -s * 0.5)}Z`, fill: true };
-  if (kind === 'dot') { const r = s / 2.4; return { d: `M${P({ x: p.x - r, y: p.y })}a${round(r)} ${round(r)} 0 1 0 ${round(2 * r)} 0a${round(r)} ${round(r)} 0 1 0 ${round(-2 * r)} 0Z`, fill: true }; }
-  return null;
+
+// Le coude `i` sert-il encore ? Posé à moins de `near` du trait que l'on aurait sans lui, il s'en va.
+export function straighten(line, via, i, get, near) {
+  const without = via.filter((_, j) => j !== i);
+  const { track } = linePath({ ...line, style: { ...line.style, via: without } }, get);
+  const [x, y] = via[i];
+  const close = track.slice(1).some((b, j) => { const a = track[j]; const [dx, dy] = [b.x - a.x, b.y - a.y]; const l = dx * dx + dy * dy; const t = l ? Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / l)) : 0; return Math.hypot(a.x + dx * t - x, a.y + dy * t - y) <= near; });
+  return close ? without : via;
 }
 
 // ---------- crayon ----------

@@ -19,7 +19,7 @@ import { fileButtons } from './apps.js';
 import { pageButtons } from './page-live.js';
 import { bar, button, divider } from './widgets.js';
 import { closeFloating, openPanel, openMenu } from './menu.js';
-import { caps, dashes, fills, group, routes, shapeIcon, shapes, sizes, swatches, widths } from './styles.js';
+import { caps, dashes, fills, group, routes, shapeIcon, shapes, sizes, swatches, tipFields, widths } from './styles.js';
 
 const all = (list, value) => { const first = value(list[0]); return list.every(el => value(el) === first) ? first : null; };
 export class ContextBar {
@@ -105,7 +105,7 @@ export class ContextBar {
     if (single?.type === 'activity') parts.push(...this.activity(single));
     if (single && app.map.isTopic(single)) parts.push(...this.topic(single));
     if (only('shape')) parts.push(this.pop('shape', shapeIcon(all(list, el => el.style.shape) ?? 'rect'), t('style.shape'), () => [shapes(t, all(list, el => el.style.shape), shape => app.commands.style({ shape })), fills(t, all(list, el => el.style.fill), fill => app.commands.style({ fill })), widths(t, all(list, el => el.style.width ?? 2), width => app.commands.style({ width })), dashes(t, all(list, el => el.style.dash), dash => app.commands.style({ dash }))]));
-    if (only('line')) parts.push(this.pop('route', all(list, el => el.style.route) ?? 'elbow', t('style.line'), () => [routes(t, all(list, el => el.style.route), route => app.commands.style({ route })), caps(t, 'start', all(list, el => el.style.start), start => app.commands.style({ start })), caps(t, 'end', all(list, el => el.style.end), end => app.commands.style({ end })), widths(t, all(list, el => el.style.width ?? 2), width => app.commands.style({ width })), dashes(t, all(list, el => el.style.dash), dash => app.commands.style({ dash }))]));
+    if (only('line')) parts.push(this.pop('route', all(list, el => el.style.route) ?? 'elbow', t('style.line'), () => [routes(t, all(list, el => el.style.route), route => app.commands.style({ route })), caps(t, 'start', all(list, el => el.style.start), start => app.commands.style({ start })), caps(t, 'end', all(list, el => el.style.end), end => app.commands.style({ end })), widths(t, all(list, el => el.style.width ?? 2), width => app.commands.style({ width })), dashes(t, all(list, el => el.style.dash), dash => app.commands.style({ dash })), tipFields(t, all(list, el => el.style.t1) ?? '', all(list, el => el.style.t2) ?? '', style => app.commands.style(style)), list.some(el => el.style.via) && group(t('bend.title'), button({ id: 'unbend', icon: 'elbow', text: t('bend.clear'), run: () => { app.commands.style({ via: undefined }); closeFloating(); } }))].filter(Boolean)));
     if (only('pen')) parts.push(this.pop('width', 'width', t('style.width'), () => [widths(t, all(list, el => el.style.width), width => app.commands.style({ width }))]));
     // Une couleur de la palette remplace la couleur libre choisie dans les réglages.
     const paints = el => !['card', 'image', 'ui', 'stack'].includes(el.type) && !isSheet(el);

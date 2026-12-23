@@ -11,7 +11,7 @@
 kbd { font: inherit; font-size: 11.5px; color: var(--text-muted); white-space: nowrap; }
 .bp-panel { padding: 8px; max-width: 280px; }
 .bp-tiles-group .bp-menu-title { padding: 4px 3px; }
-.bp-tiles { display: flex; flex-wrap: wrap; gap: 3px; max-width: 216px; }
+.bp-tiles { display: flex; flex-wrap: wrap; gap: 3px; max-width: 216px; } .bp-cap-tiles .bp-tiles { max-width: 252px; }
 .bp-tile { display: grid; place-items: center; min-width: 32px; height: 32px; padding: 0; border: 2px solid transparent; background: transparent; border-radius: var(--radius-sm); }
 .bp-tile:hover { background: var(--surface-sunken); } .bp-tile[aria-pressed="true"] { border-color: var(--accent); }
 .bp-tile-text { padding: 0 7px; } .bp-emojis { max-width: 169px; } .bp-emojis .bp-tile { font-size: 20px; width: 40px; height: 40px; }

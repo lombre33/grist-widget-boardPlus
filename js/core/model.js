@@ -3,6 +3,7 @@
 // `style` et `link` sont des objets dont les attributs inconnus sont gardés tels quels (règle 3 du guide des apps : préserver l'inconnu).
 import { colorOr } from './palette.js';
 import { mergeText } from './textmerge.js';
+import { viaMoved } from './route.js';
 
 export const TYPES = Object.freeze(['note', 'text', 'shape', 'frame', 'pen', 'line', 'image', 'card', 'activity', 'icon', 'stack', 'ui']);
 export const SHAPES = Object.freeze(['rect', 'round', 'ellipse', 'diamond', 'triangle', 'parallelogram', 'hexagon', 'cylinder', 'arrow', 'star', 'bubble', 'heart', 'banner', 'burst', 'blob', 'arch', 'ring']);
@@ -109,6 +110,7 @@ export function cloneAll(list, { dx = 0, dy = 0, by = '', zFrom = 0, endpoint = 
     copy.style = follow(copy.style);
     if (copy.link?.kind === 'board' && keys.has(copy.link.key)) copy.link = { ...copy.link, key: keys.get(copy.link.key) };
     if (el.type === 'line') {
+      if (copy.style.via) copy.style = { ...copy.style, via: viaMoved(copy.style.via, dx, dy) };
       for (const [end, point] of [['from', 'p1'], ['to', 'p2']]) {
         const free = copy.style[point] ?? endpoint?.(el, end);
         if (keys.has(el[end])) copy[end] = keys.get(el[end]);

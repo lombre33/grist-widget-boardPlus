@@ -1,7 +1,8 @@
 // Les éléments à l'écran : un nœud par élément, mis à jour seulement quand il change. Tout texte est posé par textContent, jamais comme du HTML.
 import { h } from '../../kit/js/dom.js';
 import { icon, hasIcon, svg } from './icons.js';
-import { boxOf, capPath, intersects, linePath, penPath, textBox } from '../core/geometry.js';
+import { boxOf, intersects, linePath, penPath, textBox } from '../core/geometry.js';
+import { capPath, tipAt, tipsOf } from '../core/route.js';
 import { sizeOf } from '../core/textfit.js';
 import { clipPolygon, cssFilter, fontStack, gradientLine, gradientOf, hexOr, imagePlace, imageRadius, inkOf, isSheet, leadingOf, opacityOf, outline, radiusOf, shadowOf, sheetOf } from '../core/design.js';
 import { glyph } from '../core/glyphs.js';
@@ -259,13 +260,15 @@ export class Renderer {
     const p = linePath(el, k => this.app.store.get(k));
     const width = el.style.width ?? 2;
     n.style.transform = 'none';
-    const cap = (kind, at, dir) => { const c = capPath(kind, at, dir, width); return c && svg('path', { d: c.d, class: c.fill ? 'bp-cap bp-cap-fill' : 'bp-cap', 'stroke-width': width }); };
+    const cap = (kind, at, dir) => { const c = capPath(kind, at, dir, width); return c && svg('path', { d: c.d, class: `bp-cap${c.fill === 'open' ? ' bp-cap-open' : c.fill ? ' bp-cap-fill' : ''}`, 'stroke-width': width }); };
     const drawing = svg('svg', { class: 'bp-svg', width: 1, height: 1, 'aria-hidden': 'true' }, svg('path', { d: p.d, class: 'bp-hit', 'stroke-width': halo(width) }), svg('path', { d: p.d, class: 'bp-line-path', 'stroke-width': width, 'stroke-dasharray': this.dash(el) }), cap(el.style.start ?? 'none', p.start, p.dirStart), cap(el.style.end ?? 'arrow', p.end, p.dirEnd));
     if (this.editing === el.key) { n.querySelector('.bp-svg').replaceWith(drawing); return; }
     const label = el.text ? h('div', { class: 'bp-text bp-line-label' }, el.text) : null;
     if (label) label.style.transform = `translate(${p.mid.x}px, ${p.mid.y}px) translate(-50%, -50%)`;
-    n.replaceChildren(...[drawing, label].filter(Boolean));
-    this.label(n, this.app.t('el.line'), el.text);
+    // Le texte d'un bout : une cardinalité, un rôle.
+    const tips = tipsOf(el).map(({ end, text }) => { const w = Math.ceil(measure(text, 11, false)) + 6; const q = tipAt(p[end], end === 'start' ? p.dirStart : p.dirEnd, w, 14, width); const tip = h('div', { class: 'bp-endtext' }, text); tip.style.transform = `translate(${q.x}px, ${q.y}px) translate(-50%, -50%)`; return tip; });
+    n.replaceChildren(...[drawing, label, ...tips].filter(Boolean));
+    this.label(n, this.app.t('el.line'), [el.text, ...tipsOf(el).map(x => x.text)].filter(Boolean).join(', '));
   }
 
   // ---------- cartes ----------

@@ -2,7 +2,8 @@
 import { drawReport } from './report-draw.js';
 import { shownText } from './branch.js';
 import { INK, PALETTE, colorFor, initials } from './palette.js';
-import { boxOf, capPath, linePath, penPath, textBox, union } from './geometry.js';
+import { boxOf, linePath, penPath, textBox, union } from './geometry.js';
+import { capPath, tipAt, tipsOf } from './route.js';
 import { LINE, inFont, sizeOf, wrap } from './textfit.js';
 import { SHADOWS, boxPath, clips, filtersOf, fontStack, gradientLine, gradientOf, hexOr, imagePlace, imageRadius, inkOf, isSheet, leadingOf, opacityOf, outline, shadowOf, sheetOf } from './design.js';
 import { glyph } from './glyphs.js';
@@ -116,9 +117,10 @@ function faceOf({ title, face }, c) {
 function drawLine(el, c) {
   const p = linePath(el, c.get);
   const width = el.style.width ?? 2;
-  const cap = (kind, at, dir) => { const s = capPath(kind, at, dir, width); return s ? `<path d="${s.d}" fill="${s.fill ? strong(el) : 'none'}" stroke="${strong(el)}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>` : ''; };
+  const cap = (kind, at, dir) => { const s = capPath(kind, at, dir, width); return s ? `<path d="${s.d}" fill="${s.fill === 'open' ? '#ffffff' : s.fill ? strong(el) : 'none'}" stroke="${strong(el)}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>` : ''; };
   const label = el.text ? (() => { const w = Math.min(200, c.measure(el.text, 12, false) + 12); return `<rect x="${n(p.mid.x - w / 2)}" y="${n(p.mid.y - 10)}" width="${n(w)}" height="20" rx="4" fill="#ffffff"/><text x="${n(p.mid.x)}" y="${n(p.mid.y + 4)}" font-size="12" text-anchor="middle" fill="${INK}">${esc(el.text)}</text>`; })() : '';
-  return `<path d="${p.d}" fill="none" stroke="${strong(el)}" stroke-width="${width}" stroke-linecap="round"${dash(el)}/>${cap(el.style.start ?? 'none', p.start, p.dirStart)}${cap(el.style.end ?? 'arrow', p.end, p.dirEnd)}${label}`;
+  const tips = tipsOf(el).map(({ end, text }) => { const w = c.measure(text, 11, false); const q = tipAt(p[end], end === 'start' ? p.dirStart : p.dirEnd, w, 14, width); return `<text x="${n(q.x)}" y="${n(q.y + 4)}" font-size="11" text-anchor="middle" fill="${INK}">${esc(text)}</text>`; }).join('');
+  return `<path d="${p.d}" fill="none" stroke="${strong(el)}" stroke-width="${width}" stroke-linecap="round"${dash(el)}/>${cap(el.style.start ?? 'none', p.start, p.dirStart)}${cap(el.style.end ?? 'arrow', p.end, p.dirEnd)}${label}${tips}`;
 }
 
 export function extentOf(elements, get) {

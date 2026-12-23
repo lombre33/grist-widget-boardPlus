@@ -1,7 +1,8 @@
 // Les gestes de la souris, du stylet et des doigts sur le tableau. Un geste est un objet { move, up, cancel } créé à l'appui ; l'outil choisi dit lequel.
 import { isCalendar } from '../core/calendar.js';
 import { isTable } from '../core/table.js';
-import { boundsOfPoints, boxOf, center, contains, linePath, penFrom, resizeBox, rotate, snap, union } from '../core/geometry.js';
+import { boundsOfPoints, boxOf, center, contains, linePath, penFrom, resizeBox, rotate, snap, straighten, union } from '../core/geometry.js';
+import { viaOf } from '../core/route.js';
 import { linkName } from './commands.js';
 import { isLocked, normalize, round } from '../core/model.js';
 import { marginBox } from '../core/design.js';
@@ -80,10 +81,11 @@ export class Pointer {
     if (act === 'vote' && key) { app.workshop.toggle(key); return null; }
     if (app.workshop.voting && key && app.tool === 'select' && ['note', 'card', 'image', 'shape'].includes(this.store.get(key)?.type)) { app.workshop.toggle(key); return null; }
     if (app.tool !== 'select' && !app.canEdit()) return this.pan(e);
-    const { handle, anchor, end } = e.target.dataset;
+    const { handle, anchor, end, bend } = e.target.dataset;
     if (handle === 'rotate') return this.turn();
     if (handle) return this.resize(handle);
     if (anchor) return this.connect(e, app.selected()[0], anchor);
+    if (bend) return this.bend(app.selected()[0], bend, e);
     if (end) return this.reconnect(app.selected()[0], end);
     const tools = { note: () => this.stamp(e), text: () => this.stamp(e), shape: () => this.box(e, 'shape'), frame: () => this.box(e, 'frame'), pen: () => this.ink(e, false), marker: () => this.ink(e, true), eraser: () => this.erase(e), line: () => this.connect(e, key ? this.store.get(key) : null, null) };
     if (tools[app.tool]) return tools[app.tool]();
@@ -317,9 +319,36 @@ export class Pointer {
     return { writes: true, move: ev => this.aim(line.key, end, ev, line[end === 'to' ? 'from' : 'to']), up: () => this.store.end() };
   }
 
+  // Tirer un coude, ou en poser un depuis le milieu d'un tronçon ; ramené dans l'alignement de ses voisins, il s'efface.
+  bend(line, which, e) {
+    // Deux pressions de suite : les poignées se redessinent entre les deux, le navigateur n'y voit pas de double-clic.
+    const twice = this.bent?.at === `${line.key} ${which}` && e.timeStamp - this.bent.time < 400;
+    this.bent = twice ? null : { at: `${line.key} ${which}`, time: e.timeStamp };
+    if (twice) { if (which.startsWith('+')) this.app.editor.start(line.key); else this.unbend(line, which); return null; }
+    const fresh = which.startsWith('+');
+    const i = Number(which.replace('+', ''));
+    const base = viaOf(line).map(p => [p.x, p.y]);
+    let open = false;
+    let last = base;
+    return { get writes() { return open; }, move: ev => {
+      if (!open) { if (Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < SLOP) return; this.store.begin(); open = true; this.bent = null; }
+      const via = base.slice();
+      const at = this.at(ev);
+      // Aligné sur un voisin à quelques points près : le trait reste droit.
+      const { start, end } = linePath(line, k => this.store.get(k));
+      const near = [i ? base[i - 1] : [start.x, start.y], base[fresh ? i : i + 1] ?? [end.x, end.y]];
+      const to = [at.x, at.y].map((v, axis) => (ev.ctrlKey ? v : near.map(p => p[axis]).find(n => Math.abs(n - v) * this.app.camera.z < 6) ?? v));
+      via.splice(i, fresh ? 0 : 1, [round(to[0]), round(to[1])]);
+      last = via;
+      this.store.set(line.key, { style: { via } });
+    }, up: () => { if (!open) return; const kept = straighten(line, last, i, k => this.store.get(k), 5 / this.app.camera.z); this.store.set(line.key, { style: { via: kept.length ? kept : undefined } }); this.store.end(); } };
+  }
+  unbend(line, which) { const via = viaOf(line).map(p => [p.x, p.y]); via.splice(Number(which), 1); this.store.set(line.key, { style: { via: via.length ? via : undefined } }); }
+
   double(e) {
     if (this.long) return; // la fin d'un appui long n'est pas un double-clic
     const { app } = this;
+    if (e.target.dataset?.bend || app.editing) return;
     if (e.target.closest('.bp-ui') || app.tool !== 'select' || app.mode !== 'edit' || app.workshop.voting) return;
     const key = this.keyAt(e);
     const el = key && this.store.get(key);

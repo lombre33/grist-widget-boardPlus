@@ -1,6 +1,7 @@
 // Ce que la personne fait à la sélection : un geste = une étape d'annulation. Chaque commande vérifie elle-même qu'elle peut écrire.
 import { align, boxOf, distribute, intersects, lineEnds, tidy } from '../core/geometry.js';
 import { heldBy, isTidy, rootOf, tucked } from '../core/branch.js';
+import { viaMoved } from '../core/route.js';
 import { canon, cloneAll, isLocked, newKey, normalize } from '../core/model.js';
 import { extentOf } from '../core/svg.js';
 import { descendants } from '../core/stack.js';
@@ -42,6 +43,7 @@ export class Commands {
       if (el.type === 'frame') for (const k of heldBy(el, all)) if (!isLocked(this.store.get(k))) out.add(k);
     }
     for (const key of [...out]) { const el = this.store.get(key); if (el.type !== 'frame' && this.store.folded(el)) for (const k of this.#tucked(el)) out.add(k); } // ce qu'un élément replié cache le suit, même quand c'est son cadre qui bouge
+    for (const el of all) if (el.type === 'line' && el.style.via && !isLocked(el) && out.has(el.from) && out.has(el.to)) out.add(el.key); // ses coudes suivent ses deux bouts
     return out;
   }
   endpoint = (line, end) => { const [a, b] = lineEnds(line, k => this.store.get(k)); const p = (end === 'from' ? a : b).p; return [p.x, p.y]; };
@@ -65,6 +67,7 @@ export class Commands {
     const style = {};
     if (!el.from && el.style.p1) style.p1 = [el.style.p1[0] + dx, el.style.p1[1] + dy];
     if (!el.to && el.style.p2) style.p2 = [el.style.p2[0] + dx, el.style.p2[1] + dy];
+    if (el.style.via) style.via = viaMoved(el.style.via, dx, dy);
     return { key: el.key, style };
   }
   // Retirer une pile retire ce qu'elle range.

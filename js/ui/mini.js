@@ -1,6 +1,7 @@
 // Un tableau en tout petit, sans ses textes : la carte en bas à droite et les vignettes de l'accueil. Sans texte, une séance privée ne se trahit pas, et 2 000 éléments se dessinent d'un trait.
 import { hexOr } from '../core/design.js';
 import { boxOf } from '../core/geometry.js';
+import { viaOf } from '../core/route.js';
 import { PALETTE } from '../core/palette.js';
 
 const middle = b => [b.x + b.w / 2, b.y + b.h / 2];
@@ -12,6 +13,7 @@ export function drawMini(g, list, get, k, paper) {
   for (const el of list) {
     if (el.type !== 'line' || !shown.has(el.from) || !shown.has(el.to)) continue;
     wires.moveTo(...middle(boxOf(get(el.from))));
+    for (const p of viaOf(el)) wires.lineTo(p.x, p.y);
     wires.lineTo(...middle(boxOf(get(el.to))));
   }
   const frames = list.filter(el => el.type === 'frame');

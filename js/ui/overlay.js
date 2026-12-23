@@ -1,7 +1,8 @@
 // Ce qui se dessine par-dessus le tableau, à l'échelle de l'écran : le cadre de sélection et ses poignées, les repères d'alignement, le lasso, les curseurs des autres.
 import { h } from '../../kit/js/dom.js';
 import { icon, svg } from './icons.js';
-import { boxOf, center, frameOf, lineEnds, rotate, union, SIDES } from '../core/geometry.js';
+import { VIA_MAX, viaOf } from '../core/route.js';
+import { boxOf, center, frameOf, lineEnds, linePath, rotate, union, SIDES } from '../core/geometry.js';
 import { extentOf } from '../core/svg.js';
 import { isShutOn, unitOf } from '../core/branch.js';
 import { PALETTE } from '../core/palette.js';
@@ -104,6 +105,14 @@ export class Overlay {
   lineHandles(line) {
     this.put(this.frame, { x: 0, y: 0, w: 0, h: 0 });
     if (this.app.readOnly || isLocked(line)) return;
+    // Un rond plein sur chaque coude posé, un rond creux au milieu de chaque tronçon : le tirer en pose un nouveau.
+    const { camera, store } = this.app;
+    const p = linePath(line, k => store.get(k));
+    const ends = [p.start, p.end].map(e => camera.toScreen(e));
+    const clear = at => ends.every(e => Math.hypot(e.x - at.x, e.y - at.y) > 20);
+    const via = viaOf(line);
+    if (via.length < VIA_MAX) p.legs.forEach((at, i) => { const s = camera.toScreen(at); if (clear(s)) this.frame.append(place(h('span', { class: 'bp-bend bp-bend-new', dataset: { bend: `+${i}` }, title: this.app.t('bend.add') }), s)); });
+    via.forEach((at, i) => this.frame.append(place(h('span', { class: 'bp-bend', dataset: { bend: String(i) }, title: this.app.t('bend.move') }), camera.toScreen(at))));
     lineEnds(line, k => this.app.store.get(k)).forEach((e, i) => this.frame.append(place(h('span', { class: 'bp-end', dataset: { end: i ? 'to' : 'from' } }), this.app.camera.toScreen(e.p))));
   }
   setGuides(guides) {

@@ -550,6 +550,7 @@ require('./calendrier.cjs')(test);
 require('./tables.cjs')(test);
 require('./etiquettes.cjs')(test);
 require('./liens.cjs')(test);
+require('./connecteurs.cjs')(test);
 require('./demande.cjs')(test);
 require('./joindre.cjs')(test);
 require('./acces.cjs')(test);
