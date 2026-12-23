@@ -28,6 +28,7 @@ import { InsertWindow } from './ui/insert.js';
 import { MindWindow } from './ui/mindmap.js';
 import { safeUrl } from './core/clipboard.js';
 
+const HURRY = 250;
 const OPTIONS = Object.freeze({ noteColor: 'yellow', shape: 'rect', fill: 'paper', shapeColor: 'blue', lineColor: 'gray', route: 'elbow', end: 'arrow', penColor: 'blue', penWidth: 4, markerColor: 'yellow', snap: true, map: true });
 
 export class App {
@@ -37,7 +38,10 @@ export class App {
     this.say = say;
     this.sync = new BoardSync(port, this.store);
     this.sync.author = () => this.me.name;
-    this.sync.held = key => Boolean(this.editor?.key === key || (this.pointer?.gesture && this.store.busy && this.sel.has(key)));
+    this.sync.held = key => Boolean((this.editor?.key === key && this.editor.composing) || (this.pointer?.gesture && this.store.busy && this.sel.has(key)));
+    this.sync.kept = key => this.editor?.key === key;
+    this.sync.stamp = () => this.live.stamp();
+    this.sync.onOwed = () => { if (!this.readOnly) this.autosave.touch(); };
     this.sync.onExtras = () => this.extras();
     this.sync.onImages = keys => keys.forEach(k => this.renderer.draw(k));
     this.listing = new Boards(port, () => this.me.name);
@@ -57,7 +61,7 @@ export class App {
 
   wire() {
     this.store.on(({ keys, remote }) => {
-      if (!remote) { if (this.readOnly) return; this.autosave.touch(); }
+      if (!remote) { if (this.readOnly) return; this.autosave.touch(); this.hurry(); } else if (this.editor.key && (!keys || keys.includes(this.editor.key))) this.editor.remote();
       const gone = [...this.sel].filter(k => !this.store.has(k));
       if (gone.length) { for (const k of gone) this.sel.delete(k); this.emit('selection'); } else if (keys?.some(k => this.sel.has(k))) this.overlay.drawSelection();
       this.overlay.drawPins();
@@ -166,11 +170,13 @@ export class App {
   // ---------- enregistrer ----------
   async write() {
     if (!this.board || this.readOnly) return;
-    try { await this.ensureBoard(); if (await this.sync.push()) this.live.announce(); } catch (error) {
+    try { await this.ensureBoard(); await this.sync.push(); } catch (error) {
       if (isDenied(error)) { this.setReadOnly(true); say(this.t('state.denied'), { bad: true }); return; }
       throw error;
     }
   }
+  // À plusieurs, on n'attend pas la fin du geste pour écrire : les autres le voient se faire. Seul, le rythme calme de l'enregistrement suffit.
+  hurry() { if (this.rush || !this.live.peers.length) return; this.rush = setTimeout(() => { this.rush = null; if (this.board?.id && !this.readOnly && this.autosave.state !== 'error') this.write().catch(() => {}); }, HURRY); } // un refus : l'enregistrement automatique réessaie et le dit
   // La ligne du tableau, créée au premier geste. Une seule création, même demandée de deux endroits à la fois.
   ensureBoard() {
     if (this.board.id) return Promise.resolve();

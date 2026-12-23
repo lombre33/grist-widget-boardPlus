@@ -2,11 +2,12 @@
 import { canHoldText, isLocked, TEXT_MAX } from '../core/model.js';
 import { measure } from './render.js';
 import { linePath } from '../core/geometry.js';
+import { follow } from '../core/textmerge.js';
 import { h } from '../../kit/js/dom.js';
 import { LINE, sizeOf, textPad, wrap } from '../core/textfit.js';
 
 export class Editor {
-  constructor(app) { this.app = app; this.key = null; }
+  constructor(app) { this.app = app; this.key = null; this.composing = false; }
   start(key, { select = true } = {}) {
     const { app } = this;
     const el = app.store.get(key);
@@ -30,6 +31,7 @@ export class Editor {
     if (field.contentEditable !== 'plaintext-only') field.contentEditable = 'true';
     field.spellcheck = true;
     node.classList.add('bp-editing');
+    for (const type of ['compositionstart', 'compositionend']) field.addEventListener(type, this.#compose);
     field.addEventListener('input', this.#input);
     field.addEventListener('paste', this.#paste);
     field.addEventListener('blur', this.#blur);
@@ -49,6 +51,35 @@ export class Editor {
     const text = this.#value();
     this.app.store.update([{ key: this.key, text, ...this.#height(el, text) }]);
   };
+  // Un accent ou un idéogramme en train de se composer : rien ne touche au texte avant la fin.
+  #compose = event => { this.composing = event.type === 'compositionstart'; };
+  // Une autre personne écrit dans le même texte : ses mots arrivent, notre curseur reste où il était.
+  remote() {
+    const { field, key } = this;
+    const el = this.app.store.get(key);
+    if (!el || !field || this.composing) return;
+    const now = this.#value();
+    if (el.text === now) return;
+    const focused = document.activeElement === field;
+    const marks = focused ? this.#selection().map(at => follow(at, now, el.text)) : null;
+    field.textContent = el.text;
+    if (marks) this.#mark(marks);
+  }
+  // La sélection en nombre de signes depuis le début, et le chemin inverse.
+  #selection() {
+    const range = getSelection().rangeCount ? getSelection().getRangeAt(0) : null;
+    const length = (node, offset) => { const r = document.createRange(); r.selectNodeContents(this.field); r.setEnd(node, offset); const box = r.cloneContents(); for (const br of box.querySelectorAll('br')) br.replaceWith('\n'); return box.textContent.length; };
+    return range && this.field.contains(range.startContainer) ? [length(range.startContainer, range.startOffset), length(range.endContainer, range.endOffset)] : [0, 0];
+  }
+  #mark([start, end]) {
+    const text = this.field.firstChild;
+    if (!text) return;
+    const range = document.createRange();
+    range.setStart(text, Math.min(start, text.length));
+    range.setEnd(text, Math.min(end, text.length));
+    getSelection().removeAllRanges();
+    getSelection().addRange(range);
+  }
   // Un texte libre grandit avec ce qu'on écrit.
   #height(el, text) {
     if (el.type !== 'text') return {};
@@ -77,7 +108,8 @@ export class Editor {
     const { app, field, key } = this;
     if (!key) return;
     this.key = null;
-    for (const [type, fn] of [['input', this.#input], ['paste', this.#paste], ['blur', this.#blur], ['keydown', this.#keydown]]) field.removeEventListener(type, fn);
+    this.composing = false;
+    for (const [type, fn] of [['compositionstart', this.#compose], ['compositionend', this.#compose], ['input', this.#input], ['paste', this.#paste], ['blur', this.#blur], ['keydown', this.#keydown]]) field.removeEventListener(type, fn);
     app.renderer.editing = null;
     const el = app.store.get(key);
     if (el?.type === 'text' && !el.text.trim()) { app.store.remove([key]); app.select([]); }

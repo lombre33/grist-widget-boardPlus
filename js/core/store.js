@@ -1,6 +1,7 @@
 // L'état du tableau ouvert : ses éléments, l'annulation et les abonnés. Sans DOM ni Grist. Tout changement de la personne passe par une transaction (`run`, ou `begin` … `end` pour un
 // geste) ; ce qui vient de Grist passe par `applyRemote`, qui n'entre jamais dans la pile d'annulation.
-import { canon, diff, normalize, same } from './model.js';
+import { canon, diff, merge, normalize, same } from './model.js';
+import { mergeText } from './textmerge.js';
 
 const LIMIT = 200;
 
@@ -122,7 +123,7 @@ export class Store {
       const now = this.#els.get(s.key);
       if (!s[target]) this.#els.delete(s.key);
       else if (!s[origin]) this.#els.set(s.key, s[target]);
-      else if (now) this.#els.set(s.key, { ...now, ...diff(s[origin], s[target]) });
+      else if (now) this.#els.set(s.key, { ...now, ...diff(s[origin], s[target]), text: mergeText(s[origin].text, now.text, s[target].text) });
     }
     to.push(steps);
     const keys = steps.map(s => s.key);
@@ -134,6 +135,9 @@ export class Store {
   applyRemote(changes) {
     const keys = [];
     for (const [key, el] of changes) {
+      // Une frappe est en cours sur cet élément : « Annuler » défera la nôtre, pas ce que l'autre vient d'écrire.
+      const [now, before] = [this.#els.get(key), this.#open?.get(key)];
+      if (el && now && before) this.#open.set(key, merge(now, before, el));
       if (el) this.#els.set(key, el); else this.#els.delete(key);
       keys.push(key);
     }

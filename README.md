@@ -17,7 +17,7 @@ Au premier tableau, Board+ demande votre accord avant de créer ses tables (`Boa
 - **Poser et relier** : double-clic pour une note, Tab pour la suivante ; formes, textes, cadres, images, crayon et surligneur ; un point bleu tiré vers un autre élément le relie.
 - **Coller** : une liste donne une note par ligne, un tableau une grille de notes, une adresse une carte de lien, une image une image.
 - **Organiser** : grouper, aligner, répartir, ranger en grille, verrouiller, aimanter, annuler et rétablir.
-- **À plusieurs** : curseurs et sélections en direct, suivre une personne, appeler tout le monde à un endroit, réactions.
+- **À plusieurs** : écrire en même temps dans la même note, curseurs et sélections en direct, suivre une personne, appeler tout le monde à un endroit, réactions.
 - **Faire participer** : sondage, quiz chronométré avec points et classement, nuage de mots, échelle, question ouverte. Tout le monde répond en direct, y compris pendant une présentation ; les réponses écrites deviennent des notes.
 - **Animer** : tirage au sort d'une personne, vote à nombre de voix limité et résultats, minuteur commun, commentaires avec réponses.
 - **Relier à vos données** : tâches, événements, personnes et lignes de n'importe quelle table deviennent des cartes à jour ; le statut d'une tâche se change depuis sa carte ; des notes deviennent des tâches en deux clics.
@@ -40,7 +40,7 @@ Dans le navigateur (`localStorage`), seulement des choix d'affichage, jamais le 
 
 - Un sondage n'est pas un scrutin secret : l'écran cache les noms, mais les réponses et leurs auteurs se lisent dans `Board_Answers`. La bonne réponse d'un quiz se lit aussi dans `Board_Elements`.
 - Répondre demande le droit de modifier le document.
-- Le direct passe par la table `Board_Live`, relue plusieurs fois par seconde quand quelqu'un d'autre est là : un geste arrive chez l'autre en une à deux secondes, pas instantanément.
+- Le direct passe par la table `Board_Live`, relue plusieurs fois par seconde quand quelqu'un d'autre est là : un geste arrive chez l'autre en un tiers de seconde environ (mesuré dans Grist sur une même machine), pas instantanément. À trois ou plus au même instant dans la même note, un mot peut très rarement apparaître deux fois.
 - Une image est réduite à 1 600 px de côté et gardée dans une cellule.
 - Une carte mentale importée laisse de côté les icônes, les étiquettes et les accolades de résumé ; l'aperçu les compte avant de poser quoi que ce soit.
 - Les cartes d'une autre table montrent ce que vos droits laissent lire.

@@ -1,11 +1,12 @@
 # GFS-ETAT : Board+
 
-Mis à jour le 2026-12-23, pour la 0.6.0 (kit 0.51.0).
+Mis à jour le 2026-12-23, pour la 0.7.0 (kit 0.51.0).
 
 ## Consignes
 - aucune reçue : `consignes/board/` n'existe pas encore. Suivies d'elles-mêmes, comme règles de la suite : barre, `fermer`, « toujours enregistré », marque blanche, « jamais d'impasse », pages rangées par GFS, nom et adresse dits dans la raison d'identité.
 
 ## Changements qui touchent GFS
+- 2026-12-23 · 0.7.0 · à plusieurs : `Board_Live` relue toutes les 0,25 s environ (0,4 s avant) et une écriture au plus toutes les 0,25 s pendant un geste ; seul, rien ne change. `Style` d'un élément porte `_t`, la suite des dernières écritures ; aucune colonne ni table nouvelle
 - 2026-12-23 · 0.6.0 · politique de sécurité : `frame-src https:` pour l'aperçu d'un lien, **exception à S3 accordée par le porteur** le 23/12 (carte « Le site lui-même, sans script »)
 - 2026-12-23 · 0.6.0 · Board+ écrit dans `Calendrier_Events` (titre, début, fin, `Agenda`) quand une personne change des notes en événements, et corrige une ligne depuis sa carte ; aucune table nouvelle
 - 2026-12-23 · 0.5.0 · `gfs.json` : `permissions.lecteurs` (`youtube`, `vimeo`) ; dans GFS, la vidéo se lit par `lecteur.afficher`, `deplacer`, `masquer`, `fermer`
