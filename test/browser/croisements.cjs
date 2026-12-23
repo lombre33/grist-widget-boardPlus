@@ -4,10 +4,12 @@ const assert = require('node:assert/strict');
 
 const esc = async (t, n = 1) => { for (let i = 0; i < n; i++) await t.page.keyboard.press('Escape'); };
 const paste = (t, text) => t.page.evaluate(v => { const d = new DataTransfer(); d.setData('text/plain', v); document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }, text);
-const TEMPLATES = ['retro', 'kanban', 'mindmap', 'flow', 'swot', 'timeline', 'empathy', 'meeting']; // dans l'ordre de js/core/templates.js
-const template = id => async t => {
+const { TEMPLATES } = require('../../js/core/templates.js'); // la vraie liste : un modèle ajouté demain est croisé sans rien écrire ici
+const DESIGN = { gfs: ['design'] };
+const template = (id, kind = 'board') => async t => {
   await t.page.keyboard.press('w');
-  await t.page.locator('#bp-templates section').first().locator('.bp-tpl').nth(TEMPLATES.indexOf(id)).click();
+  const rank = { board: 0, design: 1, screen: 2 }[kind];
+  await t.page.locator('#bp-templates section').nth(rank).locator('.bp-tpl').nth(TEMPLATES.filter(m => (m.kind ?? 'board') === kind).findIndex(m => m.id === id)).click();
   await t.page.waitForTimeout(500);
 };
 const clip = (t, more = 0) => t.page.waitForTimeout(150 + more);
@@ -30,7 +32,7 @@ const BORN = {
   'forme reliée par le bord': async t => { await t.page.keyboard.press('r'); await t.drag([400, 300], [560, 400]); await t.page.keyboard.type('Mère'); await esc(t); const a = await t.box('.bp-anchor-e'); await t.page.mouse.click(a.cx, a.cy); await t.page.keyboard.type('Fille'); },
   'note au bout d\'un trait': async t => { await t.page.keyboard.press('r'); await t.drag([300, 300], [460, 400]); await esc(t); const a = await t.box('.bp-anchor-e'); await t.drag([a.cx, a.cy], [760, 360]); await t.page.keyboard.type('Suite'); },
   'copie d\'un sujet de modèle': async t => { await template('mindmap')(t); await t.page.keyboard.press('Control+d'); await clip(t); },
-  ...Object.fromEntries(TEMPLATES.map(id => [`modèle ${id}`, template(id)])),
+  ...Object.fromEntries(TEMPLATES.map(m => [`modèle ${m.id}`, Object.assign(template(m.id, m.kind), m.kind ? { options: DESIGN } : {})])),
   'sondage': async t => {
     await t.page.keyboard.press('q');
     await t.page.fill('#bp-activity textarea, #bp-activity .bp-input >> nth=0', 'On y va ?');
@@ -59,6 +61,7 @@ const BORN = {
     for (const [x, y] of [[400, 200], [300, 420], [560, 420]]) { await t.page.keyboard.press('r'); await t.page.mouse.click(x, y); await t.page.keyboard.type('Case'); await esc(t, 2); }
     for (const to of [[300, 420], [560, 420]]) { await t.page.keyboard.press('l'); await t.drag([400, 230], to); await esc(t, 2); }
   },
+  'pile de notes': Object.assign(async t => { await paste(t, 'un\ndeux\ntrois'); await clip(t, 300); await t.page.keyboard.press('Shift+A'); await t.page.waitForSelector('.bp-node[data-type="stack"]'); }, { options: DESIGN }),
   'sujet créé de loin': async t => { for (let i = 0; i < 7; i++) await t.page.keyboard.press('Control+-'); await t.page.mouse.move(600, 380); await t.page.keyboard.press('d'); await t.page.keyboard.press('Control+a'); await t.page.keyboard.type('Loin'); },
 };
 
@@ -100,16 +103,25 @@ const ACTIONS = {
 
 const state = t => t.page.evaluate(() => JSON.stringify(window.bpApp.store.list().map(el => ({ ...el })).sort((a, b) => (a.key < b.key ? -1 : 1)), (k, v) => (typeof v === 'number' && !Number.isFinite(v) ? String(v) : v)));
 // Un élément de chaque allure : même sorte, mêmes réglages, même place dans l'arbre. Inutile de rejouer dix fois la même note.
-const looks = t => t.page.evaluate(() => {
+const looks = (t, limit) => t.page.evaluate(most => {
   const { store } = window.bpApp;
   const seen = new Map();
   for (const el of store.list()) {
     if (el.type === 'line') continue;
     const look = [el.type, ...Object.keys(el.style), el.style.shape, el.style.act, Boolean(el.text), store.kin.kids.has(el.key), store.kin.parents.has(el.key)].join();
-    if (!seen.has(look)) seen.set(look, { key: el.key, name: `${el.type} « ${el.text.slice(0, 20)} »` });
+    if (!seen.has(look)) seen.set(look, { key: el.key, name: `${el.type} « ${el.text.slice(0, 20)} »`, piled: Boolean(el.style.pile) });
   }
-  return [...seen.values()].slice(0, 5);
-});
+  return [...seen.values()].slice(0, most);
+}, limit);
+const limit = process.env.VITE ? 3 : 1000; // VITE=1 : trois allures par naissance, pour un essai rapide pendant qu'on travaille
+// Relu, le tableau est le même : le message nomme l'élément et le réglage qui diffèrent.
+function sameBoard(now, then, why) {
+  const old = new Map(JSON.parse(then).map(el => [el.key, el]));
+  const out = [];
+  for (const el of JSON.parse(now)) { const o = old.get(el.key); if (!o) { out.push(`${el.type} en trop`); continue; } old.delete(el.key); for (const f of Object.keys({ ...o, ...el })) if (JSON.stringify(o[f]) !== JSON.stringify(el[f])) out.push(`${el.type} « ${el.text.slice(0, 20)} » ${f} : ${JSON.stringify(o[f])} devient ${JSON.stringify(el[f])}`); }
+  for (const o of old.values()) out.push(`${o.type} « ${o.text.slice(0, 20)} » perdu`);
+  assert.deepEqual(out.slice(0, 6), [], why);
+}
 async function travel(t, press, goal, why) {
   for (let i = 0; i < 12; i++) { if (await state(t) === goal) return; await t.page.keyboard.press(press); }
   assert.equal(await state(t), goal, why);
@@ -123,7 +135,7 @@ function monkeys(test) {
     const pick = dice(seed);
     const told = [];
     await t.clear();
-    const births = Object.entries(BORN).filter(([n]) => !/calendrier|tâches|sondage/.test(n));
+    const births = Object.entries(BORN).filter(([n]) => !/calendrier|tâches|sondage/.test(n) && !BORN[n].options);
     try {
       const first = births[pick(births.length)];
       told.push(first[0]);
@@ -148,14 +160,14 @@ function monkeys(test) {
       }
       const end = await state(t);
       await t.page.evaluate(async () => { const app = window.bpApp; await app.autosave.flush(); await app.openId(app.board.id); });
-      assert.equal(await state(t), end, 'relu autrement');
+      sameBoard(await state(t), end, 'relu autrement');
     } catch (error) { error.message = `${error.message}\nLes derniers gestes : ${told.slice(-6).join(' → ')}`; error.stack = error.message; throw error; }
   });
 }
 
 module.exports = Object.assign(test => {
   monkeys(test);
-  for (const [born, make] of Object.entries(BORN)) test(`croisement : ${born} × chaque action`, { height: 800 }, async t => {
+  for (const [born, make] of Object.entries(BORN)) test(`croisement : ${born} × chaque action`, { height: 800, ...make.options }, async t => {
     t.page.setDefaultTimeout(4000);
     await t.clear();
     await make(t);
@@ -165,8 +177,10 @@ module.exports = Object.assign(test => {
     assert.notEqual(start, '[]', 'rien n\'est né');
     const bad = [];
     const moved = new Map();
-    for (const { key: k, name } of await looks(t)) for (const [action, act] of Object.entries(ACTIONS)) {
+    const piled = new Set(); // dans une pile, c'est la pile qui place : les flèches n'y déplacent rien
+    for (const { key: k, name, piled: held } of await looks(t, limit)) for (const [action, act] of Object.entries(ACTIONS)) {
       const where = `${name} ${action}`;
+      if (held) piled.add(name);
       try {
         // Choisi comme par un clic ; la vue l'entoure, avec de la place autour.
         await t.page.evaluate(id => { const app = window.bpApp; app.closeMenus(); app.setTool('select'); app.select([id]); const { camera } = app; const el = app.store.get(id); camera.zoomAt(app.scale === 1 ? Math.min(1, 300 / el.w, 220 / el.h) : camera.z); const r = camera.rect; const p = camera.toScreen(el); camera.pan(r.width / 2 - p.x - el.w * camera.z / 2, r.height / 2 - p.y - el.h * camera.z / 2); app.stage.focus({ preventScroll: true }); }, k);
@@ -192,10 +206,10 @@ module.exports = Object.assign(test => {
     }
     assert.deepEqual(bad, []);
     // Un essai qui ne fait rien réussit toujours : chaque élément a au moins bougé, été copié et supprimé.
-    for (const [name, done] of moved) for (const action of ['déplacé', 'dupliqué', 'supprimé', 'relié à droite']) assert.ok(done.has(action) || (action === 'relié à droite' && /^(pen|activity)/.test(name)), `${name} : « ${action} » n'a rien fait`);
+    for (const [name, done] of moved) for (const action of ['déplacé', 'dupliqué', 'supprimé', 'relié à droite']) assert.ok(done.has(action) || (action === 'déplacé' && piled.has(name)) || (action === 'relié à droite' && /^(pen|activity)/.test(name)), `${name} : « ${action} » n'a rien fait`);
     // Fermé puis relu : le même tableau, et le même écran.
     await t.page.evaluate(async () => { const app = window.bpApp; await app.autosave.flush(); await app.openId(app.board.id); });
-    assert.equal(await state(t), start, 'relu autrement');
+    sameBoard(await state(t), start, 'relu autrement');
     await t.check('après relecture');
   });
 }, { BORN, state, travel });
