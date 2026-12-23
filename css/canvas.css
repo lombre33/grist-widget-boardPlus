@@ -90,7 +90,8 @@
 .bp-fold-title { left: 0; bottom: calc(100% + 5px * var(--inv, 1)); transform: scale(var(--inv, 1)); transform-origin: 0 100%; } .bp-frame > .bp-frame-title { left: calc(26px * var(--inv, 1)); max-width: calc(100% / var(--inv, 1) - 26px); }
 .bp-fold-title.bp-fold-on { bottom: auto; top: 12px; left: 12px; transform: none; }
 .bp-tick { padding: 0; border: 0; background: none; color: var(--accent-ink); font: inherit; cursor: pointer; pointer-events: auto; } .bp-tick[aria-checked="true"] + s { opacity: .6; }
-@media (hover: none) { .bp-fold-quiet { opacity: 1; } }
+/* Sur un connecteur de logigramme, le bouton se met à côté du trait : son texte (« Oui », « Non ») et la flèche restent lisibles. */
+.bp-fold-aside.bp-fold-s { left: calc(50% + 20px * var(--unit, 1)); transform-origin: 0 0; } .bp-fold-aside.bp-fold-n { left: calc(50% + 20px * var(--unit, 1)); transform-origin: 0 100%; } .bp-fold-aside:is(.bp-fold-e, .bp-fold-w) { top: calc(50% - 20px - 10px * var(--unit, 1)); } .bp-fold-aside.bp-fold-e { transform-origin: 0 100%; } .bp-fold-aside.bp-fold-w { transform-origin: 100% 100%; }
 
 /* ---------- vidéos ---------- */
 .bp-poster { flex: 1; min-height: 0; display: grid; place-items: center; background: var(--bp-ink); border-radius: var(--radius-sm); box-shadow: inset 0 0 0 1px var(--border-strong); overflow: hidden; }

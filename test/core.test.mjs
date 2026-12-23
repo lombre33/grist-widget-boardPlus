@@ -187,3 +187,15 @@ test('une ancienne version de l\'app, sans tours, se lit et s\'écrit comme avan
   g.list()[0].Text = 'un deux'; A.pull(); assert.equal(A.s.get('n').text, 'un deux');
   g.list()[0].Style = '{"bold":true}'; g.list()[0].Text = 'trois'; A.pull(); assert.equal(A.s.get('n').text, 'trois'); assert.deepEqual(A.s.get('n').style, { bold: true }); assert.deepEqual(A.push(), []);
 });
+
+test('annuler devient possible dès la fin du premier changement, et la barre est prévenue à ce moment', () => {
+  const s = new Store();
+  const seen = [];
+  s.onHistory = () => seen.push(s.canUndo);
+  s.add(normalize({ type: 'note', key: 'n1' }));
+  assert.deepEqual(seen, [true]);
+  s.run(x => { x.set('n1', { text: 'a' }); x.set('n1', { text: 'b' }); });
+  assert.deepEqual(seen, [true, true], 'un geste, un avis');
+  s.set('n1', { text: 'b' });
+  assert.equal(seen.length, 2, 'rien de changé, rien de dit');
+});

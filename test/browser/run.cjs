@@ -201,7 +201,7 @@ test('vote : lancer, voter, terminer, résultats', async t => {
   await t.page.click('[data-id="workshop"]');
   await t.shot('atelier');
   await t.page.getByRole('menuitem', { name: 'Lancer un vote' }).click();
-  await t.page.getByRole('button', { name: '3 voix chacun' }).click();
+  await t.page.getByRole('button', { name: '3 voix' }).click();
   await t.page.waitForSelector('.bp-banner .bp-btn');
   const n = await t.box('.bp-node[data-type="note"]', 1);
   await t.page.mouse.click(n.cx, n.cy);
@@ -249,6 +249,7 @@ test('présenter : un cadre par écran, au clavier', async t => {
   assert.match(await t.page.locator('.bp-present-count').innerText(), /2 \/ 3/);
   await t.page.keyboard.press('Escape');
   await t.page.waitForTimeout(100);
+  assert.equal(await t.page.locator('.bp-present').isVisible(), false, 'la barre de présentation part avec elle');
   assert.equal(await t.page.locator('.bp-top').isVisible(), true);
 });
 // Pose une activité par la fenêtre, comme une personne.

@@ -63,6 +63,7 @@ Les choix pris en autonomie le 23/12/2026, avec leur raison. Chacun peut être r
 | Les infobulles sont dessinées par l'app (`js/ui/tips.js`) à partir du `title` de chaque bouton | Le navigateur attend une seconde et n'en montre pas la touche : les outils restaient des icônes muettes | Au survol, le `title` quitte le bouton, puis y revient |
 | La vignette d'un tableau, à l'accueil, est dessinée sans aucun texte (`js/ui/mini.js`, comme la carte en bas à droite) | Une séance privée ne se trahit pas ; rien n'est gardé dans le document | Une lecture de `Board_Elements` par ouverture de l'accueil, après la liste |
 | « Faire participer » : la couleur de la sorte ne reste que sur la pastille, le filet et les lettres (Antoine, 23/12/2026) | Garder une touche de couleur, en accord avec les autres fenêtres | Aucun |
+| Ce qui défile porte une ombre au bord, dessinée en CSS sans script (fin de `css/panels.css`) | Barres de défilement cachées ou discrètes : on ne savait pas qu'il restait des outils ou des lignes | L'ombre passe derrière le contenu opaque |
 
 Le format Excalidraw est lu et écrit ; son moteur n'est pas utilisé. tldraw est écarté (licence).
 

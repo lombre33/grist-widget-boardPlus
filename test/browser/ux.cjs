@@ -73,4 +73,51 @@ module.exports = test => {
     await t.page.waitForSelector('.bp-board');
     assert.equal(await t.page.locator('.bp-home').evaluate(e => e.scrollWidth - e.clientWidth), 0);
   });
+  test('barre de la sélection : supprimer d\'un clic, et l\'annulation le rend', { width: 390, height: 760, touch: true }, async t => {
+    const before = await t.count('note');
+    await t.page.locator('.bp-node[data-type="note"]').first().tap();
+    await t.page.locator('.bp-context [data-id="delete"]').tap();
+    assert.equal(await t.count('note'), before - 1);
+    await t.page.locator('[data-id="undo"]').tap();
+    assert.equal(await t.count('note'), before);
+  });
+  test('logigramme : le bouton qui replie laisse lire « Oui » et « Non »', async t => {
+    await t.page.keyboard.press('Control+a');
+    await t.page.waitForTimeout(200);
+    const hit = await t.page.evaluate(() => {
+      const box = e => e.getBoundingClientRect();
+      const words = [...document.querySelectorAll('.bp-node[data-type="line"] *')].filter(e => !e.children.length && /^(Oui|Non)$/.test(e.textContent.trim()));
+      const over = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      return { words: words.length, bad: words.filter(w => [...document.querySelectorAll('.bp-fold')].some(f => over(box(w), box(f)))).map(w => w.textContent) };
+    });
+    assert.ok(hit.words >= 2, `${hit.words} textes`);
+    assert.deepEqual(hit.bad, []);
+  });
+  test('ce qui défile le montre : une ombre au bord tant qu\'il reste à voir, plus rien au bout', { width: 700, height: 400 }, async t => {
+    await t.page.click('[data-id="name"]');
+    const menu = t.page.locator('.bp-menu');
+    const edge = async () => { const b = await menu.boundingBox(); const png = await t.page.screenshot({ clip: { x: b.x + b.width / 2, y: b.y + b.height - 3, width: 1, height: 1 } }); return t.page.evaluate(async src => { const i = new Image(); i.src = src; await i.decode(); const c = document.createElement('canvas').getContext('2d'); c.drawImage(i, 0, 0); return c.getImageData(0, 0, 1, 1).data[0]; }, `data:image/png;base64,${png.toString('base64')}`); };
+    const [shade] = [await edge()];
+    assert.ok(await menu.evaluate(e => e.scrollHeight > e.clientHeight + 4), 'le menu dépasse bien');
+    await menu.evaluate(e => e.scrollTo(0, 9999));
+    await t.page.waitForTimeout(100);
+    const end = await edge();
+    assert.ok(end - shade > 15, `ombre ${shade}, au bout ${end}`);
+  });
+  for (const [name, options] of [['700 x 400', { width: 700, height: 400 }], ['téléphone', { width: 390, height: 760, touch: true }]]) {
+    test(`écriture privée ${name} : la barre de la sélection ne cache pas le bandeau`, options, async t => {
+      await t.page.click('[data-id="workshop"]');
+      await t.page.getByText('Écrire en privé').click();
+      await t.page.waitForSelector('.bp-banner button');
+      const banner = await t.box('.bp-banner');
+      assert.ok(banner.height < 60, `bandeau de ${banner.height} px`);
+      for (const type of ['note', 'card', 'frame']) {
+        await t.page.keyboard.press('Escape');
+        await t.page.locator(`.bp-node[data-type="${type}"]`).first().click({ position: { x: 6, y: 6 } });
+        await t.page.waitForSelector('.bp-context', { state: 'visible' });
+        assert.ok(apart(await t.box('.bp-context'), await t.box('.bp-banner')), type);
+      }
+      await t.shot(`bandeau-${name}`);
+    });
+  }
 };
