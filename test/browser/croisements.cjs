@@ -53,7 +53,7 @@ const BORN = {
     await t.page.keyboard.press('i');
     await t.page.getByRole('tab', { name: 'Calendrier' }).click();
     await clip(t);
-    await t.page.locator('.bp-insert-main .bp-btn-primary').click();
+    await t.page.locator('.bp-insert-main .gf-btn-primary').click();
     await t.page.locator('.bp-calendar').waitFor();
     await clip(t, 300);
   },
@@ -212,4 +212,4 @@ module.exports = Object.assign(test => {
     sameBoard(await state(t), start, 'relu autrement');
     await t.check('après relecture');
   });
-}, { BORN, state, travel });
+}, { ACTIONS, BORN, sameBoard, state, travel });

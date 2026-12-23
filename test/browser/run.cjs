@@ -544,6 +544,7 @@ require('./joindre.cjs')(test);
 require('./acces.cjs')(test);
 require('./pdfin.cjs')(test);
 require('./croisements.cjs')(test);
+require('./traversees.cjs')(test);
 require('./boutons.cjs')(test);
 require('./fonctions.cjs')(test);
 

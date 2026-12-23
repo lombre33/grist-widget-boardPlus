@@ -19,7 +19,7 @@ const print = t => t.page.evaluate(() => {
   const app = window.bpApp;
   const { camera: c } = app;
   const shown = [...document.querySelectorAll('.pp-modal, .bp-float, .bp-toast')].filter(n => n.checkVisibility()).map(n => n.innerText).join('|');
-  return JSON.stringify([app.store.list(), app.options, app.board?.settings, app.board?.name, app.mode, app.tool, [...app.sel], [c.x, c.y, c.z].map(n => Math.round(n * 100)), app.comments.showDone, app.studioOpen, Boolean(app.props?.open), app.editor.key, app.world.innerText + document.querySelectorAll('.bp-burst').length, document.documentElement.outerHTML.slice(0, 400), shown, window.spied.length]);
+  return JSON.stringify([app.store.list(), app.options, app.board?.settings, app.board?.name, app.mode, app.tool, [...app.sel], [c.x, c.y, c.z].map(n => Math.round(n * 100)), app.comments.showDone, app.studioOpen, Boolean(app.props?.open), app.editor.key, app.world.innerText + (app.workshop.mine?.id ?? ''), document.documentElement.outerHTML.slice(0, 400), shown, window.spied.length]);
 });
 // `open` ouvre le menu ou le volet. Rend le nom de chaque bouton essayé.
 async function every(t, open, { skip = /^$/, where = '' } = {}) {
