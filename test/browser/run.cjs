@@ -546,6 +546,7 @@ require('./acces.cjs')(test);
 require('./pdfin.cjs')(test);
 require('./croisements.cjs')(test);
 require('./traversees.cjs')(test);
+require('./reglages.cjs')(test);
 require('./boutons.cjs')(test);
 require('./fonctions.cjs')(test);
 

@@ -135,7 +135,7 @@ export class Props {
     const paint = hexOr(el.style.paint);
     const alone = sheets ? '#ffffff' : null;
     return section(t('props.look'),
-      !only('image', 'card', 'text') && this.colors('paint', t('props.paint'), paint ?? alone, list.filter(o => !['image', 'card'].includes(o.type)), c => ({ paint: c }), { none: t('props.none2') }),
+      !only('image', 'card', 'text') && this.colors('paint', t('props.paint'), paint ?? alone, list.filter(o => !['image', 'card'].includes(o.type)), c => ({ paint: c }), { none: sheets ? null : t('props.none2') }), // une page sans couleur est blanche : la pastille blanche suffit
       boxed && check('gradient', t('props.gradient'), Boolean(g), on => this.style(list, on ? { fill: 'gradient' } : { fill: only('shape') ? 'solid' : undefined })),
       g && this.colors('paint2', t('props.paint2'), g.to, list, c => ({ paint2: c })), g && this.slide('angle', t('props.angle'), g.angle, { min: 0, max: 360, step: 5 }, list, v => ({ angle: v }), v => `${v}°`),
       !sheets && this.slide('opacity', t('props.opacity'), opacityOf(el), { min: 0.05, max: 1, step: 0.05 }, list, v => ({ opacity: v === 1 ? undefined : v }), percent),

@@ -76,6 +76,7 @@ export class DesignEntry {
     if (app.readOnly) return app.t('state.readOnlyWhy');
     if (!list.length) return app.t('props.none');
     if (list.some(el => el.type === 'frame')) return app.t('why.frameIn');
+    if (use === 'stack' && list.every(el => el.type === 'line')) return app.t('why.onlyLines');
     if (use === 'component' && this.whole(list).some(el => el.style.master || el.style.use)) return app.t('why.already');
     return null;
   }
