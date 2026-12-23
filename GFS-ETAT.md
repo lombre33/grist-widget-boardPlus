@@ -1,6 +1,6 @@
 # GFS-ETAT : Board+
 
-Mis à jour le 2026-12-23, pour la 0.16.1 (kit 0.51.0).
+Mis à jour le 2026-12-23, pour la 0.17.0 (kit 0.51.0).
 
 ## Consignes
 - 001 · faite · 0.15.0 · « Télécharger » joué dans une copie jetable de GFS (`8c5ca67`, vrai Grist, 700 × 400) : le ZIP porte le `.json` et le PDF, rien n'est écrit dans le document pendant la fabrication (ni élément, ni date, ni présence)
@@ -11,6 +11,7 @@ Mis à jour le 2026-12-23, pour la 0.16.1 (kit 0.51.0).
 - 2026-12-23 · 0.15.0 · `gfs.json` : `actions.exporter` `{ "tableau": ["json", "pdf"] }` ; `GfsLink.onFabriquer` répond aux deux, en lecture seule. Un tableau vide rend son `.json`, et dit pour le PDF qu'il n'y a rien à exporter
 - 2026-12-23 · 0.15.0 · `gfs.json` : poids des extensions justes (`design` 97, `polices` 9, `graphique` 1, en milliers d'octets) ; `graphique` a son dossier, `extensions/graphique/`
 - 2026-12-23 · depuis `a7d01b4` (0.10.0, celle de votre catalogue) : 0.11.0 versions nommées, 0.12.0 extension `polices`, 0.13.0 calendrier et organigramme, 0.14.0 PDF joint et photos : recopier `gfs.json`, qui en déclare trois
+- 2026-12-23 · 0.17.0 · `gfs.json` : quatrième extension, `pdf` (« Lecture de PDF »), code dans `extensions/pdf/`, bibliothèque `pdfjs` 1.0.0, la même que Publipostage+ ; un point d'entrée `bouton` `pdf`. Un PDF choisi par la personne devient des images sur le tableau ; Board+ ne déclare pas `lire`
 - 2026-12-23 · 0.14.0 · `gfs.json` : `actions.joindre` (`pdf`), par `GfsLink.attach`, et `permissions.jeton` en lecture seule (photos des personnes). App seule, le PDF se dépose avec le jeton de Grist
 - 2026-12-23 · 0.14.0 · politique : `connect-src` s'ouvre à `https://docs.getgrist.com` et `https://grist.numerique.gouv.fr` (S3 : adresses exactes, les mêmes que Calendar+)
 - 2026-12-23 · 0.13.0 · cadre « calendrier » : lit `Calendrier_Events` et `Calendrier_Agendas`, avec le noyau du calendrier du kit. Créer ou déplacer un événement écrit dans la table : dans GFS, sur celle de Calendar+, c'est refusé avec la raison (la demande d'écrire par Calendar+ reste ouverte) ; sur une table de la personne, cela marche
@@ -57,14 +58,14 @@ Rejoué dans une copie jetable de GFS (`82f6d4a`, grist-static, 700 × 400, vrai
 Avec l'extension « Graphique » en mode CDN : ECharts 6.1.0 sur `https://cdn.jsdelivr.net`, une seule adresse exacte dans `script-src`, vérifiée par son empreinte ; en « Copie figée », celle de GFS. Aucun appel de données (le script d'API de Grist, `https://docs.getgrist.com/grist-plugin-api.js`, est nommé dans la politique). `https://docs.getgrist.com` et `https://grist.numerique.gouv.fr` : la photo d'une personne (lecture d'une pièce jointe), et app seule le dépôt d'un PDF dans une cellule, avec le jeton que Grist donne. Au clic sur « Aperçu de la page » : le site du lien, dans un cadre `sandbox` vide (ni script, ni formulaire, ni fenêtre), sans référent, sans cookie là où le navigateur connaît `credentialless`. Au clic sur une vidéo, et seulement quand l'app est seule : `https://www.youtube-nocookie.com` et `https://player.vimeo.com`. Dans GFS, c'est GFS qui pose le lecteur.
 
 ## Bibliothèques que l'app charge elle-même
-ECharts 6.1.0, par l'extension `graphique` seulement, au premier graphique affiché. Des fichiers de police `@fontsource` 5.3.0, par l'extension `polices` seulement. Aucune sans ces extensions.
+ECharts 6.1.0, par l'extension `graphique` seulement, au premier graphique affiché. Des fichiers de police `@fontsource` 5.3.0, par l'extension `polices` seulement. `pdfjs` 1.0.0 (la copie de GFS), par l'extension `pdf` seulement, quand on pose un PDF. Aucune sans ces extensions.
 
 ## Sécurité
 - S1 · tenue · politique dans `index.html`
 - S2 · tenue · `default-src 'none'` ; `frame-src https:` (voir S3)
 - S3 · non tenue · `frame-src https:` pour l'aperçu d'un lien (le site dans un cadre `sandbox` vide, au clic seulement), que le porteur a voulu ; il a choisi de laisser la règle en rouge (23/12). `img-src blob:` : les images que la page dessine elle-même. `connect-src` : `'self'`, `https://docs.getgrist.com`, `https://grist.numerique.gouv.fr` et l'adresse des polices
 - S4 · tenue · le script de Grist par son adresse entière, la carte d'importation par son empreinte
-- S5 · tenue · ECharts 6.1.0 seulement, par l'extension, version et empreinte fixées
+- S5 · tenue · ECharts 6.1.0 et pdf.js (`pdfjs` 1.0.0), par leurs extensions, version et empreinte données par GFS
 - S6 · tenue · rien ne quitte le document ; aucun secret dans le dépôt
 - S7 · tenue · Dependabot suit le kit
 - S8 · tenue · `violations-start.js` en premier import

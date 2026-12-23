@@ -535,6 +535,7 @@ require('./versions.cjs')(test);
 require('./calendrier.cjs')(test);
 require('./joindre.cjs')(test);
 require('./acces.cjs')(test);
+require('./pdfin.cjs')(test);
 
 (async () => {
   const server = await serve();

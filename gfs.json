@@ -5,7 +5,7 @@
     "fr": "Board+",
     "en": "Board+"
   },
-  "version": "0.16.1",
+  "version": "0.17.0",
   "entree": "index.html",
   "tables": {
     "prefixe": "Board_"
@@ -247,6 +247,32 @@
         {
           "id": "echarts",
           "version": "6.1.0"
+        }
+      ]
+    },
+    {
+      "id": "pdf",
+      "nom": {
+        "fr": "Lecture de PDF",
+        "en": "PDF reading"
+      },
+      "texte": {
+        "fr": "Pose les pages d'un PDF sur un tableau, en images à annoter, ou une par cadre pour les présenter.",
+        "en": "Places the pages of a PDF on a board, as images to annotate, or one per frame to present them."
+      },
+      "icone": "pdf",
+      "poids": 3,
+      "dossier": "extensions/pdf/",
+      "pointsEntree": [
+        {
+          "genre": "bouton",
+          "id": "pdf"
+        }
+      ],
+      "bibliotheques": [
+        {
+          "id": "pdfjs",
+          "version": "1.0.0"
         }
       ]
     }
