@@ -123,4 +123,19 @@ module.exports = test => {
       await t.shot(`bandeau-${name}`);
     });
   }
+  test('de loin : un sondage posé se lit, et la barre de la sélection laisse le zoom visible', { width: 700, height: 400 }, async t => {
+    await t.clear();
+    await t.page.click('[data-id="start-activity"]');
+    await t.page.locator('#bp-activity').getByText('Proposer une idée').click();
+    await t.page.locator('#bp-activity').getByText('Poser sur le tableau').click();
+    const zoom = parseInt(await t.page.locator('.bp-corner').innerText(), 10);
+    assert.ok(zoom < 50, `le tableau est vu de loin (${zoom} %)`);
+    assert.ok((await t.box('.bp-node[data-type="activity"]')).width > 180);
+    await t.clear();
+    await t.page.keyboard.press('n');
+    await t.page.mouse.click(450, 200);
+    await t.page.keyboard.type('Une idée');
+    await t.page.keyboard.press('Escape');
+    assert.ok(apart(await t.box('.bp-context'), await t.box('.bp-corner')));
+  });
 };

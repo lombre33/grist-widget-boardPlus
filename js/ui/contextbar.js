@@ -56,7 +56,11 @@ export class ContextBar {
     // Entre les volets ouverts quand la barre y tient, sinon n'importe où.
     const room = [app.studio?.open ? app.studio.node.offsetLeft + app.studio.node.offsetWidth + 6 : safeLeft, r.width - 8 - (app.props?.open ? app.props.node.offsetWidth + 6 : 0)];
     const [low, high] = room[1] - room[0] >= w ? [room[0], room[1] - w] : [Math.min(safeLeft, r.width - w - 8), r.width - w - 8];
-    const x = Math.max(low, Math.min(p.x + (u.w * app.camera.z - w) / 2, high));
+    const middle = p.x + (u.w * app.camera.z - w) / 2;
+    let x = Math.max(low, Math.min(middle, high));
+    // Le zoom garde son coin : la barre passe à sa gauche, sinon au-dessus.
+    const corner = app.zoombar.node;
+    if (y + tall > corner.offsetTop - 4 && x + w > corner.offsetLeft - 6) { if (corner.offsetLeft - 6 - w >= low) x = corner.offsetLeft - 6 - w; else y = Math.max(safeTop, corner.offsetTop - tall - 6); }
     this.node.style.transform = `translate(${Math.round(Math.max(4, x))}px, ${Math.round(y)}px)`;
   }
   // Sous les barres du haut, et sous le bandeau du vote ou de l'écriture privée quand il est là.

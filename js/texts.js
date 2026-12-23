@@ -189,7 +189,9 @@ const ROWS = [
   ['key.dbl', 'Double-clic', 'Double-click'], ['key.arrows', `${C}flèches`, `${C}arrows`], ['key.duplicate', `${C}D`, `${C}D`], ['key.undo', `${C}Z`, `${C}Z`], ['key.redo', `${C}${S.fr}Z`, `${C}${S.en}Z`], ['key.group', `${C}G`, `${C}G`], ['key.ungroup', `${C}${S.fr}G`, `${C}${S.en}G`], ['key.lock', `${C}${S.fr}L`, `${C}${S.en}L`], ['key.paste', `${C}V`, `${C}V`], ['key.space', 'Espace + glisser', 'Space + drag'], ['key.wheel', `${C}molette`, `${C}wheel`],
   ['key.fit', `${S.fr}1`, `${S.en}1`], ['key.fitSelection', `${S.fr}2`, `${S.en}2`], ['key.search', `${C}F`, `${C}F`], ['key.zoomIn', `${C}+`, `${C}+`], ['key.zoomOut', `${C}-`, `${C}-`], ['key.all', `${C}A`, `${C}A`], ['key.bold', `${C}B`, `${C}B`], ['key.delete', 'Suppr', 'Del'],
 ];
-export const TEXTS = Object.freeze(Object.fromEntries([...ROWS, ...DESIGN_ROWS, ...IDEA_ROWS].map(([key, fr, en]) => [key, { fr, en }])));
+// En français, un signe double ne passe pas seul à la ligne : son espace est insécable.
+const tight = s => s.replace(/ (?=[»?!:;%])/g, '\u00a0').replace(/« /g, '«\u00a0');
+export const TEXTS = Object.freeze(Object.fromEntries([...ROWS, ...DESIGN_ROWS, ...IDEA_ROWS].map(([key, fr, en]) => [key, { fr: tight(fr), en }])));
 
 // Les textes de la démonstration (js/demo.js).
 export const DEMO = Object.freeze({
