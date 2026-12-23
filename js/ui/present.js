@@ -22,7 +22,8 @@ export class Presenter {
     app.setMode('present');
     GfsLink.hideBar(true);
     document.documentElement.requestFullscreen?.().catch(() => {});
-    this.leave = () => { if (!document.fullscreenElement && this.full) this.stop(); this.full = Boolean(document.fullscreenElement); setTimeout(() => this.show(false), 60); };
+    // En plein écran, le navigateur garde Échap pour lui : la vidéo se ferme d'abord, ici comme au clavier.
+    this.leave = () => { if (!document.fullscreenElement && this.full && !app.video.stop()) this.stop(); this.full = Boolean(document.fullscreenElement); setTimeout(() => this.show(false), 60); };
     this.full = false;
     document.addEventListener('fullscreenchange', this.leave);
     app.stage.focus({ preventScroll: true });

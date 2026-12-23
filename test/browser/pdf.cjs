@@ -42,7 +42,7 @@ module.exports = test => {
     await t.page.waitForFunction(() => [...document.fonts].some(f => f.family.includes('Board Playfair Display') && f.status === 'loaded'));
     await t.page.waitForTimeout(400);
     await t.shot('polices-titres');
-    assert.match(await t.page.locator('.bp-node[data-type="text"] .bp-text').first().evaluate(n => getComputedStyle(n).fontFamily), /^"Board Playfair Display"/);
+    assert.match(await t.page.locator('.bp-node[data-type="text"] .bp-text').first().evaluate(n => getComputedStyle(n).fontFamily), /^"?Board Playfair Display"?,/);
     const pdf = await download(t, () => exporting(t, /Document PDF/), 'pdf-polices.pdf');
     const raw = pdf.toString('latin1');
     assert.match(raw, /BOARDP\+playfair-display-b/);

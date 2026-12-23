@@ -30,7 +30,7 @@ module.exports = test => {
     await fits();
     await t.shot('video-lecture');
     await t.page.keyboard.press('Escape');
-    assert.equal(await t.page.locator('.bp-player').count(), 0);
+    await t.only('.bp-player', 0);
     await t.page.mouse.click(300, 600);
     const again = await t.box('.bp-play');
     await t.page.mouse.click(again.cx, again.cy);
@@ -66,7 +66,7 @@ module.exports = test => {
     await t.page.mouse.click(p.cx, p.cy);
     await t.page.waitForSelector('.bp-player');
     await t.page.keyboard.press('Escape');
-    assert.equal(await t.page.locator('.bp-player').count(), 0);
+    await t.only('.bp-player', 0);
     assert.equal(await t.page.locator('.bp-app').getAttribute('data-mode'), 'present', 'Échap ferme d\'abord la vidéo');
   });
   test('lien d\'une image, texte glissé, fichier vidéo : chacun dit quoi faire', async t => {
@@ -103,10 +103,10 @@ module.exports = test => {
     near(a.x, told.rect.x, 1.5, 'x'); near(a.y, told.rect.y, 1.5, 'y'); near(a.width, told.rect.largeur, 1.5, 'largeur');
     await t.shot('maquette-video');
     await t.page.keyboard.press('Escape');
-    assert.equal(await t.page.locator('.bp-player-close').count(), 0);
+    await t.only('.bp-player-close', 0);
     assert.equal(await t.page.locator('.bp-reader:visible').count(), 1);
     await t.page.keyboard.press('Escape');
-    assert.equal(await t.page.locator('.bp-reader:visible').count(), 0);
+    await t.only('.bp-reader:visible', 0);
   });
   test('aperçu d\'une page : au clic, sans script, gardé quand la carte bouge, fermé, et chacun son clic', async t => {
     const asked = [];

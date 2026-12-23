@@ -13,6 +13,8 @@ export class Pointer {
   constructor(app, stage) {
     Object.assign(this, { app, stage, gesture: null, touches: new Map(), space: false, long: false });
     stage.addEventListener('pointerdown', e => this.down(e));
+    // L'appui vient d'ouvrir un volet où écrire (commentaire) : Firefox rendrait aussitôt le clavier au tableau.
+    stage.addEventListener('mousedown', e => { if (document.activeElement?.closest('.bp-float') && !e.target.closest('.bp-float')) e.preventDefault(); });
     stage.addEventListener('pointermove', e => this.move(e));
     stage.addEventListener('pointerup', e => this.up(e));
     stage.addEventListener('pointercancel', e => { this.touches.delete(e.pointerId); this.abort(); });

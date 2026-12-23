@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '../..');
-const on = Boolean(process.env.COVER);
+const on = Boolean(process.env.COVER && (process.env.BROWSER ?? 'chromium') === 'chromium');
 const files = new Map(); // fichier -> Map(« début-fin » -> { name, count })
 async function start(page) { if (on) await page.coverage.startJSCoverage({ resetOnNavigation: false }); }
 async function stop(page) {

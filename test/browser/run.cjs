@@ -1,9 +1,10 @@
 // L'app dans Chromium, à la vraie souris et au vrai clavier, sur la démonstration en mémoire. `node test/browser/run.cjs [mot]` ne joue que les essais dont le nom contient le mot (« a|b » : l'un ou l'autre).
-// SHOTS=1 garde des captures dans test/browser/captures/ ; SCALE=2 les double. COVER=1 dit quelles fonctions aucun essai n'a jouées (couverture.cjs).
+// SHOTS=1 garde des captures dans test/browser/captures/ ; SCALE=2 les double. BROWSER=firefox ou webkit change de navigateur. COVER=1 dit quelles fonctions aucun essai n'a jouées (couverture.cjs).
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
-const { chromium } = require('playwright');
+const ENGINE = process.env.BROWSER ?? 'chromium'; // chromium, firefox ou webkit (le moteur de Safari) ; sh test/browser/autres.sh les joue dans l'image officielle de Playwright
+const engine = require('playwright')[ENGINE];
 const serve = require('./serve.cjs');
 const screen = require('./ecran.cjs');
 const cover = require('./couverture.cjs');
@@ -22,8 +23,12 @@ async function open(browser, base, { width = 1280, height = 760, theme = 'light'
   await cover.start(page);
   const errors = [];
   page.on('pageerror', e => errors.push(e.stack));
+  // Firefox commente les réglages d'un cadre qu'il ne connaît pas et les pages factices posées à la place des vrais sites ; WebKit ignore un réglage de cadre, et refuse la feuille de style que Playwright glisse pour une capture.
+  const chatter = { firefox: /Skipping unsupported feature name|Loading failed for the <script> with source “https:\/\/docs\.getgrist|downloadable font: glyf|(Quirks Mode|character encoding of the document|Layout was forced before).*https:\/\//, webkit: /'allow-presentation' is an invalid sandbox flag|Refused to apply a stylesheet because its hash/ };
   // Chromium annonce lui-même le script qu'il a refusé dans l'aperçu fermé d'une page : c'est ce qu'on veut.
-  page.on('console', m => { if (/^Blocked script execution in 'https:\/\/example\.org/.test(m.text())) return; if (['error', 'warning'].includes(m.type())) errors.push(m.text()); });
+  page.on('console', m => { if (chatter[ENGINE]?.test(m.text())) return; if (/^Blocked script execution in 'https:\/\/example\.org/.test(m.text())) return; if (['error', 'warning'].includes(m.type())) errors.push(m.text()); });
+  // Firefox vide le presse-papiers d'un collage fabriqué par un script : l'essai le lui rend. Le vrai Ctrl+C, Ctrl+V a son propre essai.
+  if (ENGINE === 'firefox') await page.addInitScript(() => { window.ClipboardEvent = function (type, init) { return Object.defineProperty(new Event(type, init), 'clipboardData', { value: init.clipboardData }); }; });
   if (gfs) await page.addInitScript(host, { lang: lang.slice(0, 2), extensions: gfs, reader });
   await page.goto(`${base}/${gfs ? '?gfs=0' : ''}${hash}`);
   await page.waitForSelector(hash === '#home' ? '.bp-board' : '.bp-node');
@@ -37,7 +42,10 @@ async function open(browser, base, { width = 1280, height = 760, theme = 'light'
     // Un coin vide du tableau, à droite du dessin de départ.
     async clear() { await page.keyboard.press('Control+a'); await page.keyboard.press('Delete'); await page.waitForTimeout(60); },
     async drag(from, to, { steps = 8 } = {}) { await page.mouse.move(...from); await page.mouse.down(); await page.mouse.move(...to, { steps }); await page.mouse.up(); await page.waitForTimeout(40); },
-    box: async (sel, n = 0) => { const b = await page.locator(sel).nth(n).boundingBox(); return { ...b, cx: b.x + b.width / 2, cy: b.y + b.height / 2 }; },
+    // Quitter le plein écran prend un instant dans Firefox et WebKit : on attend le compte, sans l'exiger tout de suite.
+    async only(sel, n) { for (let i = 0; i < 40 && await page.locator(sel).count() !== n; i++) await page.waitForTimeout(50); assert.equal(await page.locator(sel).count(), n, sel); },
+    // Un dessin refait pendant la mesure n'a pas de place : on mesure le suivant.
+    box: async (sel, n = 0) => { let b = null; for (let i = 0; i < 5 && !b; i++) { b = await page.locator(sel).nth(n).boundingBox(); if (!b) await page.waitForTimeout(40); } return { ...b, cx: b.x + b.width / 2, cy: b.y + b.height / 2 }; },
     async shot(name) { if (!process.env.SHOTS) return; fs.mkdirSync(shots, { recursive: true }); await page.screenshot({ path: path.join(shots, `${name}.png`) }); },
   };
   return t;
@@ -87,6 +95,28 @@ test('déplacer, dupliquer, supprimer', async t => {
   assert.equal(await t.count('note'), 2);
   await t.page.keyboard.press('Delete');
   assert.equal(await t.count('note'), 1);
+});
+test('le vrai presse-papiers : Ctrl+C, Ctrl+V, Ctrl+X, et le texte collé dans une note', async t => {
+  await t.clear();
+  await t.page.keyboard.press('n');
+  await t.page.mouse.click(500, 300);
+  await t.page.keyboard.type('Copie');
+  await t.page.keyboard.press('Escape');
+  await t.page.keyboard.press('Control+c');
+  await t.page.keyboard.press('Control+v');
+  await t.page.waitForFunction(() => document.querySelectorAll('.bp-node[data-type="note"]').length === 2);
+  await t.page.keyboard.press('Control+x');
+  await t.page.waitForFunction(() => document.querySelectorAll('.bp-node[data-type="note"]').length === 1);
+  await t.page.keyboard.press('Control+v');
+  await t.page.waitForFunction(() => document.querySelectorAll('.bp-node[data-type="note"]').length === 2);
+  assert.deepEqual(await t.page.locator('.bp-node[data-type="note"] .bp-text').allTextContents(), ['Copie', 'Copie']);
+  await t.page.keyboard.press('Enter');
+  await t.page.keyboard.press('Control+a');
+  await t.page.keyboard.press('Control+c');
+  await t.page.keyboard.press('End');
+  await t.page.keyboard.press('Control+v');
+  await t.page.keyboard.press('Escape');
+  assert.ok((await t.page.locator('.bp-node[data-type="note"] .bp-text').allTextContents()).includes('CopieCopie'), 'le texte se colle dans la note');
 });
 test('forme tirée, connecteur par une ancre, lâché dans le vide : une note reliée', async t => {
   await t.clear();
@@ -557,14 +587,18 @@ require('./fonctions.cjs')(test);
 
 (async () => {
   const server = await serve();
-  const browser = await chromium.launch();
+  // Dans Firefox, les pages d'un même navigateur se disputent la souris et le clavier : à chaque file le sien.
+  const browsers = await Promise.all(Array.from({ length: Number(process.env.WORKERS) || 4 }, () => engine.launch()));
   const base = `http://localhost:${server.address().port}`;
   const failed = [];
-  const queue = tests.filter(x => only.some(word => x.name.includes(word)));
+  const wanted = tests.filter(x => only.some(word => x.name.includes(word)));
+  const queue = wanted.filter(x => !x.options.engines || x.options.engines.includes(ENGINE));
+  for (const x of wanted) if (!queue.includes(x)) process.stdout.write(`hors ${ENGINE} : ${x.name}\n`); // dit, jamais tu
   const total = queue.length;
-  const worker = async () => {
+  const worker = async browser => {
     for (let x = queue.shift(); x; x = queue.shift()) {
-      const t = await open(browser, base, x.options);
+      let t;
+      try { t = await open(browser, base, x.options); } catch (error) { failed.push(x.name); process.stdout.write(`RATÉ ${x.name}\n     ne s'ouvre pas : ${error.message.slice(0, 600)}\n`); continue; }
       t.page.setDefaultTimeout(5000);
       try { await x.fn(t); assert.deepEqual(t.errors, [], 'erreurs dans la page'); await t.check('à la fin'); process.stdout.write(`ok   ${x.name}\n`); } catch (error) {
         failed.push(x.name);
@@ -576,8 +610,8 @@ require('./fonctions.cjs')(test);
       await t.context.close();
     }
   };
-  await Promise.all([worker(), worker(), worker(), worker()]);
-  await browser.close();
+  await Promise.all(browsers.map(worker));
+  await Promise.all(browsers.map(b => b.close()));
   server.close();
   cover.report();
   process.stdout.write(`${total - failed.length} sur ${total}\n`);

@@ -57,7 +57,7 @@ const faults = page => page.evaluate(async () => {
     // Une hauteur sous un pixel de texte n'a pas de sens à mesurer en pixels entiers : le style écrit fait foi.
     const size = [n.style.width, n.style.height].map(parseFloat);
     if (!near(size[0], el.w, 0.1) || !near(size[1], el.h, 0.1) || (Math.min(el.w, el.h) > 20 && (!near(n.offsetWidth, el.w) || !near(n.offsetHeight, el.h)))) say(el, `dessiné en ${n.offsetWidth} × ${n.offsetHeight} au lieu de ${el.w} × ${el.h}`);
-    const at = (n.style.transform.match(/^translate\((-?[\d.e+]+)px, (-?[\d.e+]+)px\)/) ?? []).slice(1).map(Number); // le navigateur arrondit à six chiffres
+    const at = (n.style.transform.match(/^translate\((-?[\d.e+]+)px(?:, (-?[\d.e+]+)px)?\)/) ?? []).slice(1).map(v => Number(v ?? 0)); // Firefox tait un second zéro ; le navigateur arrondit à six chiffres
     if (!near(at[0], el.x, Math.max(0.1, Math.abs(el.x) / 1e5)) || !near(at[1], el.y, Math.max(0.1, Math.abs(el.y) / 1e5))) say(el, 'dessiné ailleurs');
     // Le texte écrit se voit.
     const text = n.querySelector('.bp-text');

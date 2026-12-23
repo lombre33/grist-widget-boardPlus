@@ -1,7 +1,7 @@
 // Sans souris : au doigt (de vrais événements tactiles), au clavier seul, et ce qu'un lecteur d'écran entend. Chargé par run.cjs.
 const assert = require('node:assert/strict');
 
-const TOUCH = { width: 820, height: 1000, touch: true };
+const TOUCH = { width: 820, height: 1000, touch: true, engines: ['chromium'] }; // les doigts passent par un protocole que seul Chromium offre aux essais
 const node = (t, text) => t.page.locator('.bp-node', { hasText: text }).first();
 const fingers = async t => {
   const cdp = await t.context.newCDPSession(t.page);

@@ -33,7 +33,8 @@ export class Player {
     app.setMode('play');
     this.node.hidden = false;
     GfsLink.hideBar(true);
-    this.leave = () => { if (!document.fullscreenElement && this.full) this.stop(); this.full = Boolean(document.fullscreenElement); };
+    // En plein écran, le navigateur garde Échap pour lui : la vidéo se ferme d'abord.
+    this.leave = () => { if (!document.fullscreenElement && this.full && !app.video.stop()) this.stop(); this.full = Boolean(document.fullscreenElement); };
     this.full = false;
     document.addEventListener('fullscreenchange', this.leave);
     document.documentElement.requestFullscreen?.().catch(() => {});
