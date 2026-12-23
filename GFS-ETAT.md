@@ -7,7 +7,7 @@ Mis à jour le 2026-12-23, pour la 0.18.0 (kit 0.52.0).
 - 002 · faite · 0.18.0 · mesuré par `test/browser/composants.cjs` à 700 × 400, clair français et sombre anglais : au plus un bleu plein par écran, un seul grisé (tirets, aucune transparence, 4,5:1 au moins, la raison en infobulle et au clic), plus aucun bouton `disabled`. Pas rejoué dans GFS même
 
 ### Ce que Board+ garde de différent (002) : au porteur de décider
-- **La fenêtre « Faire participer » et ses cartes** : une couleur par sorte (sondage, quiz…), sur la liste de gauche, les pastilles et le bouton « Lancer » de la carte, qui n'est donc pas le bleu plein. Demande du porteur : l'ancienne fenêtre était terne.
+- **La fenêtre « Faire participer » et ses cartes** : une couleur par sorte (sondage, quiz…), sur la liste de gauche, les pastilles et le bouton « Lancer » de la carte, qui n'est donc pas le bleu plein. Demande du porteur : l'ancienne fenêtre était terne. **Décidé par le porteur le 23/12** : les couleurs restent, moins fortes et harmonisées avec les autres fenêtres (changement en cours).
 - **Les listes verticales** de « Insérer », « Faire participer » et « Versions » : dix sources ne tiennent pas dans une rangée d'onglets à 700 px. Les réglages d'un élément, eux, ont les onglets du kit.
 - **Le studio de l'extension « Design et maquettes »** : la palette de gauche (une icône et son nom dessous), les tuiles à poser, les pastilles de couleur, les rangées de choix exclusifs, les champs de mesure sans bord. C'est l'outil de dessin lui-même.
 - **La palette d'outils du tableau** : icônes de 18 px (16 px pour une icône seule ailleurs, au lieu de 14), parce que rien d'autre ne dit l'outil ; 38 px de haut au doigt.
