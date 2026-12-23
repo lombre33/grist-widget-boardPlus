@@ -5,7 +5,7 @@
     "fr": "Board+",
     "en": "Board+"
   },
-  "version": "0.1.0",
+  "version": "0.2.0",
   "entree": "index.html",
   "tables": {
     "prefixe": "Board_"
@@ -28,7 +28,8 @@
           "nom": {
             "fr": "Tableau blanc",
             "en": "Whiteboard"
-          }
+          },
+          "icone": "shape-poly"
         }
       ],
       "suppression": {
@@ -90,8 +91,8 @@
     ],
     "identite": {
       "pourquoi": {
-        "fr": "Pour montrer qui est sur le tableau, signer les notes et les commentaires, et compter une voix par personne.",
-        "en": "To show who is on the board, sign notes and comments, and count votes per person."
+        "fr": "Votre adresse e-mail et votre nom, pour montrer qui est sur le tableau, signer les notes et les commentaires, et compter une voix par personne.",
+        "en": "Your email address and name, to show who is on the board, sign notes and comments, and count votes per person."
       }
     },
     "gristInterne": [
@@ -124,7 +125,9 @@
   "ouverture": {
     "fichier": true,
     "nouveau": true,
-    "modele": true
+    "modele": true,
+    "importer": true,
+    "rechargement": true
   },
   "actions": {
     "ouvrir": [
@@ -142,6 +145,27 @@
     },
     "ranger": [
       "pdf"
+    ],
+    "importer": [
+      {
+        "valeur": "board",
+        "type": "tableau",
+        "nom": {
+          "fr": "Board+ ou Excalidraw",
+          "en": "Board+ or Excalidraw"
+        },
+        "extensions": [
+          ".json"
+        ]
+      }
     ]
+  },
+  "texte": {
+    "fr": "Un tableau blanc à plusieurs : notes, schémas, votes, et les tâches, événements et personnes du document en cartes.",
+    "en": "A shared whiteboard: notes, diagrams, votes, and the document's tasks, events and people as cards."
+  },
+  "icone": "shape-poly",
+  "modeles": {
+    "catalogue": "board/modeles.json"
   }
 }

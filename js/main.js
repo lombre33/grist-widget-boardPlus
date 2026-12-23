@@ -8,6 +8,7 @@ import { Ambiance } from '../kit/js/ambiance.js';
 import { Correcteurs } from '../kit/js/correcteurs.js';
 import { TEXTS } from './texts.js';
 import { App } from './app.js';
+import { TEMPLATES } from './core/templates.js';
 import { createGristPort } from './grist/port.js';
 import { demoPort, demoStart } from './demo.js';
 
@@ -22,10 +23,14 @@ Correcteurs.start();
 // Ouverte hors de Grist, la page montre une démonstration en mémoire : rien n'y est gardé, et elle le dit.
 const inGrist = typeof window.grist === 'object' && window.parent !== window;
 
+// Ce que la suite demande d'ouvrir : un fichier, un import, un modèle, le tableau d'avant un rechargement, un tableau neuf ; rien de tout cela : la liste.
 async function openRequest(app, request) {
   if (!request) return false;
   if (request.fichier) return app.openId(request.fichier.id);
-  return app.newBoard(request.modele?.id ?? null);
+  if (request.importation) return app.files.importBoard(request.importation.fichier);
+  if (request.modele) return TEMPLATES.some(m => m.id === request.modele.id) && app.newBoard(request.modele.id);
+  if (request.raison === 'rechargement') { const last = await app.lastBoard(); return last ? app.openId(last) : true; }
+  return request.type || request.raison === 'nouveau' ? app.newBoard() : true;
 }
 function connect(app) {
   const identity = who => { if (who) { app.me.name = who.nom || who.email; app.me.email = who.email; } };

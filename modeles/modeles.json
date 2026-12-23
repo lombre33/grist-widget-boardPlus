@@ -1,0 +1,170 @@
+[
+  {
+    "id": "retro",
+    "type": "tableau",
+    "nom": {
+      "fr": "Rétrospective",
+      "en": "Retrospective"
+    },
+    "description": {
+      "fr": "Bien, à améliorer, à essayer",
+      "en": "Went well, to improve, to try"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "équipe",
+        "en": "team"
+      }
+    ],
+    "vignette": "retro.webp",
+    "tables": true
+  },
+  {
+    "id": "kanban",
+    "type": "tableau",
+    "nom": {
+      "fr": "Kanban",
+      "en": "Kanban"
+    },
+    "description": {
+      "fr": "Suivre un travail en colonnes",
+      "en": "Track work in columns"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "suivi",
+        "en": "tracking"
+      }
+    ],
+    "vignette": "kanban.webp",
+    "tables": true
+  },
+  {
+    "id": "mindmap",
+    "type": "tableau",
+    "nom": {
+      "fr": "Carte mentale",
+      "en": "Mind map"
+    },
+    "description": {
+      "fr": "Déplier une idée centrale",
+      "en": "Unfold a central idea"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "idées",
+        "en": "ideas"
+      }
+    ],
+    "vignette": "mindmap.webp",
+    "tables": true
+  },
+  {
+    "id": "flow",
+    "type": "tableau",
+    "nom": {
+      "fr": "Logigramme",
+      "en": "Flowchart"
+    },
+    "description": {
+      "fr": "Décrire une procédure",
+      "en": "Describe a process"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "procédure",
+        "en": "process"
+      }
+    ],
+    "vignette": "flow.webp",
+    "tables": true
+  },
+  {
+    "id": "swot",
+    "type": "tableau",
+    "nom": {
+      "fr": "Analyse SWOT",
+      "en": "SWOT analysis"
+    },
+    "description": {
+      "fr": "Forces, faiblesses, opportunités, menaces",
+      "en": "Strengths, weaknesses, opportunities, threats"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "stratégie",
+        "en": "strategy"
+      }
+    ],
+    "vignette": "swot.webp",
+    "tables": true
+  },
+  {
+    "id": "timeline",
+    "type": "tableau",
+    "nom": {
+      "fr": "Frise chronologique",
+      "en": "Timeline"
+    },
+    "description": {
+      "fr": "Poser les étapes dans le temps",
+      "en": "Lay out steps over time"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "planning",
+        "en": "schedule"
+      }
+    ],
+    "vignette": "timeline.webp",
+    "tables": true
+  },
+  {
+    "id": "empathy",
+    "type": "tableau",
+    "nom": {
+      "fr": "Carte d'empathie",
+      "en": "Empathy map"
+    },
+    "description": {
+      "fr": "Se mettre à la place d'une personne",
+      "en": "Put yourself in someone's shoes"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "usagers",
+        "en": "users"
+      }
+    ],
+    "vignette": "empathy.webp",
+    "tables": true
+  }
+]

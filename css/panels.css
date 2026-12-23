@@ -58,3 +58,6 @@ kbd { font: inherit; font-size: 11.5px; color: var(--text-muted); white-space: n
 .bp-results { list-style: none; margin: 0; padding: 0; } .bp-results button { display: grid; grid-template-columns: minmax(0, 1fr) 120px 28px; align-items: center; gap: 12px; width: 100%; padding: 8px 6px; border: 0; background: transparent; text-align: left; border-radius: var(--radius-sm); } .bp-results button:hover { background: var(--surface-sunken); }
 .bp-results-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .bp-results-bar { height: 8px; border-radius: var(--radius-pill, 99px); background: linear-gradient(to right, var(--accent) calc(var(--part) * 100%), var(--surface-sunken) 0); }
 @media (max-width: 760px) { .bp-home-in { padding: 16px 14px 32px; gap: 18px; } .bp-insert-side { width: 140px; } .bp-row-line { grid-template-columns: auto minmax(0, 1fr); } .bp-row-line small { grid-column: 2; } }
+
+/* La barre de la suite recouvre un bord : les fenêtres se centrent dans ce qu'elle laisse. */
+.pp-modal { box-sizing: border-box; padding: var(--clear-top) var(--clear-right) var(--clear-bottom) var(--clear-left); }

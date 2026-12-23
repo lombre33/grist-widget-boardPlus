@@ -128,9 +128,12 @@ export class App {
       this.show(null);
       this.cards.refresh(true);
       this.live.start(board.id);
+      GfsLink.storageSet('boardplus_last', String(board.id));
       return true;
     } catch (error) { this.sync.close(); this.failed(error, false); this.setMode('home'); return false; }
   }
+  // Le dernier tableau ouvert par cette personne : la suite refait parfois le cadre de l'app, qui doit retrouver le sien.
+  async lastBoard() { try { return await GfsLink.storageGet('boardplus_last'); } catch (error) { return null; } }
   async openId(id) {
     if (!this.boards) await this.reload();
     const board = this.boards?.find(b => String(b.id) === String(id)) ?? (this.hasTables ? (await this.listing.list()).find(b => String(b.id) === String(id)) : null);
@@ -166,7 +169,7 @@ export class App {
   ensureBoard() {
     if (this.board.id) return Promise.resolve();
     const { board } = this;
-    this.creating ??= this.listing.create(board.name).then(made => { Object.assign(board, { id: made.id, key: made.key, name: made.name }); if (this.board !== board) return; this.sync.adopt(board, this.model); this.live.start(board.id); this.emit('board'); }).finally(() => { this.creating = null; });
+    this.creating ??= this.listing.create(board.name).then(made => { Object.assign(board, { id: made.id, key: made.key, name: made.name }); if (this.board !== board) return; this.sync.adopt(board, this.model); this.live.start(board.id); GfsLink.storageSet('boardplus_last', String(board.id)); this.emit('board'); }).finally(() => { this.creating = null; });
     return this.creating;
   }
   saveStatus() { return this.readOnly ? 'readonly' : { saved: 'saved', error: 'error' }[this.autosave.state] ?? 'saving'; }
@@ -191,6 +194,13 @@ export class App {
     const sig = JSON.stringify([peers.map(p => [p.client, p.name]), this.following]);
     if (this.following) { const p = peers.find(x => x.client === this.following); if (p?.view) this.lookAt(p.view); else if (!p) this.follow(null); }
     if (sig !== this.peerSig) { this.peerSig = sig; this.emit('peers'); }
+  }
+  // Ce que la barre de la suite et les outils recouvrent n'est pas de la place pour le tableau.
+  pads(small) {
+    const [top, right, bottom, left] = small ? [60, 24, 24, 64] : [76, 40, 64, 84];
+    const { top: t = 0, right: r = 0, bottom: b = 0, left: l = 0 } = this.clear ?? {};
+    const tools = this.toolbar.node.getBoundingClientRect();
+    return [top + t, right + r, bottom + b, Math.max(left + l, tools.width ? tools.right - this.stage.getBoundingClientRect().left + 16 : 0)];
   }
   lookAt([x, y, w, height]) { this.camera.fit({ x, y, w, h: height }, { max: 4, pad: [0, 0, 0, 0] }); }
   follow(client) { if (this.following === client) return; this.following = client; if (client) this.peers(this.live.peers); this.emit('peers'); }
@@ -241,7 +251,7 @@ export class App {
   fit(list = null, smooth = true) {
     const all = list ?? this.store.list();
     const small = this.camera.rect.width < 760;
-    this.camera.fit(extentOf(all, k => this.store.get(k)), { smooth, max: list ? 1.5 : 1.25, pad: small ? [60, 24, 24, 64] : [76, 40, 64, 84] });
+    this.camera.fit(extentOf(all, k => this.store.get(k)), { smooth, max: list ? 1.5 : 1.25, pad: this.pads(small) });
   }
   closeMenus() { return closeFloating(); }
   lineStyle() { const { route, end, dash } = this.options; return { route, end, ...(dash ? { dash: true } : {}) }; }

@@ -52,7 +52,8 @@ export class Files {
     if (app.readOnly) { say(app.t('state.readOnlyWhy')); return; }
     const images = files.filter(f => f.type.startsWith('image/'));
     const others = files.filter(f => !images.includes(f));
-    if (app.mode === 'home' && !(await app.newBoard(null))) return;
+    if (app.mode === 'home') { if (!images.length && others.length) { await this.importBoard(others.shift()); } else if (!(await app.newBoard(null))) return; }
+    if (!app.board) return;
     if (images.length) await this.addImages(images, at);
     for (const f of others) await this.importFile(f, at);
   }
@@ -79,19 +80,33 @@ export class Files {
   }
 
   // ---------- importer ----------
-  async importFile(file, at) {
-    const { app } = this;
-    const { t } = app;
+  // Le contenu d'un fichier Board+ ou Excalidraw, ou null après l'avoir dit : rien n'est créé pour un fichier illisible.
+  async readBoard(file) {
+    const { t } = this.app;
     let doc;
-    try { doc = JSON.parse(await file.text()); } catch (error) { say(t('import.bad', { name: file.name }), { bad: true }); return; }
-    const own = doc[MARK] ? { elements: unpack(JSON.stringify(doc)), images: Object.entries(doc.images ?? {}).map(([key, data]) => ({ key, data })) } : fromExcalidraw(doc);
-    if (!own?.elements?.length) { say(t(own ? 'import.empty' : 'import.bad', { name: file.name }), { bad: true }); return; }
+    try { doc = JSON.parse(await file.text()); } catch (error) { say(t('import.bad', { name: file.name }), { bad: true }); return null; }
+    const own = doc?.[MARK] ? { elements: unpack(JSON.stringify(doc)), images: Object.entries(doc.images ?? {}).map(([key, data]) => ({ key, data })) } : fromExcalidraw(doc);
+    if (!own?.elements?.length) { say(t(own ? 'import.empty' : 'import.bad', { name: file.name }), { bad: true }); return null; }
+    return own;
+  }
+  // Un tableau neuf fait du fichier, à son nom.
+  async importBoard(file) {
+    const own = await this.readBoard(file);
+    if (!own || !(await this.app.newBoard())) return false;
+    this.app.board.name = file.name.replace(/(\.board)?\.\w+$/, '') || this.app.board.name;
+    this.app.emit('state');
+    return this.place(own);
+  }
+  async importFile(file, at) { const own = await this.readBoard(file); return own ? this.place(own, at) : false; }
+  async place(own, at) {
+    const { app } = this;
     const fresh = new Map(own.images.filter(i => /^data:image\/(png|jpeg|webp|gif);base64,/.test(i.data)).map(i => [i.key, { key: newKey(), data: i.data }]));
     const elements = cloneAll(own.elements).map(el => (el.style.image ? { ...el, style: { ...el.style, image: fresh.get(el.style.image)?.key ?? el.style.image } } : el));
-    if (fresh.size && !(await this.store([...fresh.values()]))) return;
+    if (fresh.size && !(await this.store([...fresh.values()]))) return false;
     app.commands.drop(elements, at);
     app.fit();
-    say(t('import.done', { n: elements.length }));
+    say(app.t('import.done', { n: elements.length }));
+    return true;
   }
 
   // ---------- exporter ----------

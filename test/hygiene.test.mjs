@@ -97,3 +97,10 @@ test('PDF : chaque objet est à l\'adresse que dit la table', () => {
   assert.equal(pdf.slice(start, start + 4), 'xref');
   [...pdf.matchAll(/(\d{10}) 00000 n/g)].forEach((m, i) => assert.ok(pdf.slice(Number(m[1])).startsWith(`${i + 1} 0 obj`)));
 });
+
+test('le catalogue des modèles suit js/core/templates.js, avec une vignette légère chacun', async () => {
+  const { TEMPLATES } = await import('../js/core/templates.js');
+  const list = JSON.parse(read('modeles/modeles.json'));
+  assert.deepEqual(list.map(m => m.id), TEMPLATES.map(m => m.id));
+  for (const m of list) assert.ok(statSync(new URL(`../modeles/${m.vignette}`, import.meta.url)).size < 12 * 1024, m.vignette);
+});

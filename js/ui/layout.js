@@ -59,7 +59,11 @@ export function buildLayout(app, root) {
   app.stage.addEventListener('contextmenu', e => e.preventDefault());
   app.stage.addEventListener('focusin', e => { const key = e.target.closest?.('.bp-node')?.dataset.key; if (key && e.target.matches('.bp-node:focus-visible') && !app.gesture && !app.sel.has(key) && app.tool === 'select') app.pick(key); });
   // La barre de GFS recouvre un bord de l'app : on le laisse libre.
-  const clear = bar => { const side = { gauche: 'left', droite: 'right', haut: 'top', bas: 'bottom', left: 'left', right: 'right', top: 'top', bottom: 'bottom' }[bar?.bord]; for (const s of ['left', 'right', 'top', 'bottom']) root.style.setProperty(`--clear-${s}`, `${s === side ? bar.epaisseur || 0 : 0}px`); };
+  const clear = bar => {
+    const side = { gauche: 'left', droite: 'right', haut: 'top', bas: 'bottom', left: 'left', right: 'right', top: 'top', bottom: 'bottom' }[bar?.bord];
+    app.clear = side ? { [side]: bar.epaisseur || 0 } : {};
+    for (const s of ['left', 'right', 'top', 'bottom']) document.documentElement.style.setProperty(`--clear-${s}`, `${app.clear[s] ?? 0}px`);
+  };
   clear(GfsLink.bar());
   GfsLink.onBar(clear);
 }
