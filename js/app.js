@@ -24,6 +24,7 @@ import { Live } from './grist/live.js';
 import { buildLayout } from './ui/layout.js';
 import { ZOOM } from './ui/camera.js';
 import { closeFloating, openMenu } from './ui/menu.js';
+import { unguarded } from './core/rows.js';
 import { measure } from './ui/render.js';
 import { say } from './ui/widgets.js';
 import * as windows from './ui/windows.js';
@@ -41,7 +42,7 @@ const OPTIONS = Object.freeze({ noteColor: 'yellow', shape: 'rect', fill: 'paper
 
 export class App {
   constructor(root, port) {
-    Object.assign(this, { root, port, store: new Store(), sel: new Set(), tool: 'select', mode: 'home', readOnly: false, gesture: false, board: null, boards: null, failure: null, following: null, cursor: null, lastCursor: null, goneFiles: new Set(), listeners: new Map(), options: { ...OPTIONS }, me: { name: '', email: '' } });
+    Object.assign(this, { root, port, store: new Store(), sel: new Set(), tool: 'select', mode: 'home', readOnly: false, locked: false, rights: new Map(), gesture: false, board: null, boards: null, failure: null, following: null, cursor: null, lastCursor: null, goneFiles: new Set(), listeners: new Map(), options: { ...OPTIONS }, me: { name: '', email: '' } });
     this.t = (key, vars) => I18n.t(key, vars);
     this.say = say;
     this.store.settle = (before, els) => settle(before, els, { textHeight: el => textHeight(el, measure) });
@@ -59,7 +60,7 @@ export class App {
     this.apps = new AppData(port, this.cards, this.store);
     this.apps.onChange = () => this.charts.again();
     this.charts = new Charts(this);
-    this.live = new Live({ port, sync: this.sync, me: this.me, state: () => this.presence(), onPeers: peers => this.peers(peers), onIdentity: me => { Object.assign(this.me, me); this.emit('extras'); }, onDenied: error => { if (isDenied(error)) this.setReadOnly(true); } });
+    this.live = new Live({ port, sync: this.sync, me: this.me, state: () => this.presence(), onPeers: peers => this.peers(peers), onIdentity: me => { Object.assign(this.me, me); this.emit('extras'); }, onDenied: error => { const denied = isDenied(error); if (denied) this.setReadOnly(true); return denied; }, onGranted: () => this.granted(), mayAsk: () => !(this.locked && port.hosted) });
     this.autosave = new Autosave({ exists: () => Boolean(this.board?.id), write: () => this.write(), delay: 400, maxWait: 1200 });
     this.autosave.onState(() => this.emit('save'));
     guardPage(this.autosave);
@@ -100,7 +101,6 @@ export class App {
       const stored = JSON.parse((await GfsLink.storageGet('boardplus_options')) || '{}');
       for (const k of Object.keys(OPTIONS)) if (typeof stored[k] === typeof OPTIONS[k]) this.options[k] = stored[k];
     } catch (error) { /* un confort : sans stockage, les réglages de départ */ }
-    if (GfsLink.context()?.lectureSeule) this.setReadOnly(true);
     this.setMode('home');
     await this.reload();
     this.port.onAccess(() => { if (this.failure) this.reload(); });
@@ -109,9 +109,18 @@ export class App {
     this.failure = null;
     this.boards = null;
     this.emit('state');
+    await this.readRights();
     try { await this.readModel(); this.boards = this.hasTables ? await this.listing.list() : []; } catch (error) { this.failure = { denied: isDenied(error) }; }
     this.emit('state');
   }
+  // Ce que la personne peut dans le document entier (`locked`) et, dans la suite, sur chaque tableau (`rights`, une indication : Grist seul refuse). La lecture seule d'un tableau s'arrête
+  // quand on le quitte.
+  async readRights() {
+    this.locked = this.port.hosted ? Boolean(GfsLink.context()?.lectureSeule) : !(await this.port.writable());
+    if (!this.board) this.setReadOnly(this.locked);
+    if (this.port.hosted) GfsLink.origins().then(o => { this.rights = new Map((o.fichiers ?? []).map(f => [String(f.id), f.droit])); if (this.mode === 'home') this.emit('state'); }, () => {}); // une suite d'avant ne le dit pas
+  }
+  reads(board) { return this.rights.get(String(board.id)) === 'lecture'; }
   async readModel() { this.model = await this.port.model(); this.apps.setModel(this.model); await this.cards.setModel(this.model); await this.design.code?.readBrand(); }
   get hasTables() { return missingTables(this.model ?? [], { needed: true }).length === 0; }
   // Les tables de l'app : créées une fois, avec l'accord de la personne.
@@ -129,7 +138,7 @@ export class App {
     try {
       await this.readModel();
       if (!missingTables(this.model, { only: id }).length) return true;
-      if (!(await Dialogs.confirm({ title: this.t('tables.title'), message: this.t(why, { names: id }), confirmLabel: this.t('tables.ok') }))) return false;
+      if (!(await Dialogs.confirm({ title: this.t('tables.title'), message: [this.t(why, { names: id }), unguarded(this.model, id) && this.t('tables.exposed')].filter(Boolean).join(' '), confirmLabel: this.t('tables.ok') }))) return false;
       await this.port.createTables(this.model, id);
       await this.readModel();
       return true;
@@ -139,7 +148,7 @@ export class App {
   // ---------- ouvrir, créer ----------
   // Un tableau neuf : à l'écran tout de suite, dans le document au premier geste (un tableau où rien n'a été fait ne laisse rien).
   async newBoard(template = null) {
-    if (this.readOnly) { say(this.t('state.readOnlyWhy')); return false; }
+    if (this.locked) { say(this.t('state.readOnlyWhy')); return false; }
     if (this.design.reason && TEMPLATES.find(m => m.id === template)?.kind) { await this.design.explain(); return false; }
     if (!(await this.ensureTables()) || !(await this.leave())) return false;
     this.sync.draft();
@@ -164,6 +173,7 @@ export class App {
       await this.sync.open(board, this.model);
       if (board.gone) { this.sync.close(); say(this.t('board.gone'), { bad: true }); await this.reload(); return false; }
       this.board = board;
+      if (this.reads(board)) this.setReadOnly(true);
       this.show(null);
       this.cards.refresh(true);
       this.apps.refresh(true);
@@ -193,13 +203,14 @@ export class App {
     if (this.editing) this.editor.stop();
     if (this.mode === 'present') this.presenter.stop();
     if (this.mode === 'play') this.player.stop();
-    const kept = !this.board || !this.autosave.dirty || this.readOnly || await this.autosave.flush();
+    const kept = !this.board || !this.autosave.dirty || (!this.readOnly && await this.autosave.flush());
     if (!(await this.mayLeave(kept))) return false;
     closeFloating(false);
     this.following = null;
     await this.live.stop();
     this.sync.close();
     this.board = null;
+    this.setReadOnly(this.locked);
     return true;
   }
   async goHome() { if (await this.leave()) { this.setMode('home'); this.store.load([]); await this.reload(); } }
@@ -207,9 +218,10 @@ export class App {
   // ---------- enregistrer ----------
   // Refusé : des gestes restent à l'écran sans être dans Grist (`owed`), et ne se perdent pas sans le dire (mayLeave).
   async write() {
-    if (!this.board || this.readOnly) return;
+    if (!this.board) return;
+    if (this.readOnly) { this.owed = true; return; } // le droit a été retiré entre le geste et son enregistrement
     try { await this.ensureBoard(); await this.sync.push(); this.owed = false; } catch (error) {
-      if (isDenied(error)) { this.owed = true; this.setReadOnly(true); say(this.t('state.denied'), { bad: true }); return; }
+      if (isDenied(error)) { this.owed = true; this.setReadOnly(true); this.live.refused(); say(this.t('state.denied'), { bad: true }); return; }
       throw error;
     }
   }
@@ -225,9 +237,22 @@ export class App {
   saveStatus() { return this.readOnly ? 'readonly' : { saved: 'saved', error: 'error' }[this.autosave.state] ?? 'saving'; }
   saveNow() { if (this.saveStatus() === 'saved') say(this.t('save.saved.why')); else if (!this.readOnly) this.autosave.flush(); }
   setReadOnly(on) { if (this.readOnly === on) return; this.readOnly = on; if (on && this.editing) this.editor.stop(); this.emit('state'); this.emit('selection'); this.emit('save'); }
-  async retryWrite() { this.setReadOnly(false); if (this.board?.id) { this.autosave.touch(); await this.live.start(this.board.id); } }
+  async retryWrite() {
+    if (!this.board) { await this.reload(); return; }
+    this.setReadOnly(false);
+    if (this.board.id) { this.autosave.touch(); await this.live.start(this.board.id); }
+  }
+  // Grist vient d'accepter notre ligne de présence : on écrit dans ce tableau. Ce qui restait à l'écran sans être enregistré part maintenant.
+  granted() {
+    if (!this.readOnly) return;
+    this.locked = false;
+    this.rights.delete(String(this.board?.id));
+    this.setReadOnly(false);
+    if (this.owed) this.autosave.touch();
+    say(this.t('state.granted'));
+  }
   failed(error, denied = true) {
-    if (isDenied(error)) { if (denied) this.setReadOnly(true); say(this.t('state.denied'), { bad: true }); return; }
+    if (isDenied(error)) { if (denied && this.board) { this.setReadOnly(true); this.live.refused(); } say(this.t('state.denied'), { bad: true }); return; }
     console.warn('Board+ : une écriture a été refusée', error);
     say(this.t('save.failed'), { bad: true });
   }
@@ -277,8 +302,8 @@ export class App {
     if (this.board?.gone && this.mode !== 'home') { this.leaveGone(); }
   }
 
-  // Une autre personne a supprimé le tableau (ou l'a mis à la corbeille) : on ne le recrée pas dans son dos.
-  async leaveGone() { this.sync.close(); this.board = null; await this.live.stop(); this.setMode('home'); this.store.load([]); say(this.t('board.goneNow'), { bad: true, sticky: true }); await this.reload(); }
+  // Le tableau a été supprimé (ou mis à la corbeille), ou son accès vient d'être retiré : Grist ne dit pas lequel. On ne le recrée pas.
+  async leaveGone() { this.sync.close(); this.board = null; this.owed = false; await this.live.stop(); this.setMode('home'); this.store.load([]); say(this.t('board.goneNow'), { bad: true, sticky: true }); await this.reload(); }
 
   // ---------- sélection, outils, vues ----------
   canEdit() { return !this.readOnly && this.mode === 'edit'; }
