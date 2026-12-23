@@ -116,7 +116,7 @@ module.exports = test => {
     // Au clavier, et sur un élément : enfant d'abord.
     await t.page.mouse.click(...at, { button: 'right' });
     await t.page.keyboard.press('ArrowRight');
-    assert.match(await t.page.evaluate(() => document.activeElement.textContent), /enfant|child/i);
+    assert.match(await t.page.evaluate(() => document.activeElement.textContent), /sous-sujet|subtopic/i);
     await t.page.keyboard.press('Escape');
     assert.equal(await sub.count(), 0); assert.equal(await t.page.locator('.bp-menu').count(), 1, 'Échap ferme un volet à la fois');
     await t.page.keyboard.press('ArrowRight'); await t.page.keyboard.press('Enter');
@@ -149,5 +149,128 @@ module.exports = test => {
     assert.ok(Math.abs(c.cx - 900) < 4 && Math.abs(c.cy - 250) < 4, 'la carte sous le pointeur');
     await t.page.keyboard.press('Escape');
     for (const [key, what] of [['w', '.pp-modal .bp-tpls'], ['j', '#bp-insert .bp-row-line']]) { await t.page.keyboard.press(key); await t.page.locator(what).first().waitFor(); await t.page.keyboard.press('Escape'); await t.page.waitForTimeout(200); }
+  });
+  // Une carte à deux côtés, à la souris seulement : le « + » en pointillé de chaque bord du sujet central.
+  const add = (t, side) => t.page.locator(`.bp-add.bp-anchor-${side}`);
+  const pick = async (t, text) => { const b = await boxOf(named(t, text)); await t.page.mouse.click(b.cx, b.cy); };
+  const press = async n => { const b = await boxOf(n); await n.page().mouse.click(b.cx, b.cy); };
+  const write = async (t, text) => { await t.page.keyboard.type(text); await t.page.keyboard.press('Escape'); };
+  async function sides(t) {
+    await t.clear();
+    await t.page.mouse.move(...(t.page.viewportSize().width < 900 ? [360, 220] : [640, 380])); await t.page.keyboard.press('d');
+    await t.page.keyboard.press('Control+a'); await write(t, 'Centre');
+    for (const [side, text] of [['e', 'Droite 1'], ['e', 'Droite 2'], ['w', 'Gauche 1'], ['w', 'Gauche 2']]) { await pick(t, 'Centre'); await press(add(t, side)); await write(t, text); }
+  }
+  const visible = async t => (await t.page.locator('.bp-node[data-type="shape"]:visible .bp-text').allInnerTexts()).map(s => s.trim()).sort();
+  for (const [name, options] of [['clair', {}], ['700 x 400 sombre', { width: 700, height: 400, theme: 'dark' }]]) test(`carte à la souris ${name} : un « + » de chaque côté du sujet, et un bouton − par côté qui ne replie que le sien`, options, async t => {
+    await sides(t);
+    const at = {};
+    for (const n of ['Centre', 'Droite 1', 'Droite 2', 'Gauche 1', 'Gauche 2']) at[n] = await boxOf(named(t, n));
+    assert.ok(at['Droite 1'].x > at.Centre.x + at.Centre.width && at['Gauche 1'].x + at['Gauche 1'].width < at.Centre.x);
+    assert.ok(at['Droite 1'].cy < at['Droite 2'].cy && at['Gauche 1'].cy < at['Gauche 2'].cy);
+    await pick(t, 'Centre'); await t.shot(`carte-deux-cotes-${name}`);
+    const fold = side => named(t, 'Centre').locator(`.bp-fold-${side}`);
+    assert.equal(await named(t, 'Centre').locator('.bp-fold').count(), 2);
+    const bar = await boxOf(t.page.locator('.bp-context')); for (const side of ['e', 'w']) assert.ok((await boxOf(add(t, side))).y >= bar.y + bar.height || (await boxOf(add(t, side))).y + 22 <= bar.y, 'la barre laisse voir les « + »');
+    // Le bouton qui plie et celui qui ajoute ne se touchent pas.
+    for (const side of ['e', 'w']) { const [f, a] = [await boxOf(fold(side)), await boxOf(add(t, side))]; assert.ok(a.y + a.height <= f.y || (side === 'e' ? a.x >= f.x + f.width : a.x + a.width <= f.x), `${side} : ${JSON.stringify([f, a])}`); for (const n of ['Droite 1', 'Droite 2', 'Gauche 1', 'Gauche 2']) { const o = at[n]; assert.ok(a.x + a.width <= o.x || o.x + o.width <= a.x || a.y + a.height <= o.y || o.y + o.height <= a.y, `le + couvre ${n}`); } }
+    await press(fold('w')); assert.deepEqual(await visible(t), ['Centre', 'Droite 1', 'Droite 2']);
+    assert.equal(await fold('w').innerText(), '2'); assert.equal(await fold('e').getAttribute('aria-expanded'), 'true');
+    await t.shot(`carte-un-cote-replie-${name}`);
+    await press(fold('e')); assert.deepEqual(await visible(t), ['Centre']);
+    await press(fold('w')); assert.deepEqual(await visible(t), ['Centre', 'Gauche 1', 'Gauche 2']);
+    // Ajouter du côté replié le rouvre, sans toucher l'autre ; une seule annulation.
+    await press(fold('w')); await pick(t, 'Centre'); await press(add(t, 'e')); await write(t, 'Droite 3');
+    assert.deepEqual(await visible(t), ['Centre', 'Droite 1', 'Droite 2', 'Droite 3']);
+  });
+  test('le « + » d\'un sujet pousse vers l\'extérieur ; la barre ajoute un sujet à côté, juste après lui', async t => {
+    await sides(t);
+    await pick(t, 'Gauche 1');
+    assert.equal(await add(t, 'e').count(), 0, 'pas de « + » vers le parent');
+    await press(add(t, 'w')); await write(t, 'Détail');
+    const [a, b] = [await boxOf(named(t, 'Détail')), await boxOf(named(t, 'Gauche 1'))]; assert.ok(a.x + a.width < b.x && Math.abs(a.cy - b.cy) < 3, 'en face de son parent');
+    // La barre de la sélection ne cache aucun sujet voisin.
+    for (const n of ['Centre', 'Droite 2', 'Gauche 1', 'Gauche 2']) { await pick(t, n); const bar = await boxOf(t.page.locator('.bp-context')); for (const o of await Promise.all((await named(t, '').all()).map(boxOf))) assert.ok(bar.x + bar.width <= o.x || o.x + o.width <= bar.x || bar.y + bar.height <= o.y || o.y + o.height <= bar.y, `la barre de ${n} couvre un sujet`); }
+    await pick(t, 'Droite 1'); await t.shot('carte-barre'); await t.page.click('.bp-context [data-id="sibling"]'); await write(t, 'Entre deux');
+    const [d1, mid, d2] = [await boxOf(named(t, 'Droite 1')), await boxOf(named(t, 'Entre deux')), await boxOf(named(t, 'Droite 2'))];
+    assert.ok(d1.cy < mid.cy && mid.cy < d2.cy, 'entre les deux, pas après le suivant');
+    // Le point du dessus ajoute avant ; Ctrl et une flèche font pareil.
+    await pick(t, 'Entre deux'); assert.ok(!(await t.page.locator('.bp-anchor-n').isVisible()), 'pas de point posé sur le sujet voisin');
+    await pick(t, 'Droite 1'); await press(t.page.locator('.bp-anchor-n')); await write(t, 'Avant tout');
+    assert.ok((await boxOf(named(t, 'Avant tout'))).cy < (await boxOf(named(t, 'Droite 1'))).cy);
+    await pick(t, 'Droite 2'); await t.page.keyboard.press('Control+ArrowRight'); await write(t, 'Au clavier');
+    assert.ok((await boxOf(named(t, 'Au clavier'))).x > (await boxOf(named(t, 'Droite 2'))).x);
+    assert.equal(await t.count('line'), 8); assert.equal(await t.page.locator('.bp-node[data-type="line"] .bp-cap').count(), 0, 'aucune flèche dans la carte');
+    await pick(t, 'Centre'); await t.page.click('.bp-context [data-id="child"]'); await write(t, 'Par la barre'); assert.equal(await seen(t), 10);
+  });
+  test('tirer le « + » relie toujours ; un sujet passé de l\'autre côté change de bouton', async t => {
+    await sides(t);
+    const b = await boxOf(named(t, 'Droite 2')); await t.drag([b.cx, b.cy], [b.cx - 420, b.cy + 160]);
+    await pick(t, 'Centre'); await press(named(t, 'Centre').locator('.bp-fold-w'));
+    assert.deepEqual(await visible(t), ['Centre', 'Droite 1']);
+    await t.page.keyboard.press('+'); assert.equal(await seen(t), 5);
+    const n = await boxOf(add(t, 'e')); await t.drag([n.cx, n.cy], [n.cx + 60, n.cy - 220]);
+    assert.equal(await t.count('note'), 1);
+  });
+  test('en lecture ou en présentation, chaque côté se plie seul aussi, pour l\'écran', async t => {
+    await sides(t);
+    await t.page.keyboard.press('Escape'); await t.page.keyboard.press('f'); await t.drag([240, 180], [1040, 620]); await t.page.keyboard.press('Escape'); await t.page.keyboard.press('Escape');
+    await t.page.click('[data-id="present"]'); await t.page.waitForTimeout(700);
+    await press(named(t, 'Centre').locator('.bp-fold-e')); assert.deepEqual(await visible(t), ['Centre', 'Gauche 1', 'Gauche 2']);
+    await t.page.keyboard.press('Escape'); await t.page.waitForTimeout(500); assert.equal(await seen(t), 5);
+  });
+  test('un organigramme fléché garde un départ de connecteur libre à côté de son bouton −', async t => {
+    await t.clear();
+    await t.page.keyboard.press('r'); await t.drag([300, 300], [440, 380]); await t.page.keyboard.type('Un'); await t.page.keyboard.press('Escape');
+    await t.page.keyboard.press('Control+ArrowRight'); await write(t, 'Deux');
+    await pick(t, 'Un'); const [f, a] = [await boxOf(named(t, 'Un').locator('.bp-fold')), await boxOf(t.page.locator('.bp-anchor-e'))]; assert.ok(a.x >= f.x + f.width, JSON.stringify([f, a]));
+    await press(t.page.locator('.bp-anchor-e')); await write(t, 'Trois'); assert.equal(await seen(t), 3);
+  });
+  test('supprimer un sujet referme sa place ; annuler rend la carte d\'avant', async t => {
+    await map(t);
+    const gap = async () => (await boxOf(named(t, 'Après'))).cy - (await boxOf(named(t, 'Avant'))).cy;
+    const wide = await gap();
+    await pick(t, 'Pendant'); await t.page.keyboard.press('Delete'); assert.ok(await gap() < wide - 10, 'la place se referme');
+    await t.page.keyboard.press('Control+z'); assert.equal(await seen(t), 6); assert.ok(Math.abs(await gap() - wide) < 1);
+  });
+  test('une branche repliée suit sa tête : alignée avec d\'autres, ou emmenée par son cadre', async t => {
+    await map(t);
+    const offset = async () => { const [a, s] = [await boxOf(named(t, 'Avant')), await boxOf(named(t, 'Salle'))]; return [s.cx - a.cx, s.cy - a.cy].map(Math.round); };
+    const was = await offset(); const near = async why => { const now = await offset(); assert.ok(Math.abs(now[0] - was[0]) <= 2 && Math.abs(now[1] - was[1]) <= 2, `${why} : ${was} puis ${now}`); };
+    await pick(t, 'Avant'); await t.page.keyboard.press('-');
+    const a = await boxOf(named(t, 'Avant'));
+    // Un cadre autour de la tête seule, puis on le tire par son titre.
+    await t.page.keyboard.press('Escape'); await t.page.keyboard.press('f'); await t.drag([a.x - 12, a.y - 12], [a.x + a.width + 12, a.y + a.height + 12]); await t.page.keyboard.press('Escape'); await t.page.keyboard.press('Escape');
+    const title = await boxOf(t.page.locator('.bp-frame-title')); await t.drag([title.cx, title.cy], [title.cx + 30, title.cy - 90]);
+    assert.ok((await boxOf(named(t, 'Avant'))).cy < a.cy - 60, 'la tête a suivi le cadre');
+    await pick(t, 'Avant'); await t.page.keyboard.press('+'); await near('avec le cadre');
+    await t.page.keyboard.press('-'); const p = await boxOf(named(t, 'Pendant')); await t.page.keyboard.down('Shift'); await t.page.mouse.click(p.cx, p.cy); await t.page.keyboard.up('Shift');
+    await t.page.click('.bp-context [data-id="arrange"]'); await t.page.locator('.bp-float .bp-btn, .bp-panel .bp-btn').first().click(); await t.page.keyboard.press('Escape');
+    await pick(t, 'Avant'); await t.page.keyboard.press('+'); await near('alignée');
+  });
+  test('déplacer un cadre emmène les cadres qu\'il contient, leur contenu et ses traits libres', async t => {
+    await t.clear();
+    const frame = async (from, to) => { await t.page.keyboard.press('f'); await t.drag(from, to); await t.page.keyboard.press('Escape'); await t.page.keyboard.press('Escape'); };
+    await frame([200, 200], [800, 600]); await frame([300, 300], [560, 540]);
+    await t.page.keyboard.press('n'); await t.page.mouse.click(430, 420); await write(t, 'Dedans');
+    const note = await boxOf(t.page.locator('.bp-node[data-type="note"]')); const inner = await boxOf(t.page.locator('.bp-frame').nth(1));
+    await t.page.keyboard.press('Escape'); const title = await boxOf(t.page.locator('.bp-frame-title').first()); await t.drag([title.cx, title.cy], [title.cx + 150, title.cy + 60]);
+    const [n2, i2] = [await boxOf(t.page.locator('.bp-node[data-type="note"]')), await boxOf(t.page.locator('.bp-frame').nth(1))];
+    assert.ok(Math.abs(n2.x - note.x - 150) < 12 && Math.abs(i2.x - inner.x - 150) < 12, JSON.stringify([note.x, n2.x, inner.x, i2.x]));
+  });
+  test('le commentaire d\'un sujet replié part avec lui, et la liste y ramène', async t => {
+    await map(t);
+    await pick(t, 'Salle'); await t.page.click('.bp-context [data-id="comment"]'); await t.page.keyboard.type('À réserver'); await t.page.keyboard.press('Enter');
+    const pin = t.page.locator('.bp-pin'); await pin.waitFor(); await t.page.keyboard.press('Escape');
+    const many = await pin.count();
+    await pick(t, 'Avant'); await t.page.keyboard.press('-'); assert.equal(await seen(t), 4); assert.equal(await pin.count(), many - 1);
+    await t.page.click('[data-id="comments"]'); await t.page.locator('.bp-menu-item', { hasText: 'À réserver' }).click(); await t.page.waitForTimeout(500);
+    assert.ok(await named(t, 'Salle').isVisible()); assert.equal(await pin.count(), many);
+  });
+  test('en lecture seule, un cadre se replie avec son contenu, pour l\'écran', { gfs: [], reader: true }, async t => {
+    const inside = () => t.page.locator('.bp-node:not([data-type="line"]):visible').count();
+    const all = await inside(); const button = t.page.locator('.bp-frame > .bp-fold').first();
+    await press(button); assert.ok(await inside() < all, `${await inside()} sur ${all}`);
+    await press(button); assert.equal(await inside(), all);
   });
 };

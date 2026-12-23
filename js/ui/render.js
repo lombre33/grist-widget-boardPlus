@@ -7,7 +7,7 @@ import { clipPolygon, cssFilter, fontStack, gradientLine, gradientOf, hexOr, ima
 import { glyph } from '../core/glyphs.js';
 import { uiParts } from '../core/uikit.js';
 import { canHoldLink, isKnown } from '../core/model.js';
-import { below, boxLines, hasBoxes } from '../core/branch.js';
+import { boxLines, hasBoxes, heldBy, isShutOn, sidesOf, tucked, unitOf } from '../core/branch.js';
 import { canPicture, pageOf, SITES, videoOf } from '../core/video.js';
 import { cardLines } from '../core/cards.js';
 import { chartContent, fileContent } from './apps.js';
@@ -58,26 +58,40 @@ export class Renderer {
       if (n && n.dataset.z !== z) { n.dataset.z = z; n.style.zIndex = z; }
     }
   }
-  // Ce qui est replié ne s'affiche pas ; chaque tête de branche et chaque cadre porte son bouton − ou +.
+  // Ce qui est replié ne s'affiche pas ; une tête de branche porte un bouton − ou + par côté où elle a des enfants, un cadre en porte un.
   folds() { for (const [key, n] of this.nodes) this.fold(key, n); }
   fold(key, n) {
     const { store, t } = this.app;
     const { hidden, kin } = store;
     n.classList.toggle('bp-folded', hidden.has(key));
     const el = store.get(key);
-    const kids = kin.kids.has(key);
-    const old = n.querySelector(':scope > .bp-fold');
-    if (!el || (!kids && el.type !== 'frame')) { old?.remove(); return; }
-    const on = store.folded(el);
-    const count = on ? (kids ? below(kin, key).size : store.list().filter(o => o.style.in === key && o.type !== 'line').length) : 0;
-    const side = el.type === 'frame' ? 'title' : kin.sides.get(key);
-    const quiet = !on && kids && !kin.mind.has(key);
-    const unit = kids ? (el.style.size ?? 14) / (el.style.mind || el.style.size >= 20 ? 20 : 14) : 1;
-    const sig = `${on}${count}${side}${quiet}${unit}${this.app.lang}`;
-    if (old?.dataset.sig === sig) return;
-    const b = h('button', { type: 'button', tabindex: -1, class: `bp-fold bp-fold-${side}${quiet ? ' bp-fold-quiet' : ''}${on ? ' bp-fold-on' : ''}`, dataset: { sig }, 'aria-expanded': String(!on), title: t(on ? 'map.unfold' : 'map.fold'), 'aria-label': t(on ? 'map.unfold' : 'map.fold') }, icon(on ? 'plus' : 'minus', 12), count ? h('span', null, String(count)) : null);
-    if (old) old.replaceWith(b); else n.append(b);
-    b.style.setProperty('--unit', String(unit));
+    const frame = el?.type === 'frame';
+    const wanted = new Map(!el ? [] : (frame ? ['title'] : sidesOf(kin, key)).map(side => [side, side]));
+    for (const b of n.querySelectorAll(':scope > .bp-fold')) if (!wanted.has(b.dataset.side)) b.remove();
+    if (!wanted.size) return;
+    const state = store.folded(el);
+    const unit = frame ? 1 : unitOf(el);
+    for (const side of wanted.keys()) {
+      const on = isShutOn(state, side);
+      const count = !on ? 0 : frame ? heldBy(el, store.list()).filter(k => store.get(k).type !== 'line').length : tucked(kin, key, side).size;
+      const quiet = !on && !frame && !kin.mind.has(key);
+      const sig = `${on}${count}${quiet}${unit}${wanted.size}${this.app.lang}`;
+      const old = n.querySelector(`:scope > .bp-fold-${side}`);
+      if (old?.dataset.sig === sig) continue;
+      const name = t(on ? 'map.unfold' : 'map.fold') + (wanted.size > 1 ? ` ${t(`map.side.${side}`)}` : '');
+      const b = h('button', { type: 'button', tabindex: -1, class: `bp-fold bp-fold-${side}${quiet ? ' bp-fold-quiet' : ''}${on ? ' bp-fold-on' : ''}`, dataset: { sig, side }, 'aria-expanded': String(!on), title: name, 'aria-label': name }, icon(on ? 'plus' : 'minus', 12), count ? h('span', null, String(count)) : null);
+      if (old) old.replaceWith(b); else n.append(b);
+      b.style.setProperty('--unit', String(unit));
+    }
+  }
+  // Ce que le bouton − ou + prend dehors, de ce côté, en pixels d'écran (0 : pas de bouton) : les poignées du bord se posent après lui.
+  foldReach(el, side) {
+    const { store, camera } = this.app;
+    if (el.type === 'frame' || !sidesOf(store.kin, el.key).includes(side)) return 0;
+    const digits = isShutOn(store.folded(el), side) ? String(tucked(store.kin, el.key, side).size).length : 0;
+    const unit = unitOf(el);
+    const scale = Math.max(unit, Math.min(camera.inverse, 2 * unit));
+    return (8 * unit + ('ew'.includes(side) && digits ? 22 + 7 * digits : 20) * scale) * camera.z;
   }
   cull() {
     const list = this.app.store.list();
@@ -108,7 +122,8 @@ export class Renderer {
     this.look(n, el);
     this.place(n, el);
     if (el.type === 'line') { this.line(n, el); this.fold(key, n); return; }
-    Object.assign(n.style, { width: `${el.w}px`, height: `${el.h}px`, transform: `translate(${el.x}px, ${el.y}px)${el.rot ? ` rotate(${el.rot}deg)` : ''}` });
+    const tall = el.type === 'frame' && el.style.fold && !this.app.store.folded(el) ? el.style.tall ?? 300 : el.h; // déplié pour cet écran seulement
+    Object.assign(n.style, { width: `${el.w}px`, height: `${tall}px`, transform: `translate(${el.x}px, ${el.y}px)${el.rot ? ` rotate(${el.rot}deg)` : ''}` });
     if (this.editing === key) { this.type(n.querySelector('.bp-text'), el); return; }
     const paint = { note: this.note, text: this.textual, shape: this.shape, frame: this.frame, pen: this.pen, image: this.image, card: this.card, activity: this.activity, icon: this.icon, stack: this.stack, ui: this.ui }[el.type] ?? this.unknown;
     paint.call(this, n, el);

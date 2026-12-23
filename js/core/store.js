@@ -1,7 +1,7 @@
 // L'état du tableau ouvert : ses éléments, l'annulation et les abonnés. Sans DOM ni Grist. Tout changement de la personne passe par une transaction (`run`, ou `begin` … `end` pour un
 // geste) ; ce qui vient de Grist passe par `applyRemote`, qui n'entre jamais dans la pile d'annulation.
 import { canon, diff, merge, normalize, same } from './model.js';
-import { hiddenOf, kinship } from './branch.js';
+import { foldState, hiddenOf, kinship } from './branch.js';
 import { mergeText } from './textmerge.js';
 
 const LIMIT = 200;
@@ -31,10 +31,11 @@ export class Store {
   }
   // Ce qui se replie (js/core/branch.js) : la parenté des éléments, ce qui ne se voit pas, ce qui se voit.
   get kin() { this.#kin ??= kinship(this.list()); return this.#kin; }
-  folded(el) { return this.#peeks.get(el.key) ?? Boolean(el.style.fold); }
+  // false, true, ou les côtés repliés d'un sujet (« w »).
+  folded(el) { const value = this.#peeks.get(el.key) ?? el.style.fold; return value ? foldState(this.kin, el, value) : false; }
   get hidden() { if (!this.#hidden) { const list = this.list(); this.#hidden = list.some(el => this.folded(el)) ? hiddenOf(list, el => this.folded(el), this.kin) : new Set(); } return this.#hidden; }
   seen() { const { hidden } = this; return hidden.size ? this.list().filter(el => !hidden.has(el.key)) : this.list(); }
-  peek(key, on) { if (on === null) this.#peeks.delete(key); else this.#peeks.set(key, on); this.#emit([key], true); }
+  peek(key, state) { if (state === null) this.#peeks.delete(key); else this.#peeks.set(key, state); this.#emit([key], true); }
   unpeek() { if (this.#peeks.size) { this.#peeks.clear(); this.#emit([], true); } }
   frames() { return this.list().filter(el => el.type === 'frame'); }
   topZ() { return this.list().reduce((n, el) => Math.max(n, el.z), 0); }

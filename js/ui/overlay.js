@@ -3,6 +3,7 @@ import { h } from '../../kit/js/dom.js';
 import { icon, svg } from './icons.js';
 import { boxOf, center, frameOf, lineEnds, rotate, union, SIDES } from '../core/geometry.js';
 import { extentOf } from '../core/svg.js';
+import { isShutOn, unitOf } from '../core/branch.js';
 import { PALETTE } from '../core/palette.js';
 import { isLocked } from '../core/model.js';
 import { isScreen, isSheet, marginBox } from '../core/design.js';
@@ -71,7 +72,34 @@ export class Overlay {
     // Une pile prend la taille de ce qu'elle range : elle n'a pas de poignées.
     const names = el.type === 'stack' ? [] : small ? ['se'] : el.type === 'activity' ? ['nw', 'ne', 'se', 'sw'] : el.type === 'text' ? ['e', 'w', 'se'] : HANDLES;
     this.frame.append(...names.map(d => h('span', { class: `bp-handle bp-handle-${d}`, dataset: { handle: d } })), ...(isSheet(el) || el.type === 'stack' ? [] : [h('span', { class: 'bp-rotate', dataset: { handle: 'rotate' }, title: this.app.t('sel.rotate') })]));
-    if (el.type !== 'pen') this.frame.append(...Object.keys(SIDES).map(s => h('button', { type: 'button', tabindex: -1, class: `bp-anchor bp-anchor-${s}`, dataset: { anchor: s }, title: this.app.t('sel.anchor') })));
+    if (el.type !== 'pen') this.frame.append(...this.anchors(el));
+  }
+  // Les départs de connecteur, un par bord. Dehors, un sujet de carte mentale montre à la place un sujet en pointillé avec un « + » : un clic ajoute, tirer relie toujours.
+  anchors(el) {
+    const { map, renderer, store, camera, t } = this.app;
+    const topic = map.grows(el);
+    const outward = topic ? map.outward(el) : [];
+    const child = topic && store.kin.parents.has(el.key);
+    return Object.keys(SIDES).map(side => {
+      const reach = renderer.foldReach(el, side);
+      const add = outward.includes(side);
+      const tip = add || (topic && !child) ? t('map.child') : child && 'ns'.includes(side) ? t('map.sibling') : t('sel.anchor');
+      const n = h('button', { type: 'button', tabindex: -1, class: `bp-anchor bp-anchor-${side}${add ? ' bp-add' : ''}`, dataset: { anchor: side }, title: topic ? t('map.addTip', { what: tip }) : tip, 'aria-label': tip }, add && icon('plus', 14));
+      // Entre le sujet et ses enfants, le « + » se met après le bouton − ; quand on s'éloigne et que la place manque, au-dessus de lui. De très loin il s'efface : la barre garde le même ajout.
+      if (topic && !add) n.hidden = this.covers(el, side, 18 + reach);
+      const room = add && reach && !isShutOn(store.folded(el), side) ? 80 * unitOf(el) * camera.z : Infinity;
+      if (reach + 38 <= room) { if (reach) n.style.setProperty('--out', `${Math.round(reach)}px`); } else { n.classList.add('bp-add-up'); n.hidden = room < 38; }
+      return n;
+    });
+  }
+  // Le point d'un bord tomberait-il sur un autre élément ? Dans une carte serrée, il se ferait prendre pour le sujet voisin.
+  covers(el, side, far) {
+    const { store, camera } = this.app;
+    const [dx, dy] = SIDES[side];
+    const d = far / camera.z;
+    const p = { x: el.x + el.w / 2 + dx * (el.w / 2 + d), y: el.y + el.h / 2 + dy * (el.h / 2 + d) };
+    const pad = 12 / camera.z;
+    return store.seen().some(o => o.key !== el.key && !['line', 'frame'].includes(o.type) && p.x > o.x - pad && p.x < o.x + o.w + pad && p.y > o.y - pad && p.y < o.y + o.h + pad);
   }
   lineHandles(line) {
     this.put(this.frame, { x: 0, y: 0, w: 0, h: 0 });

@@ -25,7 +25,7 @@ const KINDS = {
   'vidéo': { type: 'card', w: 400, h: 288, text: 'La visite', link: { kind: 'url', url: 'https://www.youtube.com/watch?v=abcdefghijk&t=90s' } },
   'lien illustré': { type: 'card', w: 320, h: 268, text: 'Une page', style: { image: 'img1' }, link: { kind: 'url', url: 'https://example.org/page' } },
   'lien avec aperçu': { type: 'card', w: 480, h: 400, text: 'Une page', link: { kind: 'url', url: 'https://example.org/page', page: true } },
-  'sujet replié': { type: 'shape', text: 'Sujet', style: { shape: 'round', mind: true, fold: true } }, 'liste à cocher': { type: 'note', text: '[ ] pain\n- [x] lait' },
+  'sujet replié': { type: 'shape', text: 'Sujet', style: { shape: 'round', mind: true, fold: true } }, 'sujet replié d\'un côté': { type: 'shape', text: 'Sujet', style: { shape: 'round', mind: true, fold: 'w' } }, 'liste à cocher': { type: 'note', text: '[ ] pain\n- [x] lait' },
   'cadre replié': { type: 'frame', text: 'Plié', w: 900, h: 44, x: -50, y: -50, style: { fold: true, tall: 700 } },
   'projet de Tuesday': { type: 'card', w: 280, h: 140, link: { kind: 'file', app: 'tuesday', id: '1', type: 'projet', name: 'Accueil' } }, 'document de Publipostage+': { type: 'card', w: 260, h: 100, link: { kind: 'file', app: 'publipostage', id: '7', type: 'document', name: 'Lettre' } },
   'événement répété': { type: 'card', link: { kind: 'row', table: 'Calendrier_Events', row: 2, as: 'event', name: 'Point', cols: { title: 'Title', start: 'Start' } } }, 'réponse en note': { type: 'note', w: 170, h: 170, text: 'Le binôme' },

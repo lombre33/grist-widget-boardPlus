@@ -16,12 +16,13 @@ export class Comments {
       return { row, at, count: 1 + this.rows.filter(r => r.ReplyTo === row.Key).length };
     });
   }
-  visiblePins() { return this.app.mode === 'edit' ? this.threads().filter(c => this.showDone || !c.row.Resolved) : []; }
+  // Le fil d'un élément replié ne flotte pas dans le vide : il revient avec lui, et la liste y mène toujours.
+  visiblePins() { const { hidden } = this.app.store; return this.app.mode === 'edit' ? this.threads().filter(c => (this.showDone || !c.row.Resolved) && !hidden.has(c.row.Element)) : []; }
   menu() {
     const { t } = this.app;
     const list = this.threads().filter(c => this.showDone || !c.row.Resolved);
     return [{ label: t('comment.new'), icon: 'comment', key: 'C', reason: this.app.readOnly ? t('state.readOnlyWhy') : undefined, run: () => this.app.setTool('comment') }, { label: t('comment.showDone'), checked: this.showDone, run: () => { this.showDone = !this.showDone; this.app.overlay.drawPins(); } }, null,
-      ...(list.length ? list.slice(-12).reverse().map(c => ({ label: c.row.Text.slice(0, 60), hint: c.row.Author, icon: c.row.Resolved ? 'check' : 'comment', run: () => { this.app.camera.centerOn(c.at); setTimeout(() => this.open(c.row.Key), 320); } })) : [{ title: t('comment.none') }])];
+      ...(list.length ? list.slice(-12).reverse().map(c => ({ label: c.row.Text.slice(0, 60), hint: c.row.Author, icon: c.row.Resolved ? 'check' : 'comment', run: () => { if (c.row.Element) this.app.map.reveal(c.row.Element); const now = this.threads().find(x => x.row.Key === c.row.Key) ?? c; this.app.camera.centerOn(now.at); setTimeout(() => this.open(c.row.Key), 320); } })) : [{ title: t('comment.none') }])];
   }
   spot(at) { const p = this.app.camera.toScreen(at); const r = this.app.camera.rect; return { x: r.left + p.x + 18, y: r.top + p.y - 10 }; }
   // Un nouveau fil, à un point du tableau (et accroché à l'élément `key` s'il y en a un).

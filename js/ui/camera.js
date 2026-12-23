@@ -5,6 +5,7 @@ const inverse = z => (z < 1 ? Math.min(12, 1 / z) : z > 2 ? 2 / z : 1);
 export class Camera {
   constructor(stage, world, onChange) { this.stage = stage; this.world = world; this.onChange = onChange; this.x = 0; this.y = 0; this.z = 1; this.anim = 0; this.resize(); }
   resize() { this.rect = this.stage.getBoundingClientRect(); }
+  get inverse() { return inverse(this.z); }
   toWorld(cx, cy) { return { x: (cx - this.rect.left - this.x) / this.z, y: (cy - this.rect.top - this.y) / this.z }; }
   toScreen(p) { return { x: p.x * this.z + this.x, y: p.y * this.z + this.y }; }
   get center() { return this.toWorld(this.rect.left + this.rect.width / 2, this.rect.top + this.rect.height / 2); }
@@ -12,7 +13,7 @@ export class Camera {
   set(x, y, z = this.z) {
     this.x = x; this.y = y; this.z = Math.min(ZOOM.max, Math.max(ZOOM.min, z));
     this.world.style.transform = `translate(${this.x}px, ${this.y}px) scale(${this.z})`;
-    this.world.style.setProperty('--inv', String(inverse(this.z)));
+    this.world.style.setProperty('--inv', String(this.inverse));
     this.onChange();
   }
   stop() { cancelAnimationFrame(this.anim); }

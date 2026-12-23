@@ -1,6 +1,6 @@
 // Ce que la personne fait à la sélection : un geste = une étape d'annulation. Chaque commande vérifie elle-même qu'elle peut écrire.
-import { align, boxOf, distribute, frameOf, intersects, lineEnds, tidy } from '../core/geometry.js';
-import { below } from '../core/branch.js';
+import { align, boxOf, distribute, intersects, lineEnds, tidy } from '../core/geometry.js';
+import { heldBy, isTidy, rootOf, tucked } from '../core/branch.js';
 import { canon, cloneAll, isLocked, newKey, normalize } from '../core/model.js';
 import { extentOf } from '../core/svg.js';
 import { descendants } from '../core/stack.js';
@@ -27,20 +27,19 @@ export class Commands {
   // Les clés à déplacer ensemble : la sélection, le contenu des cadres choisis et le reste de leurs groupes. Les éléments verrouillés restent.
   moving(keys = this.app.sel) {
     const all = this.store.list();
-    const frames = all.filter(el => el.type === 'frame');
     const out = new Set();
     for (const key of keys) {
       const el = this.store.get(key);
       if (!el || isLocked(el)) continue;
       out.add(key);
       if (el.type === 'stack') for (const k of descendants(key, all)) out.add(k);
-      if (this.store.folded(el)) for (const k of this.#tucked(el)) out.add(k); // ce que l'élément replié cache le suit
-      if (el.type === 'frame') for (const o of all) if (!isLocked(o) && o.type !== 'line' && frameOf(o, frames)?.key === key) out.add(o.key);
+      if (el.type === 'frame') for (const k of heldBy(el, all)) if (!isLocked(this.store.get(k))) out.add(k);
     }
+    for (const key of [...out]) { const el = this.store.get(key); if (el.type !== 'frame' && this.store.folded(el)) for (const k of this.#tucked(el)) out.add(k); } // ce qu'un élément replié cache le suit, même quand c'est son cadre qui bouge
     return out;
   }
   endpoint = (line, end) => { const [a, b] = lineEnds(line, k => this.store.get(k)); const p = (end === 'from' ? a : b).p; return [p.x, p.y]; };
-  #tucked(el) { const { hidden, kin } = this.store; return el.type === 'frame' ? this.store.list().filter(o => o.style.in === el.key).map(o => o.key) : [...below(kin, el.key)].filter(k => hidden.has(k)); }
+  #tucked(el) { const { hidden, kin } = this.store; return el.type === 'frame' ? this.store.list().filter(o => o.style.in === el.key).map(o => o.key) : [...tucked(kin, el.key, this.store.folded(el))].filter(k => hidden.has(k)); }
   #withContents(list) {
     const keys = new Set(list.map(el => el.key));
     for (const k of this.moving(keys)) keys.add(k);
@@ -66,7 +65,12 @@ export class Commands {
   remove() {
     const keys = [...new Set(this.free.flatMap(el => [el.key, ...(el.type === 'stack' ? descendants(el.key, this.store.list()) : []), ...(this.store.folded(el) ? this.#tucked(el) : [])]))];
     if (!this.#can() || !keys.length) return;
-    this.store.remove(keys);
+    // Une carte rangée le reste quand un sujet s'en va.
+    const { kin } = this.store;
+    const gone = new Set(keys);
+    const fold = el => this.store.folded(el);
+    const roots = new Set(keys.filter(k => kin.parents.has(k)).map(k => rootOf(kin, k)).filter(r => r && !gone.has(r) && isTidy(kin, r, fold)));
+    this.store.run(s => { s.remove(keys); for (const r of roots) if (s.kin.kids.has(r)) this.app.map.tidy(r); });
     this.app.select([]);
   }
   duplicate() {
@@ -97,11 +101,14 @@ export class Commands {
     const list = this.free.filter(el => el.type !== 'line');
     if (!this.#can() || list.length < 2) return;
     const moves = how === 'tidy' ? tidy(list) : how === 'spreadX' ? distribute(list, 'x') : how === 'spreadY' ? distribute(list, 'y') : align(list, how);
-    this.store.update(moves);
+    // Une tête repliée emmène ce qu'elle cache.
+    const done = new Set(moves.map(m => m.key));
+    const follow = moves.flatMap(m => { const el = this.store.get(m.key); if (!this.store.folded(el)) return []; const [dx, dy] = [(m.x ?? el.x) - el.x, (m.y ?? el.y) - el.y]; return this.#tucked(el).filter(k => !done.has(k)).map(k => { done.add(k); return this.shifted(this.store.get(k), dx, dy); }); });
+    this.store.update([...moves, ...follow]);
   }
   undo() { if (this.app.editing) this.app.editor.stop(); this.#travel(this.store.undo()); }
   redo() { this.#travel(this.store.redo()); }
-  #travel(keys) { if (!keys || !this.app.canEdit()) return; this.app.select(keys.filter(k => this.store.has(k))); }
+  #travel(keys) { if (!keys || !this.app.canEdit()) return; const { hidden } = this.store; this.app.select(keys.filter(k => this.store.has(k) && !hidden.has(k))); }
 
   // ---------- modèles ----------
   // Le centre d'une place libre pour une page : le milieu de l'écran, ou à droite de tout quand quelque chose y est déjà.
@@ -185,6 +192,7 @@ export class Commands {
   // Une forme reliée, posée à côté de l'élément du côté `side` (clic sur un point bleu, ou Ctrl + flèche).
   sprout(el, side) {
     if (!this.#can()) return null;
+    if (this.app.map.grows(el)) { this.app.map.extend(el, side); return null; }
     const [dx, dy] = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] }[side];
     const { scale } = this.app;
     const gap = 80 * scale;

@@ -32,7 +32,7 @@ Au premier tableau, Board+ demande votre accord avant de créer ses tables (`Boa
 - **Dans Grist Factory Suite** : les graphiques de Grist BI (extension « Graphique ») et l'image d'une page remplie par Publipostage+.
 - **Relier au web** : une adresse sur une note, une forme, un texte ou une image ; sa pastille l'ouvre.
 - **Exporter et importer** : PNG, PDF, SVG, fichier Board+, format Excalidraw.
-- **Cartes mentales** : importer et exporter OPML, Markdown, FreeMind et Freeplane, XMind (récent, et 8 en lecture), Mermaid. Un plan collé devient une carte ; à l'export, l'arbre se retrouve dans les connecteurs. Au clavier : D pour une carte, Tab pour un enfant, Entrée pour un frère, F2 pour écrire, − et + pour replier et déplier ; l'arbre reste rangé tant que vous ne déplacez rien à la main.
+- **Cartes mentales** : importer et exporter OPML, Markdown, FreeMind et Freeplane, XMind (récent, et 8 en lecture), Mermaid. Un plan collé devient une carte ; à l'export, l'arbre se retrouve dans les connecteurs. À la souris : le « + » en pointillé au bord d'un sujet, ou « Sous-sujet » et « Sujet à côté » dans la barre ; le rond − ou + replie les enfants de son côté seulement. Au clavier : D pour une carte, Tab pour un enfant, Entrée pour un frère, F2 pour écrire, − et + pour replier et déplier ; l'arbre reste rangé tant que vous ne déplacez rien à la main.
 - **Zoomer** de 1 % à 1600 % : ce qu'on crée garde une taille lisible au zoom du moment.
 
 ### Raccourcis pour ajouter
