@@ -5,7 +5,7 @@
     "fr": "Board+",
     "en": "Board+"
   },
-  "version": "0.22.1",
+  "version": "0.23.0",
   "entree": "index.html",
   "tables": {
     "prefixe": "Board_"
@@ -144,8 +144,8 @@
     "jeton": {
       "lectureSeule": true,
       "pourquoi": {
-        "fr": "Montrer sur les cartes la photo des personnes, gardée en pièce jointe dans votre document.",
-        "en": "Show on the cards the photo of each person, kept as an attachment in your document."
+        "fr": "Montrer sur les cartes la photo des personnes, gardée en pièce jointe dans votre document, et lire la liste des fichiers des autres apps sans charger leur contenu entier.",
+        "en": "Show on the cards the photo of each person, kept as an attachment in your document, and read the list of other apps' files without loading their whole content."
       }
     },
     "gristInterne": [

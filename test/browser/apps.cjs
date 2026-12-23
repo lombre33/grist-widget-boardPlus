@@ -70,6 +70,9 @@ module.exports = test => {
     await t.shot(`apps-liste-${name}`);
     await t.page.getByLabel('App', { exact: true }).selectOption('publipostage');
     assert.equal(await t.page.locator('#bp-insert .bp-row-line').count(), 2);
+    // Un titre long prend la place que le sous-titre laisse : il n'est coupé que si la ligne est pleine.
+    const { title, sub, line } = await t.page.locator('#bp-insert .bp-row-line').first().evaluate(n => { n.querySelector('.bp-row-title > span').textContent = 'Nombre de lignes par type de prestation souhaitée et par statut, année après année, service par service, avec tous les partenaires'; n.querySelector('small').textContent = 'Rapport'; const w = x => x.getBoundingClientRect().width; return { title: w(n.querySelector('.bp-row-title')), sub: w(n.querySelector('small')), line: w(n) }; });
+    if ((options.width ?? 1280) > 760) assert.ok(line - title - sub < 110, JSON.stringify({ title, sub, line }));
     await t.page.getByLabel('App', { exact: true }).selectOption('');
     await t.page.locator('#bp-insert input[type="search"]').fill('zzz');
     assert.match(await t.page.locator('#bp-insert .bp-rows').innerText(), /\S/);

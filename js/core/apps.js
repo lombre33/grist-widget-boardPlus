@@ -26,6 +26,8 @@ export function filesOf(app, rows) {
   const list = (rows ?? []).map(r => ({ app: app.id, id: String(r.id), type: String(pick(r, app.type) ?? app.base), name: String(pick(r, NAME) ?? ''), at: Number(pick(r, AT)) || 0, by: String(pick(r, BY) ?? '') }));
   return list.filter(f => !app.hidden?.includes(f.type)).sort((a, b) => b.at - a.at || a.name.localeCompare(b.name));
 }
+// Les colonnes que cette liste demande, parmi celles de la table.
+export const fileColumns = (app, table) => [...app.type, ...NAME, ...AT, ...BY].filter(id => table.columns.some(c => c.id === id));
 export const matches = (file, words) => { const fold = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); return fold(`${file.name} ${file.by}`).includes(fold(words).trim()); };
 
 // ---------- un projet de Tuesday ----------

@@ -8,7 +8,7 @@ import { groupings, groupRows, layGroups } from '../core/record.js';
 import { linkCard } from '../core/video.js';
 import { normalize } from '../core/model.js';
 import { hasIcon, icon } from './icons.js';
-import { ago, button, empty, say, select } from './widgets.js';
+import { ago, button, empty, say, select, waiting } from './widgets.js';
 import { openMenu } from './menu.js';
 import { installButton, reasonOf } from './extensions.js';
 import { PageWindow } from './page-window.js';
@@ -129,7 +129,7 @@ function checklist(win, items, none) {
   const { t } = win.app;
   return items.length ? items.slice(0, MOST).map(item => {
     const box = h('input', { type: 'checkbox', checked: win.chosen.has(item.id), disabled: Boolean(item.reason), on: { change: () => { if (box.checked) win.chosen.set(item.id, item.value); else win.chosen.delete(item.id); win.count(); } } });
-    return h('label', { class: `bp-row-line${item.reason ? ' gf-greyed' : ''}`, title: item.reason ?? null }, box, h('span', { class: 'bp-row-title bp-inline' }, icon(item.icon, 15), item.title || t('card.untitled')), h('small', null, item.why ?? item.sub));
+    return h('label', { class: `bp-row-line${item.reason ? ' gf-greyed' : ''}`, title: item.reason ?? null }, box, h('span', { class: 'bp-row-title bp-inline', title: item.title }, icon(item.icon, 15), h('span', null, item.title || t('card.untitled'))), h('small', null, item.why ?? item.sub));
   }) : [h('p', { class: 'bp-muted' }, none)];
 }
 const explorer = win => button({ text: win.app.t('insert.pickFile'), icon: 'open', reason: GfsLink.hosted ? null : win.app.t('insert.fileAlone'), run: async () => {
@@ -148,25 +148,28 @@ export async function filesTab(win) {
   if (!present.length) { win.main.replaceChildren(empty('document', t('apps.none'), t(GfsLink.hosted ? 'insert.fileWhy' : 'apps.noneWhy', { apps: APPS.map(a => a.name).join(', ') }), explorer(win), button({ text: t('insert.linkInstead'), icon: 'link', run: () => win.show('link') }))); return; }
   if (!present.some(a => a.id === win.only)) win.only = '';
   const list = h('div', { class: 'bp-rows' });
-  const waiting = new Set(present.map(a => a.id));
+  const waits = new Set(present.map(a => a.id));
   const failed = [];
   const fill = () => {
     const shown = present.filter(a => !win.only || a.id === win.only);
     const files = shown.flatMap(a => apps.files.get(a.id) ?? []).filter(f => matches(f, query.value)).sort((a, b) => b.at - a.at);
     const items = files.map(f => ({ id: `${f.app}/${f.id}`, title: f.name, icon: hasIcon(f.type) ? f.type : 'document', value: f, sub: [typeName(t, f.type), appOf(f.app).name, f.at && ago(f.at, lang)].filter(Boolean).join(' · ') }));
-    const wait = shown.some(a => waiting.has(a.id));
+    const wait = shown.some(a => waits.has(a.id));
     const bad = shown.filter(a => failed.includes(a.id)).map(a => h('p', { class: 'bp-muted' }, t('apps.unreadable', { app: a.name })));
-    list.replaceChildren(...(items.length || !(wait || bad.length) ? checklist(win, items, t(query.value.trim() ? 'search.none' : 'apps.empty')) : []), ...bad, ...(wait ? [h('div', { class: 'bp-wait' }, t('home.loading'))] : []));
+    list.replaceChildren(...(items.length || !(wait || bad.length) ? checklist(win, items, t(query.value.trim() ? 'search.none' : 'apps.empty')) : []), ...bad, ...(wait ? [items.length ? h('div', { class: 'bp-wait bp-wait-more', role: 'status' }, t('insert.reading', { name: shown.filter(a => waits.has(a.id)).map(a => a.name).join(', ') })) : waiting(t('insert.readingFiles'), t('insert.slow'))] : []));
   };
   const query = search(win, fill);
   const which = select([{ value: '', label: t('apps.all') }, ...present.map(a => ({ value: a.id, label: a.name }))], win.only, id => { win.only = id; read(); fill(); }, { 'aria-label': t('apps.which') });
   const read = async (again = false) => {
-    for (const a of present.filter(x => !win.only || x.id === win.only)) {
-      if (!again && !waiting.has(a.id)) continue;
-      if (again || !a.heavy || !apps.files.has(a.id)) await apps.list(a).catch(() => { failed.push(a.id); });
-      waiting.delete(a.id);
+    const one = async a => {
+      if (again || !a.heavy || !apps.files.has(a.id)) await apps.list(a, { brief: true, still: () => list.isConnected }).catch(() => { failed.push(a.id); });
+      waits.delete(a.id);
       if (win.source === 'file' && list.isConnected) fill();
-    }
+    };
+    const asked = present.filter(x => (!win.only || x.id === win.only) && (again || waits.has(x.id)));
+    // Toutes à la fois, sauf la plus lourde : elle ne fait attendre personne, et ne part pas si la fenêtre est déjà ailleurs.
+    await Promise.all(asked.filter(a => !a.heavy).map(one));
+    for (const a of asked.filter(x => x.heavy)) if (list.isConnected) await one(a);
   };
   win.main.replaceChildren(h('div', { class: 'bp-row' }, which, query, button({ icon: 'refresh', label: t('card.refresh'), run: () => { failed.length = 0; read(true); } }), explorer(win)), list);
   fill();
@@ -178,14 +181,24 @@ export async function chartsTab(win) {
   win.place = () => { const picked = [...win.chosen.values()]; win.win.hide(); lay(app, layCharts(picked, app.me.name)); apps.refresh(true); };
   const off = reasonOf('graphique', t);
   if (!apps.tables.has('BI_Dashboard_Config')) { win.main.replaceChildren(empty('rapport', t('chart.none'), t('chart.noneWhy'), button({ text: t('insert.linkInstead'), icon: 'link', run: () => win.show('link') }))); return; }
-  win.main.replaceChildren(h('div', { class: 'bp-wait' }, t('home.loading')));
-  let reports = [];
-  try { reports = await apps.list(appOf('bi')); await apps.load(reports); } catch (error) { app.failed(error, false); }
-  if (win.source !== 'chart') return;
-  const all = reports.flatMap(r => (apps.facts(r)?.charts ?? []).map(c => ({ id: `${r.id}/${c.id}`, title: chartName(t, c), icon: 'rapport', sub: `${r.name} · ${c.page}`, why: !off && c.why ? app.charts.why(c.why) : null, reason: off ?? (c.why ? app.charts.why(c.why) : null), value: chartLink(r.id, c, chartName(t, c)) })));
+  const bi = appOf('bi');
+  const mine = h('div', { class: 'bp-insert-main' });
+  win.main.replaceChildren(mine);
+  // Ce qui est déjà connu se montre tout de suite ; la relecture se fait derrière, si elle a un sens.
+  const known = apps.rows.has('bi') && apps.files.get('bi').every(r => apps.facts(r));
+  if (known) chartsList(win, mine, off); else mine.replaceChildren(waiting(t('insert.reading', { name: bi.name }), t('insert.slow')));
+  if (known && apps.fresh(bi)) return;
+  try { await apps.load(await apps.list(bi), { listed: true }); } catch (error) { app.failed(error, false); }
+  if (mine.isConnected) chartsList(win, mine, off, mine.querySelector('input[type="search"]')?.value);
+}
+function chartsList(win, mine, off, words = '') {
+  const { app } = win;
+  const { t, apps } = app;
+  const all = (apps.files.get('bi') ?? []).flatMap(r => (apps.facts(r)?.charts ?? []).map(c => ({ id: `${r.id}/${c.id}`, title: chartName(t, c), icon: 'rapport', sub: `${r.name} · ${c.page}`, why: !off && c.why ? app.charts.why(c.why) : null, reason: off ?? (c.why ? app.charts.why(c.why) : null), value: chartLink(r.id, c, chartName(t, c)) })));
   const list = h('div', { class: 'bp-rows' });
   const fill = () => { const q = query.value; list.replaceChildren(...checklist(win, all.filter(i => matches({ name: i.title, by: i.sub }, q)), t(q.trim() ? 'search.none' : 'apps.noChart'))); };
   const query = search(win, fill);
-  win.main.replaceChildren(...(off ? [h('div', { class: 'bp-row bp-why' }, h('p', { class: 'bp-muted' }, off), installButton('graphique', t))] : []), h('div', { class: 'bp-row' }, query), list);
+  query.value = words;
+  mine.replaceChildren(...(off ? [h('div', { class: 'bp-row bp-why' }, h('p', { class: 'bp-muted' }, off), installButton('graphique', t))] : []), h('div', { class: 'bp-row' }, query), list);
   fill();
 }
