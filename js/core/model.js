@@ -3,7 +3,7 @@
 // `style` et `link` sont des objets dont les attributs inconnus sont gardés tels quels (règle 3 du guide des apps : préserver l'inconnu).
 import { colorOr } from './palette.js';
 
-export const TYPES = Object.freeze(['note', 'text', 'shape', 'frame', 'pen', 'line', 'image', 'card']);
+export const TYPES = Object.freeze(['note', 'text', 'shape', 'frame', 'pen', 'line', 'image', 'card', 'activity']);
 export const SHAPES = Object.freeze(['rect', 'round', 'ellipse', 'diamond', 'triangle', 'parallelogram', 'hexagon', 'cylinder', 'arrow', 'star']);
 export const FIELDS = Object.freeze(['type', 'x', 'y', 'w', 'h', 'rot', 'z', 'group', 'text', 'color', 'style', 'from', 'to', 'link', 'by']);
 export const TEXT_MAX = 20000;
@@ -11,7 +11,7 @@ export const TEXT_MAX = 20000;
 const DEFAULTS = {
   note: { w: 180, h: 180, color: 'yellow' }, text: { w: 280, h: 40, color: 'gray' }, shape: { w: 180, h: 110, color: 'gray' },
   frame: { w: 760, h: 500, color: 'gray' }, pen: { w: 1, h: 1, color: 'blue' }, line: { w: 0, h: 0, color: 'gray' },
-  image: { w: 320, h: 240, color: 'gray' }, card: { w: 260, h: 124, color: 'gray' },
+  image: { w: 320, h: 240, color: 'gray' }, card: { w: 260, h: 124, color: 'gray' }, activity: { w: 360, h: 300, color: 'blue' },
 };
 
 export const isKnown = el => TYPES.includes(el?.type);

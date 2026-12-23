@@ -1,23 +1,25 @@
 # GFS-ETAT : Board+
 
-Mis à jour le 2026-12-23, au commit `e3289a8` (0.2.0, kit 0.51.0).
+Mis à jour le 2026-12-23, pour la 0.3.0 (kit 0.51.0).
 
 ## Consignes
 - aucune reçue : `consignes/board/` n'existe pas encore. Suivies d'elles-mêmes, comme règles de la suite : barre, `fermer`, « toujours enregistré », marque blanche, « jamais d'impasse », pages rangées par GFS, nom et adresse dits dans la raison d'identité.
 
 ## Changements qui touchent GFS
+- 2026-12-23 · 0.3.0 · `gfs.json` : `partage.liees` compte `Board_Answers` (réponses aux sondages et aux quiz ; table facultative, absente des documents d'avant la 0.3.0)
+- 2026-12-23 · 0.3.0 · `modeles/modeles.json` : un huitième modèle, `meeting` (réunion animée)
 - 2026-12-23 · `e3289a8` · `gfs.json` : `texte`, `icone`, `modeles`, `ouverture.importer`, `ouverture.rechargement`, `actions.importer` (`.json`), raison d'identité avec le nom
 - 2026-12-23 · `e3289a8` · `modeles/modeles.json` et sept vignettes (`node tools/templates.cjs`)
 - 2026-12-23 · `8cbe420` · première version : app `board`, type `tableau`, six tables `Board_`, une ligne de `Board_Boards` par fichier
 
-Rejoué dans une copie jetable de GFS (`82f6d4a`, grist-static, 700 × 400, vraie souris ; français clair, et anglais sombre avec `marque=0` pour l'annuaire, le rechargement et la corbeille) : Nouveau, Depuis un modèle, Importer, double-clic de l'explorateur, « Choisir un fichier », annuaire, Dupliquer, corbeille puis restauration, rechargement. Le courtier n'a rien refusé. **Pas rejoué** : `ranger` un PDF (il faut un vrai serveur), le partage, les liens vers un fichier d'une autre app.
+Rejoué dans une copie jetable de GFS (`82f6d4a`, grist-static, 700 × 400, vraie souris ; français clair, et anglais sombre avec `marque=0` pour l'annuaire, le rechargement et la corbeille) : Nouveau, Depuis un modèle, Importer, double-clic de l'explorateur, « Choisir un fichier », annuaire, Dupliquer, corbeille puis restauration, rechargement. Le courtier n'a rien refusé. **Pas rejoué** : les sondages et le modèle `meeting` de la 0.3.0, `ranger` un PDF (il faut un vrai serveur), le partage, les liens vers un fichier d'une autre app.
 
 ## Questions pour GFS
 - aucune
 
 ## Demandes à GFS
 - catalogue · 0.2.0 · `gfs.json` · inscrire Board+ : `{ id: 'board', dossier: 'apps/board/', site: 'grist-widget-boardPlus/', manifeste: 'manifestes/board.json' }`, avec `gfs.json` tel quel ; il passe `validateManifest`.
-- modeles · 0.2.0 · `modeles/modeles.json` · copier les sept modèles (`node outils/modeles.mjs --app board` les accepte).
+- modeles · 0.2.0 · `modeles/modeles.json` · copier les huit modèles (`node outils/modeles.mjs --app board` les accepte).
 - `actions.importer` · une extension a 8 signes au plus (`EXTENSION_RE`), `.excalidraw` en a 10 : la porter à 12, Board+ déclarera alors ce format à part.
 - corbeille · « Supprimer définitivement » laisse les lignes liées (`partage.liees`) dans le document : les retirer avec le fichier, ou prévenir l'app.
 - autres apps · déclarer `tableau` parmi les types qu'elles acceptent dans `choose`, pour citer un tableau depuis un document ou un projet.
@@ -48,6 +50,8 @@ Aucune.
 | Fichier de la suite, app seule | grisé avec la raison, et « Poser un lien web » |
 | Aucune table à insérer | phrase et « Relire » |
 | Aucune table de tâches | « Une nouvelle table de tâches » |
+| Document sans table des réponses | l'accord demandé au premier lancement |
+| Sondage pas lancé, ou terminé | la phrase, et « Lancer » ou « Relancer » |
 | Rien à présenter | « Dessiner un cadre » |
 | Enregistrement refusé | état rouge, un clic réessaie ; quitter demande confirmation |
 | Tableau supprimé par une autre personne | retour à la liste, avec la phrase |

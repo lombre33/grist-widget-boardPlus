@@ -5,7 +5,7 @@
     "fr": "Board+",
     "en": "Board+"
   },
-  "version": "0.2.0",
+  "version": "0.3.0",
   "entree": "index.html",
   "tables": {
     "prefixe": "Board_"
@@ -68,6 +68,10 @@
           },
           {
             "table": "Board_Votes",
+            "colonne": "Board"
+          },
+          {
+            "table": "Board_Answers",
             "colonne": "Board"
           },
           {

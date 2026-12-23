@@ -12,6 +12,8 @@ export class BoardSync {
     this.images = new Map();
     this.comments = [];
     this.votes = [];
+    this.answers = [];
+    this.answering = false; // la table des réponses existe-t-elle ? (elle est plus récente que les autres)
     this.onExtras = () => {};
     this.held = () => false; // un élément en plein geste : la relecture le laisse tranquille
     this.cost = 0; // la durée de la dernière lecture (ms) : la cadence de fond s'y adapte
@@ -22,7 +24,7 @@ export class BoardSync {
   // Des lignes que Grist a détachées en retirant la ligne du tableau, remise depuis : on les rattache. Sans droit d'écrire, elles se lisent quand même.
   async #reattach() {
     const actions = [];
-    for (const table of [TABLES.elements, TABLES.images, TABLES.comments, TABLES.votes]) {
+    for (const table of [TABLES.elements, TABLES.images, TABLES.comments, TABLES.votes, ...(this.answering ? [TABLES.answers] : [])]) {
       const ids = this.#mine(await this.port.rows(table)).filter(r => r.Board !== this.board.id).map(r => r.id);
       if (ids.length) actions.push(['BulkUpdateRecord', table, ids, { Board: ids.map(() => this.board.id) }]);
     }
@@ -35,6 +37,8 @@ export class BoardSync {
       this.board = board;
       this.base = new Map();
       this.images = new Map();
+      this.answers = [];
+      this.answering = model.some(t => t.id === TABLES.answers);
       this.columns = new Set(model.find(t => t.id === TABLES.elements).columns.map(c => c.id));
       const rows = this.#mine(await this.port.rows(TABLES.elements));
       if (rows.some(r => r.Board !== board.id)) await this.#reattach().catch(() => {});
@@ -45,9 +49,9 @@ export class BoardSync {
     });
   }
   // Un tableau neuf dont la ligne vient d'être créée : ce qui est déjà à l'écran reste, et partira à la prochaine écriture.
-  adopt(board, model) { this.board = board; this.base = new Map(); this.columns = new Set(model.find(t => t.id === TABLES.elements).columns.map(c => c.id)); }
+  adopt(board, model) { this.board = board; this.answering = model.some(t => t.id === TABLES.answers); this.base = new Map(); this.columns = new Set(model.find(t => t.id === TABLES.elements).columns.map(c => c.id)); }
   // Un tableau pas encore créé : rien à lire.
-  draft() { this.board = null; this.base = new Map(); this.images = new Map(); this.comments = []; this.votes = []; }
+  draft() { this.board = null; this.base = new Map(); this.images = new Map(); this.comments = []; this.votes = []; this.answers = []; }
   close() { this.board = null; this.base = new Map(); }
 
   push() {
@@ -77,11 +81,18 @@ export class BoardSync {
   async #extras() {
     const [boards, comments, votes] = await Promise.all([this.port.rows(TABLES.boards), this.port.rows(TABLES.comments), this.port.rows(TABLES.votes)]);
     const row = boards.find(b => b.id === this.board.id);
-    const before = JSON.stringify([this.board, this.comments, this.votes]);
+    const answers = await this.#readAnswers(row);
+    const before = JSON.stringify([this.board, this.comments, this.votes, this.answers]);
     if (row) { this.board.name = row.Name; this.board.settings = parseSettings(row.Settings); } else this.board.gone = true;
     this.comments = this.#mine(comments).sort((a, b) => a.id - b.id);
     this.votes = this.#mine(votes);
-    if (JSON.stringify([this.board, this.comments, this.votes]) !== before) this.onExtras();
+    this.answers = this.#mine(answers).sort((a, b) => a.id - b.id);
+    if (JSON.stringify([this.board, this.comments, this.votes, this.answers]) !== before) this.onExtras();
+  }
+  // Les réponses aux sondages. Une autre personne a pu créer leur table depuis l'ouverture : une activité lancée le dit.
+  async #readAnswers(row) {
+    if (!this.answering && !Object.keys(parseSettings(row?.Settings)).some(k => k.startsWith('act:'))) return [];
+    try { const rows = await this.port.rows(TABLES.answers); this.answering = true; return rows; } catch (error) { if (this.answering) throw error; return []; }
   }
   extras() { return this.#queue(() => (this.board ? this.#extras() : null)); }
 

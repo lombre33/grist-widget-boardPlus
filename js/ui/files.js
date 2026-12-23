@@ -116,7 +116,7 @@ export class Files {
     const kept = new Set(keys);
     return all.filter(el => kept.has(el.key) || (el.type === 'line' && kept.has(el.from) && kept.has(el.to)));
   }
-  svg(list, frame = null) { const { app } = this; return toSvg(list, { frame, get: k => app.store.get(k), measure, imageOf: el => app.sync.images.get(el.style.image), cardOf: el => app.renderer.cardContent(el) }); }
+  svg(list, frame = null) { const { app } = this; return toSvg(list, { frame, get: k => app.store.get(k), measure, imageOf: el => app.sync.images.get(el.style.image), cardOf: el => app.renderer.cardContent(el), activityOf: el => app.activities.sketch(el) }); }
   async paint(list, frame = null) {
     const { svg, width, height } = this.svg(list, frame);
     const img = await loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
@@ -155,7 +155,7 @@ export class Files {
       if (format === 'png') download(await this.png(list), `${name}.png`);
       else if (format === 'pdf') download(await this.pdf(list), `${name}.pdf`);
       else if (format === 'svg') download(new Blob([this.svg(list).svg], { type: 'image/svg+xml' }), `${name}.svg`);
-      else if (format === 'excalidraw') download(json(toExcalidraw(list, { get: k => app.store.get(k), imageOf: el => app.sync.images.get(el.style.image), textOf: el => app.titleOf(el) })), `${name}.excalidraw`);
+      else if (format === 'excalidraw') download(json(toExcalidraw(list, { get: k => app.store.get(k), imageOf: el => app.sync.images.get(el.style.image), textOf: el => (el.type === 'activity' ? app.activities.asText(el) : app.titleOf(el)) })), `${name}.excalidraw`);
       else download(json({ [MARK]: true, name: app.board?.name ?? '', elements: list, images: this.imagesOf(list) }), `${name}.board.json`);
     } catch (error) { say(t('export.failed'), { bad: true }); }
   }

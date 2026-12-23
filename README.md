@@ -18,19 +18,22 @@ Au premier tableau, Board+ demande votre accord avant de créer ses tables (`Boa
 - **Coller** : une liste donne une note par ligne, un tableau une grille de notes, une adresse une carte de lien, une image une image.
 - **Organiser** : grouper, aligner, répartir, ranger en grille, verrouiller, aimanter, annuler et rétablir.
 - **À plusieurs** : curseurs et sélections en direct, suivre une personne, appeler tout le monde à un endroit, réactions.
-- **Animer** : vote à nombre de voix limité et résultats, minuteur commun, commentaires avec réponses.
+- **Faire participer** : sondage, quiz chronométré avec points et classement, nuage de mots, échelle, question ouverte. Tout le monde répond en direct, y compris pendant une présentation ; les réponses écrites deviennent des notes.
+- **Animer** : tirage au sort d'une personne, vote à nombre de voix limité et résultats, minuteur commun, commentaires avec réponses.
 - **Relier à vos données** : tâches, événements, personnes et lignes de n'importe quelle table deviennent des cartes à jour ; le statut d'une tâche se change depuis sa carte ; des notes deviennent des tâches en deux clics.
 - **Présenter** : chaque cadre est un écran.
 - **Exporter et importer** : PNG, PDF, SVG, fichier Board+, format Excalidraw.
 
 ## Ce qui est gardé, et où
 
-Tout est dans votre document Grist, dans six tables : `Board_Boards`, `Board_Elements` (une ligne par élément), `Board_Images`, `Board_Comments`, `Board_Votes`, `Board_Live` (les présences, effacées au départ). Board+ n'envoie rien ailleurs.
+Tout est dans votre document Grist, dans sept tables : `Board_Boards`, `Board_Elements` (une ligne par élément), `Board_Images`, `Board_Comments`, `Board_Votes`, `Board_Live` (les présences, effacées au départ), `Board_Answers` (les réponses aux sondages et aux quiz, une ligne par personne et par manche). Board+ n'envoie rien ailleurs.
 
 Dans le navigateur (`localStorage`), seulement des choix d'affichage, jamais le contenu d'un document : `boardplus_theme`, `boardplus_lang`, `boardplus_options` (couleurs et outils choisis en dernier, aimant, carte).
 
 ## Limites connues
 
+- Un sondage n'est pas un scrutin secret : l'écran cache les noms, mais les réponses et leurs auteurs se lisent dans `Board_Answers`. La bonne réponse d'un quiz se lit aussi dans `Board_Elements`.
+- Répondre demande le droit de modifier le document.
 - Le direct passe par la table `Board_Live`, relue plusieurs fois par seconde quand quelqu'un d'autre est là : un geste arrive chez l'autre en une à deux secondes, pas instantanément.
 - Une image est réduite à 1 600 px de côté et gardée dans une cellule.
 - Les cartes d'une autre table montrent ce que vos droits laissent lire.
@@ -52,4 +55,4 @@ Règles du dépôt : [CLAUDE.md](CLAUDE.md). Choix et raisons : [docs/decisions.
 
 ## English
 
-A whiteboard for several people, stored in your Grist document: sticky notes, shapes, connectors, frames, drawing, voting, timer, comments, presenting, and cards linked to your tables (tasks, events, people, any row). Add a custom widget with the URL `https://lombre33.github.io/grist-widget-boardPlus/` and full document access. Board+ asks before creating its `Board_…` tables. Opened outside Grist, the same address shows a demo that keeps nothing. Only display choices are kept in the browser's `localStorage`; no document data leaves Grist.
+A whiteboard for several people, stored in your Grist document: sticky notes, shapes, connectors, frames, drawing, polls, scored quizzes, word clouds, voting, timer, comments, presenting, and cards linked to your tables (tasks, events, people, any row). Add a custom widget with the URL `https://lombre33.github.io/grist-widget-boardPlus/` and full document access. Board+ asks before creating its `Board_…` tables. Opened outside Grist, the same address shows a demo that keeps nothing. Only display choices are kept in the browser's `localStorage`; no document data leaves Grist.

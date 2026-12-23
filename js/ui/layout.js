@@ -1,6 +1,7 @@
 // Le montage de l'écran : le tableau en plein, les barres par-dessus, l'accueil à la place du tableau.
 import { h } from '../../kit/js/dom.js';
 import { GfsLink } from '../../kit/js/gfs-link.js';
+import { Activities } from './activity.js';
 import { Camera } from './camera.js';
 import { Commands } from './commands.js';
 import { Comments } from './comments.js';
@@ -37,6 +38,7 @@ export function buildLayout(app, root) {
     if (!frame) frame = requestAnimationFrame(() => { frame = 0; app.renderer.cull(); app.overlay.refresh(); app.emit('camera'); });
   });
   app.workshop = new Workshop(app);
+  app.activities = new Activities(app);
   app.comments = new Comments(app);
   app.renderer = new Renderer(app, app.world);
   const layer = h('div', { class: 'bp-overlay' });

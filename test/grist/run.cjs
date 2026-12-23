@@ -23,10 +23,10 @@ const step = name => process.stdout.write(`ok   ${name}\n`);
     await f.getByRole('button', { name: 'Créer les tables' }).click();
     await f.waitForSelector('.bp-hint', { state: 'visible' });
     const tables = await api.tables(doc.id);
-    for (const x of ['Board_Boards', 'Board_Elements', 'Board_Images', 'Board_Comments', 'Board_Votes', 'Board_Live']) assert.ok(tables.includes(x), x);
+    for (const x of ['Board_Boards', 'Board_Elements', 'Board_Images', 'Board_Comments', 'Board_Votes', 'Board_Live', 'Board_Answers']) assert.ok(tables.includes(x), x);
     assert.equal((await api.table(doc.id, 'Board_Boards')).length, 0, 'un tableau vide ne laisse rien');
     const pages = await api.table(doc.id, '_grist_Pages');
-    assert.ok(pages.slice(-6).every(p => p.fields.indentation === 1), 'les pages neuves sont rangées sous celle du widget');
+    assert.ok(pages.slice(-7).every(p => p.fields.indentation === 1), 'les pages neuves sont rangées sous celle du widget');
     step('tables créées avec accord, rangées sous la page du widget, aucun tableau tant que rien n\'est fait');
 
     const stage = await f.locator('.bp-stage').boundingBox();

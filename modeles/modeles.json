@@ -166,5 +166,29 @@
     ],
     "vignette": "empathy.webp",
     "tables": true
+  },
+  {
+    "id": "meeting",
+    "type": "tableau",
+    "nom": {
+      "fr": "Réunion animée",
+      "en": "Interactive meeting"
+    },
+    "description": {
+      "fr": "Tour de table, sondage, quiz et idées",
+      "en": "Check-in, poll, quiz and ideas"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "animation",
+        "en": "facilitation"
+      }
+    ],
+    "vignette": "meeting.webp",
+    "tables": true
   }
 ]
