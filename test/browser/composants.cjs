@@ -45,7 +45,9 @@ module.exports = test => {
       await t.tool('insert');
       for (let i = 0; i < await t.page.locator('.bp-insert-side .bp-tab').count(); i++) { await t.page.locator('.bp-insert-side .bp-tab').nth(i).click(); await check(t, `insérer ${i}`); }
       await t.page.keyboard.press('Escape');
-      await t.tool('activity'); await check(t, 'faire participer', { grey: 1 }); await t.page.keyboard.press('Escape');
+      await t.tool('activity'); await check(t, 'faire participer', { grey: 1 });
+      assert.ok((await t.box('.bp-act-ask')).height >= 30, 'la question se lit dès l\'ouverture');
+      await t.page.keyboard.press('Escape');
       await t.page.click('[data-id="home"]'); await t.page.waitForSelector('.bp-board'); await check(t, 'l\'accueil', { grey: 4 });
     });
     test(`composants ${theme} : le studio et les réglages`, { ...options, gfs: ['design'] }, async t => {
