@@ -82,7 +82,7 @@ export class Renderer {
       const old = n.querySelector(`:scope > .bp-fold-${side}`);
       if (old?.dataset.sig === sig) continue;
       const name = t(on ? 'map.unfold' : 'map.fold') + (wanted.size > 1 ? ` ${t(`map.side.${side}`)}` : '');
-      const b = h('button', { type: 'button', tabindex: -1, class: `bp-fold bp-fold-${side}${quiet ? ' bp-fold-quiet' : ''}${on ? ' bp-fold-on' : ''}`, dataset: { sig, side }, 'aria-expanded': String(!on), title: name, 'aria-label': name }, icon(on ? 'plus' : 'minus', 12), count ? h('span', null, String(count)) : null);
+      const b = h('button', { type: 'button', tabindex: -1, class: `bp-fold bp-fold-${side}${quiet ? ' bp-fold-quiet' : ''}${quiet || count && !frame && !kin.mind.has(key) ? ' bp-fold-aside' : ''}${on ? ' bp-fold-on' : ''}`, dataset: { sig, side }, 'aria-expanded': String(!on), title: name, 'aria-label': name }, icon(on ? 'plus' : 'minus', 12), count ? h('span', null, String(count)) : null);
       if (old) old.replaceWith(b); else n.append(b);
       b.style.setProperty('--unit', String(unit));
     }

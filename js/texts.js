@@ -81,7 +81,7 @@ const ROWS = [
   ['tpl.meeting.quiz', 'Combien de minutes compte une journée ?', 'How many minutes are there in a day?'], ['tpl.meeting.lead', 'Qui est en tête ?', 'Who is in the lead?'], ['tpl.meeting.idea', 'Que devrions-nous essayer d\'ici la prochaine fois ?', 'What should we try before next time?'],
 
   // ---------- atelier ----------
-  ['vote.title', 'Vote', 'Vote'], ['vote.start', 'Lancer un vote', 'Start a vote'], ['vote.how', 'Chaque personne vote en cliquant sur les notes, les formes, les images ou les cartes. Un nouveau vote efface le précédent.', 'Everyone votes by clicking sticky notes, shapes, images or cards. A new vote clears the previous one.'], ['vote.max', '{n} voix chacun', '{n} votes each'], ['vote.free', 'Sans limite', 'No limit'],
+  ['vote.title', 'Vote', 'Vote'], ['vote.start', 'Lancer un vote', 'Start a vote'], ['vote.how', 'Combien de voix par personne ? On vote en cliquant sur les notes, les formes, les images ou les cartes. Un nouveau vote efface le précédent.', 'How many votes each? People vote by clicking sticky notes, shapes, images or cards. A new vote clears the previous one.'], ['vote.max', '{n} voix', '{n} votes'], ['vote.free', 'Sans limite', 'No limit'],
   ['vote.end', 'Terminer le vote', 'End the vote'], ['vote.results', 'Résultats du vote', 'Vote results'], ['vote.none', 'Personne n\'a encore voté.', 'No one has voted yet.'], ['vote.clear', 'Effacer les votes', 'Clear the votes'], ['vote.closed', 'Aucun vote n\'est en cours. Lancez-en un depuis « Atelier ».', 'No vote is running. Start one from “Workshop”.'], ['vote.noneLeft', 'Vous avez donné toutes vos voix. Cliquez sur une de vos voix pour la reprendre.', 'You have used all your votes. Click one of them to take it back.'],
   ['vote.left', 'Vote en cours : il vous reste {n} {n|voix|voix}', 'Vote in progress: you have {n} {n|vote|votes} left'], ['vote.going', 'Vote en cours : cliquez sur ce que vous préférez', 'Vote in progress: click what you prefer'], ['vote.on', 'Voter', 'Vote'],
   ['timer.label', 'Minuteur', 'Timer'], ['timer.minutes', '{n} {n|minute|minutes}', '{n} {n|minute|minutes}'], ['timer.more', 'Ajouter une minute', 'Add a minute'], ['timer.stop', 'Arrêter', 'Stop'], ['timer.over', 'Le temps est écoulé.', 'Time is up.'],
@@ -189,7 +189,9 @@ const ROWS = [
   ['key.dbl', 'Double-clic', 'Double-click'], ['key.arrows', `${C}flèches`, `${C}arrows`], ['key.duplicate', `${C}D`, `${C}D`], ['key.undo', `${C}Z`, `${C}Z`], ['key.redo', `${C}${S.fr}Z`, `${C}${S.en}Z`], ['key.group', `${C}G`, `${C}G`], ['key.ungroup', `${C}${S.fr}G`, `${C}${S.en}G`], ['key.lock', `${C}${S.fr}L`, `${C}${S.en}L`], ['key.paste', `${C}V`, `${C}V`], ['key.space', 'Espace + glisser', 'Space + drag'], ['key.wheel', `${C}molette`, `${C}wheel`],
   ['key.fit', `${S.fr}1`, `${S.en}1`], ['key.fitSelection', `${S.fr}2`, `${S.en}2`], ['key.search', `${C}F`, `${C}F`], ['key.zoomIn', `${C}+`, `${C}+`], ['key.zoomOut', `${C}-`, `${C}-`], ['key.all', `${C}A`, `${C}A`], ['key.bold', `${C}B`, `${C}B`], ['key.delete', 'Suppr', 'Del'],
 ];
-export const TEXTS = Object.freeze(Object.fromEntries([...ROWS, ...DESIGN_ROWS, ...IDEA_ROWS].map(([key, fr, en]) => [key, { fr, en }])));
+// En français, un signe double ne passe pas seul à la ligne : son espace est insécable.
+const tight = s => s.replace(/ (?=[»?!:;%])/g, '\u00a0').replace(/« /g, '«\u00a0');
+export const TEXTS = Object.freeze(Object.fromEntries([...ROWS, ...DESIGN_ROWS, ...IDEA_ROWS].map(([key, fr, en]) => [key, { fr: tight(fr), en }])));
 
 // Les textes de la démonstration (js/demo.js).
 export const DEMO = Object.freeze({

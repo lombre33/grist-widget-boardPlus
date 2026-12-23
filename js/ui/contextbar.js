@@ -46,7 +46,8 @@ export class ContextBar {
     const r = app.camera.rect;
     const p = app.camera.toScreen(u);
     const [w, tall] = [this.node.offsetWidth, this.node.offsetHeight];
-    const [safeTop, safeLeft] = r.width <= 520 ? [100, 8] : [56, 60];
+    const safeTop = this.top;
+    const safeLeft = r.width <= 520 ? 8 : 60;
     let y = p.y - tall - 22;
     if (list.length === 1 && app.map.grows(list[0])) y = Math.min(y, p.y + u.h * app.camera.z / 2 - 46 - tall); // au-dessus des « + » de ses bords
     if (y < safeTop) y = p.y + u.h * app.camera.z + 30;
@@ -55,9 +56,15 @@ export class ContextBar {
     // Entre les volets ouverts quand la barre y tient, sinon n'importe où.
     const room = [app.studio?.open ? app.studio.node.offsetLeft + app.studio.node.offsetWidth + 6 : safeLeft, r.width - 8 - (app.props?.open ? app.props.node.offsetWidth + 6 : 0)];
     const [low, high] = room[1] - room[0] >= w ? [room[0], room[1] - w] : [Math.min(safeLeft, r.width - w - 8), r.width - w - 8];
-    const x = Math.max(low, Math.min(p.x + (u.w * app.camera.z - w) / 2, high));
+    const middle = p.x + (u.w * app.camera.z - w) / 2;
+    let x = Math.max(low, Math.min(middle, high));
+    // Le zoom garde son coin : la barre passe à sa gauche, sinon au-dessus.
+    const corner = app.zoombar.node;
+    if (y + tall > corner.offsetTop - 4 && x + w > corner.offsetLeft - 6) { if (corner.offsetLeft - 6 - w >= low) x = corner.offsetLeft - 6 - w; else y = Math.max(safeTop, corner.offsetTop - tall - 6); }
     this.node.style.transform = `translate(${Math.round(Math.max(4, x))}px, ${Math.round(y)}px)`;
   }
+  // Sous les barres du haut, et sous le bandeau du vote ou de l'écriture privée quand il est là.
+  get top() { const { banner, camera } = this.app; const under = banner.offsetHeight ? banner.offsetTop + banner.offsetHeight + 6 : 0; return Math.max(camera.rect.width <= 520 ? 100 : 56, under); }
   // Sur une carte mentale, la barre laisse voir et toucher les sujets voisins : au-dessus de la carte, ou au-dessous, quand ce n'est pas trop loin. Null : sa place ordinaire.
   beside(list, w, tall, y, p, u) {
     const { app } = this;
@@ -70,7 +77,7 @@ export class ContextBar {
     const free = at => near.every(b => b.y >= at + tall || b.y + b.h <= at);
     if (free(y)) return null;
     const spots = [Math.min(...near.map(b => b.y)) - tall - 14, Math.max(p.y + u.h * z + 16, ...near.map(b => b.y + b.h)) + 14];
-    return spots.filter(at => at >= 56 && at + tall <= app.camera.rect.height - 8 && Math.abs(at - p.y) < 280).sort((a, b) => Math.abs(a - p.y) - Math.abs(b - p.y))[0] ?? null;
+    return spots.filter(at => at >= this.top && at + tall <= app.camera.rect.height - 8 && Math.abs(at - p.y) < 280).sort((a, b) => Math.abs(a - p.y) - Math.abs(b - p.y))[0] ?? null;
   }
   locked() { const { app } = this; return [button({ id: 'unlock', icon: 'unlock', text: app.t('do.unlock'), run: () => app.commands.lock(false) }), this.more()]; }
   more() { const { app } = this; return button({ id: 'more', icon: 'more', label: app.t('do.more'), menu: true, run: n => openMenu(n, app.selectionMenu(), { label: app.t('do.more') }) }); }
@@ -99,7 +106,7 @@ export class ContextBar {
     if (notes.length) parts.push(button({ id: 'tasks', icon: 'task', label: t('do.tasks', { n: notes.length }), run: () => app.makeTasks(notes) }), button({ id: 'events', icon: 'event', label: t('do.events', { n: notes.length }), run: () => app.makeEvents(notes) }));
     if (list.length > 1) parts.push(divider(), this.arrange(), button({ id: 'group', icon: 'group', ...(list[0].group && list.every(el => el.group === list[0].group) ? { label: t('do.ungroup'), key: t('key.ungroup'), active: true, run: () => app.commands.ungroup() } : { label: t('do.group'), key: t('key.group'), run: () => app.commands.group() }) }));
     if (single && single.type !== 'line') parts.push(button({ id: 'comment', icon: 'comment', label: t('tool.comment'), run: () => app.comments.compose({ x: single.x + single.w, y: single.y }, single.key) }));
-    parts.push(divider(), app.design.active && button({ id: 'props', icon: 'settings', label: t('props.open'), active: Boolean(app.props?.open), run: () => app.openProps(!app.props?.open) }), this.more());
+    parts.push(divider(), app.design.active && button({ id: 'props', icon: 'settings', label: t('props.open'), active: Boolean(app.props?.open), run: () => app.openProps(!app.props?.open) }), button({ id: 'delete', icon: 'trash', label: t('do.delete'), key: t('key.delete'), run: () => app.commands.remove() }), this.more());
     return parts;
   }
   pop(id, look, label, content, dot = null) {

@@ -135,9 +135,10 @@ export class ActivityForm {
     const text = def.question.trim();
     const el = this.key ? app.store.get(this.key) : null;
     const style = styleOf(def);
-    const made = normalize({ type: 'activity', text, style, w: WIDTH, color: COLORS[def.kind], by: app.me.name });
+    const w = WIDTH * app.scale; // lisible et cliquable au zoom du moment, comme une note
+    const made = normalize({ type: 'activity', text, style, w, color: COLORS[def.kind], by: app.me.name });
     this.win.hide();
-    if (!this.key) { app.commands.drop([{ ...made, h: heightFor(defOf(made), measure) }]); return; }
+    if (!this.key) { app.commands.drop([{ ...made, h: heightFor(defOf(made), measure, w) }]); return; }
     if (el) app.store.update([{ key: el.key, text, style, h: heightFor(defOf({ ...el, text, style }), measure, el.w) }]);
   }
 }

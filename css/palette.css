@@ -1,6 +1,6 @@
 /* Les couleurs des éléments d'un tableau : des données de la personne, pas de l'interface. Mêmes valeurs que js/core/palette.js (un essai vérifie l'accord). --c-soft : fond d'une note ; --c-strong : trait sur
    fond clair ; --c-line : le même trait sur le canevas (plus clair en sombre). Une seule feuille porte des couleurs en dur : celle-ci. */
-:root { --bp-ink: #1d2228; --bp-paper: #ffffff; --bp-on-strong: #ffffff; --bp-canvas: #f7f8fa; --bp-dots: #d3d8e0; --bp-lift: 0 1px 2px rgba(16, 24, 40, .06), 0 4px 14px -4px rgba(16, 24, 40, .16); --bp-note-lift: 0 1px 2px rgba(29, 34, 40, .14), 0 7px 12px -7px rgba(29, 34, 40, .3);
+:root { --bp-ink: #1d2228; --bp-paper: #ffffff; --bp-on-strong: #ffffff; --bp-canvas: #f7f8fa; --bp-edge: rgba(16, 24, 40, .3); --bp-dots: #d3d8e0; --bp-lift: 0 1px 2px rgba(16, 24, 40, .06), 0 4px 14px -4px rgba(16, 24, 40, .16); --bp-note-lift: 0 1px 2px rgba(29, 34, 40, .14), 0 7px 12px -7px rgba(29, 34, 40, .3);
   --bp-sheet: #ffffff; --bp-desk: #e9ebf0; --bp-shade-soft: 0 2px 5px rgba(16, 24, 40, .22); --bp-shade-strong: 0 10px 16px rgba(16, 24, 40, .34);
   --u-surface: #ffffff; --u-sunken: #eef1f6; --u-border: #dde2ea; --u-borderStrong: #c3cad6; --u-text: #1b2430; --u-muted: #5f6b7e; --u-accent: #2f6fed; --u-accentInk: #2558c4; --u-accentSoft: #e8f0fe; --u-onAccent: #ffffff; }
 [data-color="yellow"] { --c-soft: #fff1a8; --c-strong: #8a6100; --c-dark: #f2cc4d; --c-line: var(--c-strong); }
@@ -12,9 +12,9 @@
 [data-color="green"] { --c-soft: #c9f0cf; --c-strong: #1e7b3c; --c-dark: #5fd08a; --c-line: var(--c-strong); }
 [data-color="gray"] { --c-soft: #e6e9ed; --c-strong: #4c5561; --c-dark: #c3cad6; --c-line: var(--c-strong); }
 /* Sombre : le choix de la personne, à défaut celui de Grist, à défaut celui du système (même ordre que le kit). */
-:root[data-theme="dark"], :root[data-grist-appearance="dark"]:not([data-theme="light"]) { --bp-canvas: #14181f; --bp-desk: #0e1116; --bp-dots: #2c3442; --bp-paper: #1d232e; --bp-lift: 0 1px 2px rgba(0, 0, 0, .4), 0 6px 16px -4px rgba(0, 0, 0, .5); }
+:root[data-theme="dark"], :root[data-grist-appearance="dark"]:not([data-theme="light"]) { --bp-canvas: #14181f; --bp-edge: rgba(0, 0, 0, .85); --bp-desk: #0e1116; --bp-dots: #2c3442; --bp-paper: #1d232e; --bp-lift: 0 1px 2px rgba(0, 0, 0, .4), 0 6px 16px -4px rgba(0, 0, 0, .5); }
 :root[data-theme="dark"] [data-color], :root[data-grist-appearance="dark"]:not([data-theme="light"]) [data-color] { --c-line: var(--c-dark); }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]):not([data-grist-appearance="light"]) { --bp-canvas: #14181f; --bp-desk: #0e1116; --bp-dots: #2c3442; --bp-paper: #1d232e; --bp-lift: 0 1px 2px rgba(0, 0, 0, .4), 0 6px 16px -4px rgba(0, 0, 0, .5); }
+  :root:not([data-theme="light"]):not([data-grist-appearance="light"]) { --bp-canvas: #14181f; --bp-edge: rgba(0, 0, 0, .85); --bp-desk: #0e1116; --bp-dots: #2c3442; --bp-paper: #1d232e; --bp-lift: 0 1px 2px rgba(0, 0, 0, .4), 0 6px 16px -4px rgba(0, 0, 0, .5); }
   :root:not([data-theme="light"]):not([data-grist-appearance="light"]) [data-color] { --c-line: var(--c-dark); }
 }

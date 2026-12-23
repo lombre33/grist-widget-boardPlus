@@ -1,10 +1,10 @@
 # GFS-ETAT : Board+
 
-Mis à jour le 2026-12-23, pour la 0.19.0 (kit 0.52.0).
+Mis à jour le 2026-12-23, pour la 0.20.1 (kit 0.52.0).
 
 ## Consignes
 - 001 · faite · 0.15.0 · « Télécharger » joué dans une copie jetable de GFS (`8c5ca67`, vrai Grist, 700 × 400) : le ZIP porte le `.json` et le PDF, rien n'est écrit dans le document pendant la fabrication (ni élément, ni date, ni présence)
-- 002 · faite · 0.18.0 · mesuré par `test/browser/composants.cjs` à 700 × 400, clair français et sombre anglais : au plus un bleu plein par écran, un seul grisé (tirets, aucune transparence, 4,5:1 au moins, la raison en infobulle et au clic), plus aucun bouton `disabled`. Pas rejoué dans GFS même
+- 002 · faite · 0.18.0 · mesuré par `test/browser/composants.cjs` à 700 × 400, clair français et sombre anglais : au plus un bleu plein par écran, un seul grisé (tirets, aucune transparence, 4,5:1 au moins, la raison en infobulle et au clic), plus aucun bouton `disabled`. Rejoué avec la 0.19.1 dans une copie jetable de GFS (`a3bdc4a3`, 700 × 400, clair français et sombre anglais) : mêmes mesures sur l'accueil, le tableau, l'atelier, « Insérer » et « Faire participer », aucun refus du courtier
 
 ### Ce que Board+ garde de différent (002) : au porteur de décider
 - **La fenêtre « Faire participer » et ses cartes** : décidé par le porteur le 23/12 : on garde une touche de couleur par sorte (sondage, quiz…), mais moins. Dans la fenêtre, elle ne reste que sur la pastille de la liste, le filet de la carte et les lettres des réponses ; liste, choix, interrupteurs et boutons sont ceux des autres fenêtres. Sur le tableau, « Lancer » prend la couleur de sa carte.
@@ -14,6 +14,7 @@ Mis à jour le 2026-12-23, pour la 0.19.0 (kit 0.52.0).
 - **Un bouton enfoncé** (`aria-pressed`) : fond `--accent-soft`, le kit n'ayant pas cet état.
 
 ## Changements qui touchent GFS
+- 2026-12-23 · 0.20.0 · interface seulement (bords ombrés de ce qui défile, « Supprimer » dans la barre de la sélection, barre de présentation qui restait affichée, « Annuler » actif dès la première suppression, bandeau du vote jamais caché). Ni table, ni droit, ni adresse de plus.
 - 2026-12-23 · 0.19.0 · interface seulement (accueil, tableau vide, infobulles, téléphone, « Faire participer »). Ni table, ni droit, ni adresse de plus
 - 2026-12-23 · 0.18.0 · kit 0.52.0, `kit/css/composants.css` chargée en dernier (son grisé l'emporte) ; `gfs.json` : `design` pèse 96. Ni table, ni droit, ni adresse de plus
 - 2026-12-23 · 0.15.0 · `gfs.json` : `suppression.liees` (les six tables de la 001, et `Board_Versions`, arrivée en 0.11.0) ; un essai refuse une table de contenu oubliée
@@ -46,6 +47,8 @@ Mis à jour le 2026-12-23, pour la 0.19.0 (kit 0.52.0).
 - 2026-12-23 · `e3289a8` · `modeles/modeles.json` et sept vignettes (`node tools/templates.cjs`)
 - 2026-12-23 · `8cbe420` · première version : app `board`, type `tableau`, six tables `Board_`, une ligne de `Board_Boards` par fichier
 
+Pour la 0.19.1, sur la 0.17.0, dans une copie jetable de GFS (700 × 400, français clair) : l'extension « Lecture de PDF » ajoutée depuis la fenêtre des apps, le fichier qui attendait s'ouvre seul, trois pages posées avec le `pdfjs` de GFS ; un sondage créé ; modèles, imports, personne de l'annuaire, corbeille, rechargement, vidéo et aperçu d'une page rejoués. Avec un vrai serveur Grist 1.7.19 : le PDF du tableau joint deux fois à la même ligne par `joindre` (mode `ajouter`), rien ailleurs.
+
 Pour la 0.9.0, dans une copie jetable (grist-static, français clair) : les cartes des cinq apps lues par le courtier, l'extension « Graphique » ajoutée depuis la fenêtre des apps puis un graphique dessiné, l'écriture dans un agenda annoncée comme impossible. **Pas rejoué** : l'image d'une page faite par le vrai Publipostage+ (une fausse suite l'a remplacé).
 
 Pour la 0.5.0 : une vidéo collée, lue par le lecteur de GFS à la place de sa vignette, masquée sous un menu, fermée par Échap (page du site remplacée par une fausse : le vrai lecteur n'a pas été joué).
@@ -58,9 +61,11 @@ Rejoué dans une copie jetable de GFS (`82f6d4a`, grist-static, 700 × 400, vrai
 - 001, point 3 · `Board_Versions` est dans `suppression.liees` mais pas dans `partage.liees`, exprès : une version nommée peut contenir ce qui a été retiré avant le partage. D'accord ?
 
 ## Demandes à GFS
+- labo · `run-board-app.mjs` attend sept tables `Board_` ; il y en a huit depuis la 0.11.0 (`Board_Versions`). Ses vérifications « sept tables » et « sept pages » échouent pour cette seule raison. Il pose aussi sa première note au milieu du tableau vide, où se trouvent depuis la 0.19.0 des boutons de départ : viser plus haut (`box.y + 80`). Ainsi réglé, tout le reste passe avec la 0.19.1.
 - `actions` · 0.9.0 · Calendar+ : une action « créer des événements » (titre, début, fin, agenda) qu'une autre app puisse demander. D'ici là, dans GFS, des notes ne deviennent pas des événements de Calendar+. Accordée par le porteur le 23/12 : la 003 est attendue.
 - kit · 0.51.0 · `js/gfs-link.js` · `context()` laisse de côté `lecteurs` (absent de `FIXED`) : l'app ne peut pas savoir quels sites GFS joue. L'ajouter, avec l'événement `lecteurs`. D'ici là, Board+ se fie à sa propre déclaration.
 - kit · 0.52.0 · `css/composants.css` · un état enfoncé (`aria-pressed="true"`) pour `.gf-btn`, et une rangée de choix exclusifs : chaque app qui a une barre d'outils l'écrira sinon de son côté.
+- kit · 0.52.0 · `js/dialogs.js` · une confirmation `danger` a le même bouton bleu plein qu'une autre : un rouge dirait que « Supprimer » ne revient pas. Vu sur « Supprimer le tableau ».
 - `actions.importer` · une extension a 8 signes au plus (`EXTENSION_RE`), `.excalidraw` en a 10 : la porter à 12, Board+ déclarera alors ce format à part.
 - autres apps · déclarer `tableau` parmi les types qu'elles acceptent dans `choose`, pour citer un tableau depuis un document ou un projet.
 

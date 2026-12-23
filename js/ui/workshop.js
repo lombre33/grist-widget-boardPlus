@@ -130,7 +130,7 @@ export class Workshop {
     return [{ label: t('activity.add'), icon: 'rapport', key: 'Q', hint: t('activity.addHint'), reason, run: () => app.activities.create() }, null, { title: t('vote.title') }, this.voting ? { label: t('vote.end'), icon: 'check', reason, run: () => this.endVote() } : { label: t('vote.start'), icon: 'vote', reason, run: () => this.startVote() },
       { label: t('vote.results'), icon: 'rapport', reason: app.sync.votes.length ? undefined : t('vote.none'), run: () => this.results() }, null,
       { title: t('private.title') }, { label: t(this.settings.private ? 'private.reveal' : 'private.start'), icon: this.settings.private ? 'eye' : 'lock', hint: t(this.settings.private ? 'private.revealHint' : 'private.hint'), reason, run: () => this.setPrivate(!this.settings.private) },
-      { label: t('private.anonymous'), checked: Boolean(this.settings.anonymous), hint: t('private.anonymousHint'), reason, run: () => this.setAnonymous(!this.settings.anonymous) }, null, ...this.timerMenu(), null,
+      { label: t('private.anonymous'), icon: 'person', checked: Boolean(this.settings.anonymous), hint: t('private.anonymousHint'), reason, run: () => this.setAnonymous(!this.settings.anonymous) }, null, ...this.timerMenu(), null,
       { label: t('call.do'), icon: 'call', hint: t('call.hint'), reason: app.live.peers.length ? undefined : t('call.alone'), run: () => this.call() },
       { label: t('draw.do'), icon: 'dice', hint: t('draw.hint'), reason: reason ?? (app.live.peers.length ? undefined : t('call.alone')), run: () => app.activities.drawPerson() }];
   }

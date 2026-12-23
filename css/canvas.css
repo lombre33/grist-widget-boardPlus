@@ -8,7 +8,9 @@
 .bp-stage[data-tool="text"] { cursor: text; }
 .bp-world { position: absolute; top: 0; left: 0; width: 0; height: 0; transform-origin: 0 0; isolation: isolate; }
 .bp-overlay { position: absolute; inset: 0; pointer-events: none; }
-.bp-hint { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; color: var(--text-muted); pointer-events: none; width: max-content; max-width: min(640px, calc(100% - 190px)); }
+/* Au milieu de ce que laissent la barre de la suite et la colonne d'outils. */
+.bp-hint { position: absolute; left: calc(50% + (var(--clear-left) - var(--clear-right)) / 2 + 33px); top: 50%; transform: translate(-50%, -50%); text-align: center; color: var(--text-muted); pointer-events: none; width: max-content; max-width: min(640px, calc(100% - var(--clear-left) - var(--clear-right) - 96px)); }
+@media (max-width: 520px) and (min-height: 461px) { .bp-hint { left: 50%; max-width: calc(100% - 28px); } }
 .bp-hint b { font-size: 18px; color: var(--text); } .bp-hint p { margin: 0; }
 .bp-starts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 16px 0 14px; pointer-events: auto; }
 .bp-start { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 112px; padding: 12px 6px 10px; border: 1px solid var(--border); border-radius: var(--radius-panel, 10px); background: var(--surface); color: var(--text); font-weight: 600; box-shadow: var(--shadow-card); transition: transform .14s, border-color .14s; }
@@ -90,7 +92,8 @@
 .bp-fold-title { left: 0; bottom: calc(100% + 5px * var(--inv, 1)); transform: scale(var(--inv, 1)); transform-origin: 0 100%; } .bp-frame > .bp-frame-title { left: calc(26px * var(--inv, 1)); max-width: calc(100% / var(--inv, 1) - 26px); }
 .bp-fold-title.bp-fold-on { bottom: auto; top: 12px; left: 12px; transform: none; }
 .bp-tick { padding: 0; border: 0; background: none; color: var(--accent-ink); font: inherit; cursor: pointer; pointer-events: auto; } .bp-tick[aria-checked="true"] + s { opacity: .6; }
-@media (hover: none) { .bp-fold-quiet { opacity: 1; } }
+/* Sur un connecteur de logigramme, le bouton se met à côté du trait : son texte (« Oui », « Non ») et la flèche restent lisibles. */
+.bp-fold-aside.bp-fold-s { left: calc(50% + 20px * var(--unit, 1)); transform-origin: 0 0; } .bp-fold-aside.bp-fold-n { left: calc(50% + 20px * var(--unit, 1)); transform-origin: 0 100%; } .bp-fold-aside:is(.bp-fold-e, .bp-fold-w) { top: calc(50% - 20px - 10px * var(--unit, 1)); } .bp-fold-aside.bp-fold-e { transform-origin: 0 100%; } .bp-fold-aside.bp-fold-w { transform-origin: 100% 100%; }
 
 /* ---------- vidéos ---------- */
 .bp-poster { flex: 1; min-height: 0; display: grid; place-items: center; background: var(--bp-ink); border-radius: var(--radius-sm); box-shadow: inset 0 0 0 1px var(--border-strong); overflow: hidden; }

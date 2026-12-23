@@ -84,8 +84,9 @@ export class App {
       this.emit('history');
       this.hint.hidden = this.store.size > 0;
     });
+    this.store.onHistory = () => this.emit('history');
     this.on('selection', () => { this.renderer.select(this.sel); this.overlay.drawSelection(); });
-    this.on('votes', () => this.banner.replaceChildren(...this.workshop.banner()));
+    this.on('votes', () => { this.banner.replaceChildren(...this.workshop.banner()); this.contextbar.place(); });
     new ResizeObserver(() => { this.camera.resize(); this.camera.onChange(); }).observe(this.stage);
     I18n.onChange(() => { this.renderer.update(null); this.emit('language'); this.emit('selection'); this.emit('votes'); this.texts(); });
     setInterval(() => { if (this.mode !== 'home' && !document.hidden) { this.cards.refresh(); this.apps.refresh(); } }, 20000);
@@ -251,7 +252,8 @@ export class App {
     const { top: t = 0, right: r = 0, bottom: b = 0, left: l = 0 } = this.clear ?? {};
     const edge = Math.max(0, ...[this.toolbar.node, this.studio?.node].filter(n => n && n.offsetHeight >= n.offsetWidth).map(n => n.getBoundingClientRect().right));
     const props = this.props?.open ? this.props.node.offsetWidth + 12 : 0;
-    return [top + t, right + r + props, bottom + b, Math.max(left + l, edge ? edge - this.stage.getBoundingClientRect().left + 16 : 0)];
+    const banner = this.banner.offsetHeight ? this.banner.offsetTop + this.banner.offsetHeight + 12 : 0;
+    return [Math.max(top + t, banner), right + r + props, bottom + b, Math.max(left + l, edge ? edge - this.stage.getBoundingClientRect().left + 16 : 0)];
   }
   // Le milieu de ce qui se voit du tableau : entre les volets quand il y en a d'ouverts.
   get middle() {

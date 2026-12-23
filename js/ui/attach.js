@@ -68,7 +68,7 @@ export class AttachWindow {
       const { blob, name } = await this.make();
       const file = new File([blob], name, { type: 'application/pdf' });
       if (GfsLink.hosted) {
-        const { probleme, echecs } = await GfsLink.attach({ table: table.id, colonne: column, fichiers: [{ ligne: row, fichier: file, nom: name }] });
+        const { probleme, echecs } = await GfsLink.attach({ table: table.id, colonne: column, mode: 'ajouter', fichiers: [{ ligne: row, fichier: file, nom: name }] });
         if (probleme || echecs.length) { say(t(echecs[0]?.raison === 'trop-gros' ? 'attach.big' : 'attach.failed'), { bad: true }); return; }
       } else {
         const id = await app.port.files.upload(file, name);

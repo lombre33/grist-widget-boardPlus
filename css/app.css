@@ -76,6 +76,6 @@ textarea.bp-input { height: auto; padding: 7px 9px; resize: vertical; width: 100
   .bp-toolbar { display: flex; flex-direction: row; top: auto; transform: none; bottom: calc(8px + var(--clear-bottom)); right: calc(8px + var(--clear-right)); max-height: none; overflow: auto hidden; }
   .bp-toolbar .bp-divider { display: block; width: 1px; height: auto; margin: 5px 3px; }
   .bp-toolbar :is([data-id="undo"], [data-id="redo"]) { order: -1; }
-  .bp-corner { bottom: calc(64px + var(--clear-bottom)); } .bp-toasts { bottom: 112px; } .bp-banner { top: calc(104px + var(--clear-top)); white-space: normal; }
+  .bp-corner { bottom: calc(64px + var(--clear-bottom)); } .bp-toasts { bottom: 112px; } .bp-banner { top: calc(104px + var(--clear-top)); white-space: normal; left: 8px; right: 8px; transform: none; } .bp-banner span { flex: 1; }
 }
 .bp-context { overflow: auto hidden; scrollbar-width: none; }

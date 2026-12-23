@@ -10,6 +10,7 @@ const PLACE = ['x', 'y', 'w', 'h', 'rot', 'z'];
 export class Store {
   #els = new Map();
   #subs = new Set();
+  onHistory = null; // appelé quand une étape vient d'être rangée : « Annuler » devient possible
   #undo = [];
   #redo = [];
   #open = null; // la transaction en cours : Map clé -> élément d'avant (null : il n'existait pas)
@@ -129,6 +130,7 @@ export class Store {
     this.#undo.push(steps);
     if (this.#undo.length > LIMIT) this.#undo.shift();
     this.#redo = [];
+    this.onHistory?.();
     return true;
   }
   cancel() {
