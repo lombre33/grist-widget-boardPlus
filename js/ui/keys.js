@@ -8,6 +8,8 @@ const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], Arrow
 export class Keys {
   constructor(app) {
     this.app = app;
+    this.touring = false; // le clavier passe d'élément en élément
+    document.addEventListener('pointerdown', () => { this.touring = false; }, true);
     document.addEventListener('keydown', e => this.down(e));
     document.addEventListener('keyup', e => { if (e.code === 'Space') { app.pointer.space = false; app.stage.classList.remove('bp-space'); } });
     for (const type of ['copy', 'cut', 'paste']) document.addEventListener(type, e => this.clipboard(type, e));
@@ -24,10 +26,12 @@ export class Keys {
     if (app.mode === 'play') { app.player.key(e); return; }
     if (app.mode === 'present') { app.presenter.key(e); return; }
     if (e.key === 'Escape') { this.escape(); return; }
+    if (e.key !== 'Tab' && !ARROWS[e.key] && e.key !== 'Shift') this.touring = false;
     const inside = app.stage.contains(e.target) || e.target === document.body;
     const button = e.target.closest?.('button, [role="menuitem"]') && !e.target.closest('.bp-node');
     if (e.code === 'Space' && !button) { e.preventDefault(); app.pointer.space = true; app.stage.classList.add('bp-space'); return; }
     if (e.ctrlKey || e.metaKey ? this.command(e) : (inside || !button) && this.plain(e)) e.preventDefault();
+    else if (e.key === 'Tab') this.touring = true;
   }
   escape() {
     const { app } = this;
@@ -62,7 +66,8 @@ export class Keys {
     }
     if (k === 'delete' || k === 'backspace') { c.remove(); return true; }
     const one = app.sel.size === 1 ? app.selected()[0] : null;
-    if (e.key === 'Tab' && !e.shiftKey && one && !['line', 'frame', 'pen'].includes(one.type) && app.canEdit()) { app.map.child(one); return true; }
+    // Qui fait le tour du tableau à Tab continue ; après un clic, Entrée ou une frappe, Tab ajoute un sujet.
+    if (e.key === 'Tab' && !e.shiftKey && one && !this.touring && !['line', 'frame', 'pen'].includes(one.type) && app.canEdit()) { app.map.child(one); return true; }
     if (k === 'enter' && one && !e.shiftKey && app.map.isTopic(one) && app.canEdit()) { app.map.sibling(one); return true; }
     if (k === 'f2' && one) { app.editor.start(one.key); return true; }
     if ((k === '-' || k === '+') && app.sel.size) { for (const el of app.selected()) app.map.toggle(el, k === '-'); return true; }
@@ -74,6 +79,7 @@ export class Keys {
     if (k === 'a' && e.shiftKey) { app.design.run('makeStack'); return true; }
     if (k === 'q' && !e.altKey) { app.activities.create(); return true; }
     if (!e.altKey && !e.shiftKey && app.adding.key(k)) return true;
+    if (k === 'o' && !e.altKey) { app.setOptions({ shape: 'ellipse' }); app.setTool('shape'); return true; }
     if (TOOL_KEYS[k] && !e.altKey) { app.setTool(TOOL_KEYS[k]); return true; }
     return false;
   }
