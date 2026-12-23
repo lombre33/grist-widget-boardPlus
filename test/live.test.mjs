@@ -79,7 +79,7 @@ test('droits : un refus fait taire la présence, un droit rendu se redemande et 
 test('partage de la suite : une table sans ses colonnes d\'aide n\'est pas protégée, absente non plus ; sans partage, rien à dire', () => {
   const t = (id, ...cols) => ({ id, columns: cols.map(c => ({ id: c })) });
   assert.equal(unguarded([t(TABLES.boards, 'Name'), t(TABLES.versions, 'Data')], TABLES.versions), false);
-  for (const mark of ['GFS_Readers', 'GFS_Lecteurs']) {
+  for (const mark of ['GFS_Writers', 'GFS_Ecrivains']) {
     const boards = t(TABLES.boards, 'Name', mark);
     assert.equal(unguarded([boards, t(TABLES.versions, 'Data')], TABLES.versions), true);
     assert.equal(unguarded([boards], TABLES.answers), true);
