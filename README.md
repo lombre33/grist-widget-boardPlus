@@ -99,6 +99,7 @@ npm test                    # règles, cœur, textes, sécurité
 npm run test:browser        # l'app dans Chromium (Playwright) ; SHOTS=1 garde les captures
                             # VITE=1 : croisements courts ; COVER=1 : fonctions jamais jouées ; SEEDS=200 : gestes au hasard ; un mot : ces seuls essais
 sh test/grist/start-grist.sh & npm run test:grist   # un vrai Grist (Docker)
+BOARD_COMPTES=1 sh test/grist/start-grist.sh & npm run test:droits   # le même, avec deux comptes ; BOARD_GFS=<GFS>/prototype pour les règles que GFS pose lui-même
 npm run version-assets      # après tout changement de JS ou de CSS : adresses ?v= et empreinte de la politique
 ```
 

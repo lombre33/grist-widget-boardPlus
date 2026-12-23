@@ -245,7 +245,7 @@ export class App {
   }
   // Grist vient d'accepter notre ligne de présence : on écrit dans ce tableau. Ce qui restait à l'écran sans être enregistré part maintenant.
   granted() {
-    if (!this.readOnly) return;
+    if (!this.readOnly || (this.locked && this.port.hosted)) return; // la suite a ouvert le document en lecture seule : sa réponse passe avant
     this.locked = false;
     this.rights.delete(String(this.board?.id));
     this.setReadOnly(false);
