@@ -30,7 +30,7 @@ const step = name => process.stdout.write(`ok   ${name}\n`);
     step('tables créées avec accord, rangées sous la page du widget, aucun tableau tant que rien n\'est fait');
 
     const stage = await f.locator('.bp-stage').boundingBox();
-    await page.mouse.dblclick(stage.x + 400, stage.y + 300);
+    await page.mouse.dblclick(stage.x + 400, stage.y + 150);
     await page.keyboard.type('Bonjour Grist');
     await page.keyboard.press('Escape');
     const row = await until('la note dans Grist', async () => (await api.table(doc.id, 'Board_Elements')).find(r => r.fields.Text === 'Bonjour Grist'));
