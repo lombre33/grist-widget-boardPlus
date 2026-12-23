@@ -1,0 +1,105 @@
+// La barre de la sélection : ce qu'on peut faire de ce qui est choisi, au-dessus de lui. Elle ne montre que ce qui a un sens pour ces éléments.
+import { h } from '../../kit/js/dom.js';
+import { extentOf } from '../core/svg.js';
+import { canHoldText, isLocked } from '../core/model.js';
+import { button, divider, refill } from './widgets.js';
+import { closeFloating, openPanel, openMenu } from './menu.js';
+import { caps, dashes, fills, group, routes, shapeIcon, shapes, sizes, swatches, widths } from './styles.js';
+
+const all = (list, value) => { const first = value(list[0]); return list.every(el => value(el) === first) ? first : null; };
+export class ContextBar {
+  constructor(app) {
+    this.app = app;
+    this.node = h('div', { class: 'bp-context bp-float-bar', role: 'toolbar', hidden: true });
+    this.node.addEventListener('pointerdown', e => { if (app.editing) e.preventDefault(); });
+    app.on('selection', () => this.render());
+    app.on('state', () => this.render());
+    app.on('language', () => this.render());
+    app.on('camera', () => this.place());
+  }
+  render() {
+    const { app } = this;
+    const list = app.selected();
+    const show = list.length > 0 && app.mode === 'edit' && !app.readOnly && !app.gesture && !app.workshop.voting;
+    this.node.hidden = !show;
+    if (!show) return;
+    this.node.setAttribute('aria-label', app.t('bar.selection'));
+    refill(this.node, list.every(isLocked) ? this.locked() : this.buttons(list.filter(el => !isLocked(el))));
+    this.place();
+  }
+  place() {
+    if (this.node.hidden) return;
+    const { app } = this;
+    const list = app.selected();
+    const u = list.length && extentOf(list, k => app.store.get(k));
+    if (!u) { this.node.hidden = true; return; }
+    const r = app.camera.rect;
+    const p = app.camera.toScreen(u);
+    const [w, tall] = [this.node.offsetWidth, this.node.offsetHeight];
+    const [safeTop, safeLeft] = [56, 60];
+    let y = p.y - tall - 22;
+    if (y < safeTop) y = p.y + u.h * app.camera.z + 30;
+    if (y > r.height - tall - 8) y = Math.max(safeTop, Math.min(p.y + 8, r.height - tall - 8));
+    const x = Math.max(Math.min(safeLeft, r.width - w - 8), Math.min(p.x + (u.w * app.camera.z - w) / 2, r.width - w - 8));
+    this.node.style.transform = `translate(${Math.round(Math.max(4, x))}px, ${Math.round(y)}px)`;
+  }
+  locked() { const { app } = this; return [button({ id: 'unlock', icon: 'unlock', text: app.t('do.unlock'), run: () => app.commands.lock(false) }), this.more()]; }
+  more() { const { app } = this; return button({ id: 'more', icon: 'more', label: app.t('do.more'), menu: true, run: n => openMenu(n, app.selectionMenu(), { label: app.t('do.more') }) }); }
+
+  buttons(list) {
+    const { app } = this;
+    const { t } = app;
+    const single = list.length === 1 ? list[0] : null;
+    const only = type => list.every(el => el.type === type);
+    const parts = [];
+    if (single?.type === 'card') parts.push(...this.card(single));
+    if (only('shape')) parts.push(this.pop('shape', shapeIcon(all(list, el => el.style.shape) ?? 'rect'), t('style.shape'), () => [shapes(t, all(list, el => el.style.shape), shape => app.commands.style({ shape })), fills(t, all(list, el => el.style.fill), fill => app.commands.style({ fill })), widths(t, all(list, el => el.style.width ?? 2), width => app.commands.style({ width })), dashes(t, all(list, el => el.style.dash), dash => app.commands.style({ dash }))]));
+    if (only('line')) parts.push(this.pop('route', all(list, el => el.style.route) ?? 'elbow', t('style.line'), () => [routes(t, all(list, el => el.style.route), route => app.commands.style({ route })), caps(t, 'start', all(list, el => el.style.start), start => app.commands.style({ start })), caps(t, 'end', all(list, el => el.style.end), end => app.commands.style({ end })), widths(t, all(list, el => el.style.width ?? 2), width => app.commands.style({ width })), dashes(t, all(list, el => el.style.dash), dash => app.commands.style({ dash }))]));
+    if (only('pen')) parts.push(this.pop('width', 'width', t('style.width'), () => [widths(t, all(list, el => el.style.width), width => app.commands.style({ width }))]));
+    const painted = list.filter(el => !['card', 'image'].includes(el.type));
+    if (painted.length) parts.push(this.pop('color', null, t('style.color'), () => [swatches(t, all(painted, el => el.color), color => app.commands.patch(() => ({ color }), el => !['card', 'image'].includes(el.type)), !painted.every(el => el.type === 'note'))], all(painted, el => el.color) ?? 'gray'));
+    const written = list.filter(el => canHoldText(el) && !['frame', 'line'].includes(el.type));
+    if (written.length) parts.push(...this.text(written));
+    if (single && ['frame', 'image'].includes(single.type)) parts.push(...this.special(single));
+    const notes = list.filter(el => ['note', 'text', 'shape'].includes(el.type) && el.text.trim());
+    if (notes.length) parts.push(button({ id: 'tasks', icon: 'task', label: t('do.tasks', { n: notes.length }), run: () => app.makeTasks(notes) }));
+    if (list.length > 1) parts.push(divider(), this.arrange(), button({ id: 'group', icon: 'group', ...(list[0].group && list.every(el => el.group === list[0].group) ? { label: t('do.ungroup'), key: t('key.ungroup'), active: true, run: () => app.commands.ungroup() } : { label: t('do.group'), key: t('key.group'), run: () => app.commands.group() }) }));
+    if (single && single.type !== 'line') parts.push(button({ id: 'comment', icon: 'comment', label: t('tool.comment'), run: () => app.comments.compose({ x: single.x + single.w, y: single.y }, single.key) }));
+    parts.push(divider(), this.more());
+    return parts;
+  }
+  pop(id, look, label, content, dot = null) {
+    const b = button({ id, icon: typeof look === 'string' ? look : null, dot, label, menu: true, run: n => openPanel(n, label, content().map(g => this.closing(g)), { focus: !this.app.editing }) });
+    if (look && typeof look !== 'string') b.prepend(look);
+    return b;
+  }
+  closing(node) { node.addEventListener('click', e => { if (e.target.closest('.bp-tile')) { closeFloating(); this.render(); } }); return node; }
+  text(list) {
+    const { t, commands } = this.app;
+    const kind = el => ['note', 'text', 'shape'].includes(el.type);
+    const flip = name => { const on = all(list, el => Boolean(el.style[name])); return () => { commands.style({ [name]: on ? undefined : true }, kind); this.render(); }; };
+    const size = all(list, el => el.style.size);
+    const alignNow = all(list, el => el.style.align) ?? (list[0].type === 'text' ? 'left' : 'center');
+    return [divider(), this.pop('size', 'text', t('style.size'), () => [sizes(t, size ?? undefined, s => commands.style({ size: s }, kind), list.every(el => el.type !== 'text')),
+      group(t('style.align'), ['left', 'center', 'right'].map(a => button({ icon: `text${a[0].toUpperCase()}${a.slice(1)}`, label: t(`align.${a}`), active: alignNow === a, run: () => { commands.style({ align: a }, kind); closeFloating(); this.render(); } }))),
+      group(t('style.look'), ['italic', 'strike'].map(n => button({ icon: n, label: t(`style.${n}`), active: all(list, el => Boolean(el.style[n])), run: () => { flip(n)(); closeFloating(); } })))]),
+    button({ id: 'bold', icon: 'bold', label: t('style.bold'), key: t('key.bold'), active: all(list, el => Boolean(el.style.bold)), run: flip('bold') })];
+  }
+  special(el) {
+    const { app } = this;
+    if (el.type === 'image') return [button({ id: 'alt', icon: 'edit', label: app.t('do.alt'), run: () => app.describeImage(el) })];
+    return [button({ id: 'present', icon: 'play', label: app.t('do.presentFrom'), run: () => app.presenter.start(el.key) })];
+  }
+  card(el) {
+    const { app } = this;
+    const open = button({ id: 'open', icon: 'open', text: app.t('do.open'), run: () => app.openCard(el) });
+    if (el.link?.kind === 'url') return [open, button({ id: 'edit', icon: 'edit', label: app.t('do.nameLink'), run: () => app.editor.start(el.key) })];
+    return [open, el.link?.kind === 'row' && el.link.cols?.status && button({ id: 'status', icon: 'task', label: app.t('card.status'), menu: true, run: () => app.statusMenu(el.key) })].filter(Boolean);
+  }
+  arrange() {
+    const { t, commands } = this.app;
+    const can = this.app.selected().filter(el => el.type !== 'line').length;
+    const row = (label, list) => group(label, list.map(([how, name]) => button({ icon: name, label: t(`arrange.${how}`), reason: /^spread/.test(how) && can < 3 ? t('why.spread') : null, run: () => { commands.arrange(how); closeFloating(); } })));
+    return button({ id: 'arrange', icon: 'tidy', label: t('do.arrange'), menu: true, run: n => openPanel(n, t('do.arrange'), [row(t('arrange.align'), [['left', 'alignLeft'], ['centerX', 'alignCenter'], ['right', 'alignRight'], ['top', 'alignTop'], ['centerY', 'alignMiddle'], ['bottom', 'alignBottom']]), row(t('arrange.spread'), [['spreadX', 'spreadX'], ['spreadY', 'spreadY'], ['tidy', 'tidy']])]) });
+  }
+}

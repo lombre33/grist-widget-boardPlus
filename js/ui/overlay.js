@@ -1,0 +1,102 @@
+// Ce qui se dessine par-dessus le tableau, à l'échelle de l'écran : le cadre de sélection et ses poignées, les repères d'alignement, le lasso, les curseurs des autres.
+import { h } from '../../kit/js/dom.js';
+import { icon, svg } from './icons.js';
+import { boxOf, center, lineEnds, rotate, union, SIDES } from '../core/geometry.js';
+import { extentOf } from '../core/svg.js';
+import { PALETTE } from '../core/palette.js';
+import { isLocked } from '../core/model.js';
+
+const HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
+const place = (n, p) => { n.style.transform = `translate(${p.x}px, ${p.y}px)`; return n; };
+
+export class Overlay {
+  constructor(app, root) {
+    this.app = app;
+    this.frame = h('div', { class: 'bp-sel', hidden: true });
+    this.guides = h('div', { class: 'bp-guides' });
+    this.lasso = h('div', { class: 'bp-lasso', hidden: true });
+    this.peers = h('div', { class: 'bp-peers', 'aria-hidden': 'true' });
+    this.pins = h('div', { class: 'bp-pins' });
+    this.cursors = new Map();
+    root.append(this.pins, this.frame, this.guides, this.lasso, this.peers);
+  }
+  screenBox(b) { const p = this.app.camera.toScreen(b); return { ...p, w: b.w * this.app.camera.z, h: b.h * this.app.camera.z }; }
+  put(node, b) { Object.assign(place(node, b).style, { width: `${b.w}px`, height: `${b.h}px` }); }
+
+  // Le cadre de sélection. Un seul élément : sa boîte (tournée avec lui) ; plusieurs : la boîte de leur ensemble, sans poignées.
+  drawSelection() {
+    const { app } = this;
+    const list = app.selected();
+    this.frame.replaceChildren();
+    this.frame.hidden = !list.length || app.mode !== 'edit';
+    this.frame.style.rotate = '';
+    if (this.frame.hidden) return;
+    const single = list.length === 1 ? list[0] : null;
+    if (single?.type === 'line') { this.lineHandles(single); return; }
+    const free = !app.readOnly && !app.gesture && !app.editing;
+    if (single) {
+      this.put(this.frame, this.screenBox(single));
+      if (single.rot) this.frame.style.rotate = `${single.rot}deg`;
+      if (free && !isLocked(single)) this.boxHandles(single);
+    } else {
+      this.put(this.frame, this.screenBox(extentOf(list, k => app.store.get(k)) ?? union(list.map(boxOf))));
+      this.frame.append(h('span', { class: 'bp-sel-count' }, String(list.length)));
+    }
+  }
+  boxHandles(el) {
+    const small = el.w * this.app.camera.z < 40 || el.h * this.app.camera.z < 40;
+    const names = small ? ['se'] : el.type === 'text' ? ['e', 'w', 'se'] : HANDLES;
+    this.frame.append(...names.map(d => h('span', { class: `bp-handle bp-handle-${d}`, dataset: { handle: d } })), h('span', { class: 'bp-rotate', dataset: { handle: 'rotate' }, title: this.app.t('sel.rotate') }));
+    if (el.type !== 'pen') this.frame.append(...Object.keys(SIDES).map(s => h('button', { type: 'button', tabindex: -1, class: `bp-anchor bp-anchor-${s}`, dataset: { anchor: s }, title: this.app.t('sel.anchor') })));
+  }
+  lineHandles(line) {
+    this.put(this.frame, { x: 0, y: 0, w: 0, h: 0 });
+    if (this.app.readOnly || isLocked(line)) return;
+    lineEnds(line, k => this.app.store.get(k)).forEach((e, i) => this.frame.append(place(h('span', { class: 'bp-end', dataset: { end: i ? 'to' : 'from' } }), this.app.camera.toScreen(e.p))));
+  }
+  setGuides(guides) {
+    const { camera } = this.app;
+    this.guides.replaceChildren(...guides.map(g => {
+      const a = camera.toScreen(g.axis === 'x' ? { x: g.at, y: g.from } : { x: g.from, y: g.at });
+      const n = place(h('span', { class: `bp-guide bp-guide-${g.axis}` }), a);
+      n.style[g.axis === 'x' ? 'height' : 'width'] = `${(g.to - g.from) * camera.z}px`;
+      return n;
+    }));
+  }
+  setLasso(box) { this.lasso.hidden = !box; if (box) this.put(this.lasso, this.screenBox(box)); }
+  // L'élément que vise un connecteur en train d'être tiré.
+  setTarget(key) { this.app.world.querySelector('.bp-target')?.classList.remove('bp-target'); if (key) this.app.renderer.node(key)?.classList.add('bp-target'); }
+
+  drawPeers() {
+    const { app } = this;
+    const alive = new Set();
+    app.world.querySelectorAll('.bp-peer-sel').forEach(n => { n.classList.remove('bp-peer-sel'); delete n.dataset.peer; });
+    for (const p of app.live.peers) {
+      for (const key of p.sel) { const n = app.renderer.node(key); if (n) { n.classList.add('bp-peer-sel'); n.dataset.peer = p.color; n.style.setProperty('--peer', PALETTE[p.color].strong); } }
+      if (!p.cursor || app.mode === 'home') continue;
+      alive.add(p.client);
+      let n = this.cursors.get(p.client);
+      if (!n) { n = h('div', { class: 'bp-cursor', dataset: { color: p.color } }, svg('svg', { viewBox: '0 0 24 24', width: 20, height: 20 }, svg('path', { d: 'M4 2l16 9-7 1.6L9.6 20z' })), h('span', null, p.name)); this.cursors.set(p.client, n); this.peers.append(n); }
+      n.lastChild.textContent = p.name;
+      place(n, app.camera.toScreen({ x: p.cursor[0], y: p.cursor[1] }));
+    }
+    for (const [client, n] of this.cursors) if (!alive.has(client)) { n.remove(); this.cursors.delete(client); }
+  }
+  // Une réaction qui s'envole d'un point du tableau.
+  burst(emoji, point) {
+    const n = place(h('div', { class: 'bp-burst' }, h('span', null, emoji)), this.app.camera.toScreen(point));
+    this.peers.append(n);
+    setTimeout(() => n.remove(), 1800);
+  }
+  drawPins() {
+    const { app } = this;
+    const list = app.comments?.visiblePins() ?? [];
+    this.pins.replaceChildren(...list.map(c => {
+      const n = h('button', { type: 'button', class: `bp-pin${c.row.Resolved ? ' bp-pin-done' : ''}`, dataset: { comment: c.row.Key }, 'aria-label': app.t('comment.pin', { who: c.row.Author || '?' }) }, icon('comment', 14), c.count > 1 ? String(c.count) : null);
+      return place(n, app.camera.toScreen(c.at));
+    }));
+  }
+  refresh() { this.drawSelection(); this.drawPeers(); this.drawPins(); }
+}
+// Le point d'une carte de commentaire accrochée à un élément : son coin haut droit.
+export const cornerOf = el => rotate({ x: el.x + el.w, y: el.y }, center(el), el.rot);

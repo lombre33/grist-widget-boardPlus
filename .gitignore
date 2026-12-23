@@ -1,0 +1,3 @@
+node_modules/
+test/browser/captures/
+test/grist/captures/

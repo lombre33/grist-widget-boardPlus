@@ -1,0 +1,57 @@
+// Les modèles de départ : des éléments prêts à poser. Les textes viennent de `t` (js/texts.js), dans la langue de la personne.
+import { newKey, normalize } from './model.js';
+
+const frame = (x, y, w, h, text, color = 'gray') => normalize({ type: 'frame', x, y, w, h, text, color });
+const note = (x, y, text, color = 'yellow', extra = {}) => normalize({ type: 'note', x, y, w: 160, h: 160, text, color, ...extra });
+const title = (x, y, text, w = 800) => normalize({ type: 'text', x, y, w, h: 48, text, style: { size: 32, bold: true } });
+const shape = (kind, x, y, w, h, text, color = 'gray', style = {}) => normalize({ type: 'shape', x, y, w, h, text, color, style: { shape: kind, fill: 'soft', ...style } });
+const link = (a, b, style = {}) => normalize({ type: 'line', from: a.key, to: b.key, style: { end: 'arrow', ...style } });
+const lay = els => els.map((el, i) => ({ ...el, z: i + 1 }));
+
+function columns(t, id, colors, { w = 420, h = 620, samples = 1 } = {}) {
+  const names = [1, 2, 3, 4].map(n => t(`tpl.${id}.${n}`)).slice(0, colors.length);
+  return lay([title(0, -90, t(`tpl.${id}`)), ...names.map((name, i) => frame(i * (w + 40), 0, w, h, name)),
+    ...names.flatMap((_, i) => Array.from({ length: samples }, (__, k) => note(i * (w + 40) + 30 + k * 180, 40, k || i ? '' : t('tpl.sample'), colors[i])))]);
+}
+const retro = t => columns(t, 'retro', ['green', 'pink', 'blue'], { samples: 2 });
+const kanban = t => columns(t, 'kanban', ['yellow', 'orange', 'green']);
+function swot(t) {
+  const colors = ['green', 'orange', 'blue', 'pink'];
+  return lay([title(0, -90, t('tpl.swot')), ...colors.flatMap((c, i) => { const x = (i % 2) * 580; const y = Math.floor(i / 2) * 440; return [frame(x, y, 540, 380, t(`tpl.swot.${i + 1}`)), note(x + 30, y + 40, '', c)]; })]);
+}
+function empathy(t) {
+  const who = shape('ellipse', 440, 310, 220, 160, t('tpl.empathy.who'), 'blue');
+  const places = [[0, 0], [580, 0], [0, 420], [580, 420]];
+  return lay([title(0, -90, t('tpl.empathy')), ...places.flatMap(([x, y], i) => [frame(x, y, 520, 360, t(`tpl.empathy.${i + 1}`)), note(x + (i % 2 ? 320 : 30), y + (i > 1 ? 170 : 40), '', ['yellow', 'green', 'pink', 'purple'][i])]), who]);
+}
+function timeline(t) {
+  const steps = [1, 2, 3, 4].map(n => shape('ellipse', (n - 1) * 300, 200, 60, 60, String(n), 'blue', { fill: 'solid' }));
+  const notes = steps.map((s, i) => note(s.x - 50, i % 2 ? 320 : -10, t(`tpl.timeline.${i + 1}`), i % 2 ? 'green' : 'yellow'));
+  return lay([title(-50, -130, t('tpl.timeline')), ...steps.slice(1).map((s, i) => link(steps[i], s, { route: 'straight', width: 3 })), ...steps, ...notes]);
+}
+function mindmap(t) {
+  const root = shape('round', 0, 0, 240, 90, t('tpl.mindmap.root'), 'blue', { fill: 'solid', bold: true, size: 18 });
+  const places = [[360, -160, 'green'], [360, 100, 'orange'], [-340, -160, 'purple'], [-340, 100, 'pink']];
+  const ideas = places.map(([x, y, c], i) => shape('round', x, y, 200, 70, `${t('tpl.mindmap.idea')} ${i + 1}`, c));
+  return lay([root, ...ideas, ...ideas.map((el, i) => link(root, el, { route: 'curve', end: 'none', s1: i < 2 ? 'e' : 'w', s2: i < 2 ? 'w' : 'e' }))]);
+}
+function flow(t) {
+  const a = shape('round', 0, 0, 180, 70, t('tpl.flow.start'), 'green');
+  const b = shape('rect', 0, 150, 180, 90, t('tpl.flow.step'), 'blue');
+  const c = shape('diamond', -20, 320, 220, 140, t('tpl.flow.test'), 'orange');
+  const d = shape('rect', 320, 345, 180, 90, t('tpl.flow.fix'), 'pink');
+  const e = shape('round', 0, 550, 180, 70, t('tpl.flow.end'), 'green');
+  return lay([a, b, c, d, e, link(a, b), link(b, c), { ...link(c, e), text: t('common.yes') }, { ...link(c, d, { s1: 'e', s2: 'w' }), text: t('common.no') }, link(d, b, { s1: 'n', s2: 'e' })]);
+}
+
+export const TEMPLATES = Object.freeze([
+  { id: 'retro', make: retro }, { id: 'kanban', make: kanban }, { id: 'mindmap', make: mindmap }, { id: 'flow', make: flow }, { id: 'swot', make: swot }, { id: 'timeline', make: timeline },
+  { id: 'empathy', make: empathy },
+]);
+export function fromTemplate(id, t) {
+  const found = TEMPLATES.find(x => x.id === id);
+  if (!found) return null;
+  const list = found.make(t);
+  const keys = new Map(list.map(el => [el.key, newKey()]));
+  return list.map(el => ({ ...el, key: keys.get(el.key), from: keys.get(el.from) ?? '', to: keys.get(el.to) ?? '' }));
+}

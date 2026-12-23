@@ -1,0 +1,65 @@
+// L'accueil : les tableaux du document, un tableau vide ou un modèle de départ.
+import { h } from '../../kit/js/dom.js';
+import { TEMPLATES } from '../core/templates.js';
+import { fromTemplate } from '../core/templates.js';
+import { extentOf, toSvg } from '../core/svg.js';
+import { measure } from './render.js';
+import { icon } from './icons.js';
+import { ago, button, empty } from './widgets.js';
+import { openMenu } from './menu.js';
+
+// L'aperçu d'un modèle : le vrai modèle, dessiné par l'export.
+function preview(id, t) {
+  const list = fromTemplate(id, t);
+  const map = new Map(list.map(el => [el.key, el]));
+  const get = k => map.get(k);
+  if (!extentOf(list, get)) return null;
+  const { svg } = toSvg(list, { get, measure, imageOf: () => null, cardOf: () => ({ kind: '', title: '', lines: [] }) });
+  return h('img', { src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`, alt: '', draggable: 'false' });
+}
+export const templateCards = (t, pick, reason = null) => TEMPLATES.map(({ id }) => h('button', { type: 'button', class: 'bp-tpl', 'aria-disabled': reason ? 'true' : null, title: reason, on: { click: () => pick(id) } }, h('span', { class: 'bp-tpl-view' }, preview(id, t)), h('b', null, t(`tpl.${id}`)), h('small', null, t(`tpl.${id}.why`))));
+
+export class Home {
+  constructor(app) {
+    this.app = app;
+    this.node = h('main', { class: 'bp-home', hidden: true });
+    this.query = '';
+    app.on('state', () => this.render());
+    app.on('language', () => this.render());
+  }
+  render() {
+    const { app } = this;
+    this.node.hidden = app.mode !== 'home';
+    if (this.node.hidden) return;
+    const { t } = app;
+    const reason = app.readOnly ? t('state.readOnlyWhy') : null;
+    const start = id => (reason ? app.say(reason) : app.newBoard(id));
+    this.node.replaceChildren(h('div', { class: 'bp-home-in' },
+      h('div', { class: 'bp-home-head' }, h('h1', null, 'Board+'), h('p', null, t('home.sub')), app.port.demo && h('span', { class: 'bp-demo', title: t('demo.why') }, t('demo.label'))),
+      this.body(t, reason, start),
+      h('section', null, h('h2', null, t('home.templates')), h('div', { class: 'bp-tpls' }, templateCards(t, start, reason)))));
+  }
+  body(t, reason, start) {
+    const { app } = this;
+    if (app.failure) return empty('info', t(app.failure.denied ? 'home.denied' : 'home.failed'), t(app.failure.denied ? 'home.deniedWhy' : 'home.failedWhy'), button({ text: t('home.retry'), icon: 'refresh', kind: 'primary', run: () => app.reload() }));
+    if (!app.boards) return h('div', { class: 'bp-wait', role: 'status' }, t('home.loading'));
+    const create = button({ id: 'new', icon: 'plus', text: t('home.new'), kind: 'primary', reason, run: () => start(null) });
+    if (!app.boards.length) return empty('frame', t('home.empty'), t(reason ? 'home.emptyReader' : 'home.emptyWhy'), create, button({ icon: 'import', text: t('board.import'), reason, run: () => app.files.pick() }));
+    const grid = h('div', { class: 'bp-boards' });
+    const fill = () => {
+      const q = this.query.trim().toLowerCase();
+      const list = app.boards.filter(b => b.name.toLowerCase().includes(q));
+      grid.replaceChildren(...(list.length ? list.map(b => this.card(b, t, reason)) : [h('p', { class: 'bp-muted' }, t('home.none', { q: this.query }))]));
+    };
+    fill();
+    const search = h('input', { class: 'bp-input bp-home-search', type: 'search', placeholder: t('home.search'), 'aria-label': t('home.search'), value: this.query, on: { input: e => { this.query = e.target.value; fill(); } } });
+    return h('section', null, h('div', { class: 'bp-row bp-home-bar' }, h('h2', null, t('home.boards')), h('span', { class: 'bp-space' }), app.boards.length > 6 && search, button({ icon: 'import', text: t('board.import'), reason, run: () => app.files.pick() }), create), grid);
+  }
+  card(b, t, reason) {
+    const { app } = this;
+    const more = button({ icon: 'more', label: t('home.more', { name: b.name }), menu: true, run: n => openMenu(n, [
+      { label: t('board.rename'), icon: 'edit', reason: reason ?? undefined, run: () => app.renameBoard(b) }, { label: t('board.duplicate'), icon: 'copy', reason: reason ?? undefined, run: () => app.duplicateBoard(b) }, null,
+      { label: t('board.delete'), icon: 'trash', danger: true, reason: reason ?? undefined, run: () => app.deleteBoard(b) }]) });
+    return h('div', { class: 'bp-board' }, h('button', { type: 'button', class: 'bp-board-open', on: { click: () => app.openBoard(b) } }, h('span', { class: 'bp-board-icon' }, icon('tableau', 22)), h('span', { class: 'bp-board-text' }, h('b', null, b.name || t('board.untitled')), h('small', null, [ago(b.modifiedAt, app.lang), b.modifiedBy].filter(Boolean).join(' · ')))), more);
+  }
+}

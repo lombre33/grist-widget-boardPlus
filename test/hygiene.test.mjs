@@ -1,0 +1,99 @@
+// Les règles du dépôt qui se lisent dans le code (CLAUDE.md, guide des apps de la suite) et la sécurité de la page.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { PALETTE } from '../js/core/palette.js';
+import { toPdf } from '../js/core/pdf.js';
+import { SCHEMA } from '../js/core/rows.js';
+import { TEXTS } from '../js/texts.js';
+import { usedKeys } from '../tools/keys.mjs';
+
+const root = new URL('../', import.meta.url).pathname;
+const read = p => readFileSync(join(root, p), 'utf8');
+function walk(dir, filter, out = []) {
+  for (const name of readdirSync(join(root, dir))) {
+    const p = join(dir, name);
+    if (statSync(join(root, p)).isDirectory()) walk(p, filter, out); else if (filter.test(name)) out.push({ file: relative('.', p), text: read(p) });
+  }
+  return out;
+}
+const sources = walk('js', /\.js$/);
+const sheets = walk('css', /\.css$/);
+const code = s => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1').replace(/'(?:[^'\\\n]|\\.)*'/g, "''");
+const css = s => s.replace(/\/\*[\s\S]*?\*\//g, '');
+
+test('ni HTML par chaîne, ni eval, ni boîte du navigateur, ni attribut style, ni console.log', () => {
+  for (const { file, text } of sources) {
+    const c = code(text);
+    assert.doesNotMatch(c, /\.innerHTML\b|\.outerHTML\b|insertAdjacentHTML|document\.write/, file);
+    assert.doesNotMatch(c, /\beval\s*\(|new Function\s*\(/, file);
+    assert.doesNotMatch(c, /(^|[^.\w])(prompt|confirm|alert)\s*\(/, file);
+    assert.doesNotMatch(c, /\.style\.cssText|console\.(log|debug|info)|\bonmessage\s*=|document\.referrer/, file);
+    if (file.startsWith('js/ui/')) assert.doesNotMatch(c, /\.style\s*=\s*['`]|setAttribute\(''\s*,\s*'style/, file);
+    assert.doesNotMatch(c, /localStorage|sessionStorage|indexedDB|document\.cookie/, `${file} : le stockage passe par le kit`);
+  }
+});
+test('couleurs en dur seulement dans palette.css ; jamais de z-index en dur ; arrondis par jetons', () => {
+  for (const { file, text } of sheets) {
+    const c = css(text);
+    if (file !== 'css/palette.css') assert.doesNotMatch(c, /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/, file);
+    assert.doesNotMatch(c, /z-index\s*:\s*-?\d/, file);
+    assert.doesNotMatch(c, /border-radius:\s*\d+px/, file);
+    assert.ok(read('index.html').includes(`href="${file}?v=`), `${file} n'est pas liée`);
+  }
+});
+test('palette.css et palette.js disent les mêmes couleurs', () => {
+  const sheet = read('css/palette.css');
+  for (const [name, c] of Object.entries(PALETTE)) assert.ok(sheet.includes(`[data-color="${name}"] { --c-soft: ${c.soft}; --c-strong: ${c.strong}; --c-dark: ${c.dark};`), name);
+});
+test('fichiers de moins de 600 lignes, chacun dit en tête à quoi il sert', () => {
+  for (const { file, text } of [...sources, ...sheets]) assert.ok(text.split('\n').length <= 600, file);
+  for (const { file, text } of sources) assert.match(text, /^\/\/ \S/, file);
+});
+test('seul js/grist/ et le point d\'entrée nomment l\'API de Grist', () => {
+  for (const { file, text } of sources) if (!file.startsWith('js/grist/') && file !== 'js/main.js') assert.doesNotMatch(code(text), /\bgrist\.(docApi|ready|setOption|onOptions)/, file);
+});
+
+test('textes : français et anglais ensemble, toutes les clés demandées existent, aucune en trop', () => {
+  const { keys, prefixes } = usedKeys();
+  for (const [key, x] of Object.entries(TEXTS)) {
+    assert.ok(x.fr && x.en, key);
+    assert.deepEqual([...x.fr.matchAll(/\{(\w+)/g)].map(m => m[1]).sort().filter((v, i, a) => a.indexOf(v) === i), [...x.en.matchAll(/\{(\w+)/g)].map(m => m[1]).sort().filter((v, i, a) => a.indexOf(v) === i), `${key} : mêmes variables`);
+    assert.doesNotMatch(`${x.fr} ${x.en}`, /\bGFS\b|Grist Factory/, `${key} : le nom de la suite passe par {nom.gfs}`);
+    assert.ok(keys.has(key) || [...prefixes].some(p => key.startsWith(p)), `${key} ne sert plus`);
+  }
+  assert.deepEqual([...keys].filter(k => !TEXTS[k] && !k.endsWith('.')), []);
+});
+
+const policy = new Map(read('index.html').match(/Content-Security-Policy" content="([^"]*)"/)[1].split(';').map(d => { const [k, ...v] = d.trim().split(/\s+/); return [k, v]; }));
+test('politique de sécurité : tout fermé par défaut, aucune adresse ouverte sauf l\'API de Grist', () => {
+  for (const d of ['default-src', 'object-src', 'base-uri', 'frame-src', 'form-action']) assert.deepEqual(policy.get(d), ["'none'"], d);
+  assert.deepEqual(policy.get('connect-src'), ["'self'"]);
+  assert.deepEqual(policy.get('style-src'), ["'self'"]);
+  assert.deepEqual(policy.get('img-src'), ["'self'", 'data:', 'blob:']);
+  for (const v of policy.get('script-src')) assert.ok(["'self'", "'unsafe-eval'", 'https://docs.getgrist.com/grist-plugin-api.js'].includes(v) || /^'sha256-/.test(v), v);
+});
+test('le relais des violations est le premier import ; SECURITY.md, Dependabot et .nojekyll existent', () => {
+  assert.equal(read('js/main.js').match(/^import .*$/m)[0], "import '../kit/js/violations-start.js';");
+  assert.match(read('.github/dependabot.yml'), /gitsubmodule/);
+  assert.match(read('SECURITY.md'), /Report a vulnerability/);
+  assert.ok(existsSync(join(root, '.nojekyll')));
+});
+test('le manifeste nomme de vraies tables et colonnes, à la version du paquet', () => {
+  const m = JSON.parse(read('gfs.json'));
+  assert.equal(m.version, JSON.parse(read('package.json')).version);
+  const has = (table, col) => col === 'id' || SCHEMA[table].some(c => c.id === col);
+  for (const f of m.fichiers) {
+    for (const c of Object.values(f.colonnes)) assert.ok(has(f.table, c), c);
+    for (const l of f.partage.liees) assert.ok(SCHEMA[l.table].find(c => c.id === l.colonne).type === `Ref:${f.table}`);
+    for (const l of f.poids.liees) assert.ok(has(l.table, l.colonne) && has(f.table, l.fichier));
+  }
+  for (const id of Object.keys(SCHEMA)) assert.ok(id.startsWith(m.tables.prefixe));
+});
+test('PDF : chaque objet est à l\'adresse que dit la table', () => {
+  const pdf = Buffer.from(toPdf([{ jpeg: new Uint8Array([1, 2, 3]), px: [10, 5], w: 842, h: 421 }, { jpeg: new Uint8Array(9), px: [3, 3], w: 100, h: 100 }])).toString('latin1');
+  const start = Number(pdf.match(/startxref\n(\d+)/)[1]);
+  assert.equal(pdf.slice(start, start + 4), 'xref');
+  [...pdf.matchAll(/(\d{10}) 00000 n/g)].forEach((m, i) => assert.ok(pdf.slice(Number(m[1])).startsWith(`${i + 1} 0 obj`)));
+});

@@ -1,0 +1,46 @@
+// La démonstration (la page ouverte hors de Grist) : un document en mémoire, avec un tableau, des tâches, un agenda et un annuaire fictifs. Rien n'est gardé.
+import { I18n } from '../kit/js/i18n.js';
+import { createMemoryPort } from './grist/memory.js';
+import { normalize } from './core/model.js';
+import { SCHEMA } from './core/rows.js';
+import { DEMO } from './texts.js';
+
+const say = key => DEMO[key][I18n.language];
+const day = n => Math.floor(Date.now() / 86400000 + n) * 86400;
+export function demoPort() {
+  const [todo, doing, done] = say('status');
+  const choice = { choices: [todo, doing, done], choiceOptions: { [todo]: { fillColor: '#FECBCC', textColor: '#000000' }, [doing]: { fillColor: '#FDFFC8', textColor: '#000000' }, [done]: { fillColor: '#C4FFCC', textColor: '#000000' } } };
+  const own = Object.entries(SCHEMA).map(([id, cols]) => ({ id, columns: cols.map(c => [c.id, c.type]), rows: [] }));
+  return createMemoryPort([...own,
+    { id: 'Tasks', columns: [['Title', 'Text'], ['Status', 'Choice', choice], ['Assignee', 'Ref:People', { visible: 'Name' }], ['Due', 'Date']], rows: say('tasks').map((Title, i) => ({ Title, Status: choice.choices[i], Assignee: 1 + (i % 2), Due: day(3 + i * 4) })) },
+    { id: 'People', columns: [['Name', 'Text'], ['Role', 'Text'], ['Email', 'Text']], rows: say('people').map((Name, i) => ({ Name, Role: say('role'), Email: `person${i + 1}@example.org` })) },
+    { id: 'Events', columns: [['Title', 'Text'], ['Start', 'DateTime:Europe/Paris'], ['End', 'DateTime:Europe/Paris'], ['Place', 'Text']], rows: [{ Title: say('event'), Start: day(8) + 28800, End: day(8) + 39600, Place: say('place') }] }]);
+}
+
+function scene() {
+  const colors = ['yellow', 'green', 'pink', 'blue', 'orange', 'purple'];
+  const el = (type, x, y, w, h, more) => normalize({ type, x, y, w, h, by: say('people')[0], ...more });
+  const link = (a, b, more = {}) => normalize({ type: 'line', from: a.key, to: b.key, ...more });
+  const shape = (kind, x, y, w, h, text, color, fill = 'soft') => el('shape', x, y, w, h, { text, color, style: { shape: kind, fill } });
+  const [s1, s2, s3, s4] = say('steps');
+  const a = shape('round', 760, 60, 170, 70, s1, 'green');
+  const b = shape('diamond', 745, 200, 200, 130, s2, 'orange');
+  const c = shape('round', 760, 400, 170, 70, s3, 'blue', 'solid');
+  const d = shape('rect', 1030, 230, 170, 70, s4, 'pink');
+  const card = (x, y, as, table, row, cols) => el('card', x, y, 270, 124, { color: 'gray', link: { kind: 'row', table, row, as, cols } });
+  const list = [
+    el('text', 0, -100, 900, 50, { text: say('title'), style: { size: 34, bold: true } }), el('frame', 0, 0, 640, 520, { text: say('ideas') }), el('frame', 700, 0, 560, 520, { text: say('path') }), el('frame', 0, 600, 1260, 220, { text: say('follow') }),
+    ...say('notes').map((text, i) => el('note', 40 + (i % 3) * 190, 50 + Math.floor(i / 3) * 220, 170, 170, { text, color: colors[i] })),
+    a, b, c, d, link(a, b), link(b, c, { text: I18n.t('common.yes') }), link(b, d, { text: I18n.t('common.no'), style: { s1: 'e', s2: 'w' } }), link(d, a, { style: { route: 'curve', dash: true, s1: 'n', s2: 'e' } }),
+    card(40, 650, 'task', 'Tasks', 1, { title: 'Title', status: 'Status', person: 'Assignee', due: 'Due' }), card(340, 650, 'task', 'Tasks', 2, { title: 'Title', status: 'Status', person: 'Assignee', due: 'Due' }),
+    card(640, 650, 'event', 'Events', 1, { title: 'Title', start: 'Start', end: 'End', place: 'Place' }), card(940, 650, 'person', 'People', 1, { title: 'Name', role: 'Role', email: 'Email' }),
+  ];
+  return list.map((e, i) => ({ ...e, z: i + 1 }));
+}
+export async function demoStart(app) {
+  app.me.name = say('people')[0];
+  await app.readModel();
+  const board = await app.listing.create(say('board'), scene());
+  await app.start();
+  if (location.hash !== '#home') await app.openId(board.id);
+}

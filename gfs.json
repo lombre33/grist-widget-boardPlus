@@ -1,0 +1,147 @@
+{
+  "contrat": 0,
+  "id": "board",
+  "nom": {
+    "fr": "Board+",
+    "en": "Board+"
+  },
+  "version": "0.1.0",
+  "entree": "index.html",
+  "tables": {
+    "prefixe": "Board_"
+  },
+  "fichiers": [
+    {
+      "table": "Board_Boards",
+      "colonnes": {
+        "id": "id",
+        "nom": "Name",
+        "type": "BoardType",
+        "dossier": "Folder",
+        "date": "ModifiedAt",
+        "par": "ModifiedBy"
+      },
+      "typeParDefaut": "tableau",
+      "types": [
+        {
+          "valeur": "tableau",
+          "nom": {
+            "fr": "Tableau blanc",
+            "en": "Whiteboard"
+          }
+        }
+      ],
+      "suppression": {
+        "ligne": true
+      },
+      "copie": {
+        "appel": true
+      },
+      "poids": {
+        "liees": [
+          {
+            "table": "Board_Elements",
+            "colonne": "BoardKey",
+            "fichier": "Key"
+          },
+          {
+            "table": "Board_Images",
+            "colonne": "BoardKey",
+            "fichier": "Key"
+          }
+        ]
+      },
+      "partage": {
+        "liees": [
+          {
+            "table": "Board_Elements",
+            "colonne": "Board"
+          },
+          {
+            "table": "Board_Images",
+            "colonne": "Board"
+          },
+          {
+            "table": "Board_Comments",
+            "colonne": "Board"
+          },
+          {
+            "table": "Board_Votes",
+            "colonne": "Board"
+          },
+          {
+            "table": "Board_Live",
+            "colonne": "Board"
+          }
+        ]
+      }
+    }
+  ],
+  "reglages": [
+    "board_open"
+  ],
+  "permissions": {
+    "acces": "full",
+    "lit": [
+      "*"
+    ],
+    "ecrit": [
+      "*"
+    ],
+    "identite": {
+      "pourquoi": {
+        "fr": "Pour montrer qui est sur le tableau, signer les notes et les commentaires, et compter une voix par personne.",
+        "en": "To show who is on the board, sign notes and comments, and count votes per person."
+      }
+    },
+    "gristInterne": [
+      {
+        "tables": [
+          "_grist_Tables",
+          "_grist_Tables_column"
+        ],
+        "lit": true,
+        "pourquoi": {
+          "fr": "Connaître les tables et les colonnes du document, pour poser leurs lignes en cartes sur un tableau.",
+          "en": "Know the document's tables and columns, to place their rows as cards on a board."
+        }
+      },
+      {
+        "tables": [
+          "_grist_Views_section",
+          "_grist_Pages"
+        ],
+        "lit": true,
+        "pourquoi": {
+          "fr": "Hors de la suite seulement : ranger les pages des tables neuves sous la page du widget.",
+          "en": "Outside the suite only: nest the pages of new tables under the widget's page."
+        }
+      }
+    ]
+  },
+  "extensions": [],
+  "dependances": "package.json",
+  "ouverture": {
+    "fichier": true,
+    "nouveau": true,
+    "modele": true
+  },
+  "actions": {
+    "ouvrir": [
+      "tableau"
+    ],
+    "choisir": [
+      "tableau"
+    ],
+    "inserer": {
+      "produit": [],
+      "recoit": []
+    },
+    "personnes": {
+      "choisir": true
+    },
+    "ranger": [
+      "pdf"
+    ]
+  }
+}

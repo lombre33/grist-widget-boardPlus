@@ -1,0 +1,142 @@
+// L'état du tableau ouvert : ses éléments, l'annulation et les abonnés. Sans DOM ni Grist. Tout changement de la personne passe par une transaction (`run`, ou `begin` … `end` pour un
+// geste) ; ce qui vient de Grist passe par `applyRemote`, qui n'entre jamais dans la pile d'annulation.
+import { canon, diff, normalize, same } from './model.js';
+
+const LIMIT = 200;
+
+export class Store {
+  #els = new Map();
+  #subs = new Set();
+  #undo = [];
+  #redo = [];
+  #open = null; // la transaction en cours : Map clé -> élément d'avant (null : il n'existait pas)
+  #sorted = null;
+
+  get size() { return this.#els.size; }
+  get canUndo() { return this.#undo.length > 0; }
+  get canRedo() { return this.#redo.length > 0; }
+  get busy() { return this.#open !== null; }
+  get(key) { return this.#els.get(key) ?? null; }
+  has(key) { return this.#els.has(key); }
+  // Les éléments du plus bas au plus haut ; les cadres sont toujours sous le reste.
+  list() {
+    if (!this.#sorted) this.#sorted = [...this.#els.values()].sort((a, b) => (b.type === 'frame') - (a.type === 'frame') || a.z - b.z || (a.key < b.key ? -1 : 1));
+    return this.#sorted;
+  }
+  frames() { return this.list().filter(el => el.type === 'frame'); }
+  topZ() { return this.list().reduce((n, el) => Math.max(n, el.z), 0); }
+  bottomZ() { return this.list().reduce((n, el) => Math.min(n, el.z), 0); }
+
+  // fn({ keys, remote }) après chaque changement.
+  on(fn) { this.#subs.add(fn); return () => this.#subs.delete(fn); }
+  #emit(keys, remote = false) { this.#sorted = null; for (const fn of [...this.#subs]) fn({ keys, remote }); }
+
+  load(list) {
+    this.#els = new Map(list.map(el => { const n = normalize(el); return [n.key, n]; }));
+    this.#undo = [];
+    this.#redo = [];
+    this.#open = null;
+    this.#emit(null, true);
+  }
+
+  begin() { if (!this.#open) this.#open = new Map(); }
+  #remember(key) { if (!this.#open.has(key)) this.#open.set(key, this.#els.get(key) ?? null); }
+  #within(fn) {
+    if (this.#open) return fn();
+    this.begin();
+    try { return fn(); } finally { this.end(); }
+  }
+  run(fn) { return this.#within(() => fn(this)); }
+
+  add(raw) {
+    const el = normalize(raw);
+    return this.#within(() => { this.#remember(el.key); this.#els.set(el.key, el); this.#emit([el.key]); return el; });
+  }
+  addAll(list) {
+    const els = list.map(normalize);
+    this.#within(() => { for (const el of els) { this.#remember(el.key); this.#els.set(el.key, el); } this.#emit(els.map(el => el.key)); });
+    return els;
+  }
+  // changes : [{ key, …champs }] ; `style` est fusionné attribut par attribut (undefined retire l'attribut).
+  update(changes) {
+    this.#within(() => {
+      const keys = [];
+      for (const { key, ...patch } of changes) {
+        const el = this.#els.get(key);
+        if (!el) continue;
+        const next = { ...el, ...patch, key };
+        if (patch.style) next.style = canon({ ...el.style, ...patch.style });
+        if (patch.link) next.link = canon(patch.link);
+        if (same(next, el)) continue;
+        this.#remember(key);
+        this.#els.set(key, next);
+        keys.push(key);
+      }
+      if (keys.length) this.#emit(keys);
+    });
+  }
+  set(key, patch) { this.update([{ key, ...patch }]); }
+  // Retire des éléments ; un connecteur accroché à un élément retiré part avec lui.
+  remove(keys) {
+    const gone = new Set(keys);
+    for (const el of this.#els.values()) if (el.type === 'line' && (gone.has(el.from) || gone.has(el.to))) gone.add(el.key);
+    this.#within(() => {
+      for (const key of gone) { if (!this.#els.has(key)) continue; this.#remember(key); this.#els.delete(key); }
+      this.#emit([...gone]);
+    });
+  }
+
+  // Ferme la transaction : elle devient une entrée d'annulation si quelque chose a changé. Rend vrai dans ce cas.
+  end() {
+    const open = this.#open;
+    this.#open = null;
+    if (!open) return false;
+    const steps = [];
+    for (const [key, before] of open) {
+      const after = this.#els.get(key) ?? null;
+      if (same(before, after)) continue;
+      steps.push({ key, before, after });
+    }
+    if (!steps.length) return false;
+    this.#undo.push(steps);
+    if (this.#undo.length > LIMIT) this.#undo.shift();
+    this.#redo = [];
+    return true;
+  }
+  cancel() {
+    const open = this.#open;
+    this.#open = null;
+    if (!open) return;
+    for (const [key, before] of open) { if (before) this.#els.set(key, before); else this.#els.delete(key); }
+    this.#emit([...open.keys()]);
+  }
+
+  undo() { return this.#travel(this.#undo, this.#redo, 'before', 'after'); }
+  redo() { return this.#travel(this.#redo, this.#undo, 'after', 'before'); }
+  // N'applique que les champs que l'étape avait changés : ce qu'une autre personne a fait depuis au même élément reste.
+  #travel(from, to, target, origin) {
+    this.end();
+    const steps = from.pop();
+    if (!steps) return null;
+    for (const s of steps) {
+      const now = this.#els.get(s.key);
+      if (!s[target]) this.#els.delete(s.key);
+      else if (!s[origin]) this.#els.set(s.key, s[target]);
+      else if (now) this.#els.set(s.key, { ...now, ...diff(s[origin], s[target]) });
+    }
+    to.push(steps);
+    const keys = steps.map(s => s.key);
+    this.#emit(keys);
+    return keys;
+  }
+
+  // changes : [[clé, élément | null]] venus de Grist. Un élément touché par un geste en cours garde le geste : la fusion se refait à la lecture suivante.
+  applyRemote(changes) {
+    const keys = [];
+    for (const [key, el] of changes) {
+      if (el) this.#els.set(key, el); else this.#els.delete(key);
+      keys.push(key);
+    }
+    if (keys.length) this.#emit(keys, true);
+  }
+}

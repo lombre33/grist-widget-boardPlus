@@ -1,0 +1,154 @@
+// Fichiers : poser des images, exporter le tableau (PNG, SVG, Board+, Excalidraw), en importer un.
+import { h } from '../../kit/js/dom.js';
+import { GfsLink } from '../../kit/js/gfs-link.js';
+import { cloneAll, newKey, normalize } from '../core/model.js';
+import { MARK, unpack } from '../core/clipboard.js';
+import { fromExcalidraw, toExcalidraw } from '../core/excalidraw.js';
+import { inFrame, readingOrder } from '../core/geometry.js';
+import { toPdf } from '../core/pdf.js';
+import { toSvg } from '../core/svg.js';
+import { measure } from './render.js';
+import { say } from './widgets.js';
+
+const SIDE = 1600; // une photo est réduite : elle vit dans une cellule de Grist
+const HEAVY = 1_400_000; // signes de la donnée écrite
+const PIXELS = 6000; // le plus grand côté d'un PNG exporté
+const slug = name => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'board';
+
+function loadImage(src) { return new Promise((resolve, reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = () => reject(new Error('image')); img.src = src; }); }
+export async function shrink(blob) {
+  const url = URL.createObjectURL(blob);
+  try {
+    const img = await loadImage(url);
+    const [w0, h0] = [img.naturalWidth || 300, img.naturalHeight || 200];
+    for (let side = SIDE; ; side = Math.round(side * 0.7)) {
+      const k = Math.min(1, side / Math.max(w0, h0));
+      const canvas = h('canvas', { width: Math.max(1, Math.round(w0 * k)), height: Math.max(1, Math.round(h0 * k)) });
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      const webp = canvas.toDataURL('image/webp', 0.86);
+      const data = webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/png');
+      if (data.length <= HEAVY || side < 300) return { data, w: w0, h: h0 };
+    }
+  } finally { URL.revokeObjectURL(url); }
+}
+function download(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = h('a', { href: url, download: name });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+export class Files {
+  constructor(app) {
+    this.app = app;
+    this.input = h('input', { type: 'file', class: 'bp-hidden', multiple: true, accept: 'image/*,.excalidraw,.json,application/json', tabindex: -1, 'aria-hidden': 'true', on: { change: () => { const list = [...this.input.files]; this.input.value = ''; this.dropped(list); } } });
+  }
+  pick(kind = '') { this.input.accept = kind === 'image' ? 'image/*' : 'image/*,.excalidraw,.json,application/json'; this.input.click(); }
+
+  async dropped(files, at = null) {
+    const { app } = this;
+    if (app.readOnly) { say(app.t('state.readOnlyWhy')); return; }
+    const images = files.filter(f => f.type.startsWith('image/'));
+    const others = files.filter(f => !images.includes(f));
+    if (app.mode === 'home' && !(await app.newBoard(null))) return;
+    if (images.length) await this.addImages(images, at);
+    for (const f of others) await this.importFile(f, at);
+  }
+  async addImages(files, at = null) {
+    const { app } = this;
+    const { t } = app;
+    const made = [];
+    const items = [];
+    let x = 0;
+    for (const f of files.slice(0, 20)) {
+      let img;
+      try { img = await shrink(f); } catch (error) { say(t('image.bad', { name: f.name }), { bad: true }); continue; }
+      const key = newKey();
+      const k = Math.min(1, 420 / Math.max(img.w, img.h));
+      items.push({ key, name: f.name, data: img.data });
+      made.push(normalize({ type: 'image', x, y: 0, w: Math.max(24, img.w * k), h: Math.max(24, img.h * k), text: f.name.replace(/\.\w+$/, ''), style: { image: key }, by: app.me.name }));
+      x += img.w * k + 20;
+    }
+    if (made.length && await this.store(items)) app.commands.drop(made, at);
+  }
+  async store(items) {
+    const { app } = this;
+    try { await app.ensureBoard(); await app.sync.addImages(items); return true; } catch (error) { app.failed(error); return false; }
+  }
+
+  // ---------- importer ----------
+  async importFile(file, at) {
+    const { app } = this;
+    const { t } = app;
+    let doc;
+    try { doc = JSON.parse(await file.text()); } catch (error) { say(t('import.bad', { name: file.name }), { bad: true }); return; }
+    const own = doc[MARK] ? { elements: unpack(JSON.stringify(doc)), images: Object.entries(doc.images ?? {}).map(([key, data]) => ({ key, data })) } : fromExcalidraw(doc);
+    if (!own?.elements?.length) { say(t(own ? 'import.empty' : 'import.bad', { name: file.name }), { bad: true }); return; }
+    const fresh = new Map(own.images.filter(i => /^data:image\/(png|jpeg|webp|gif);base64,/.test(i.data)).map(i => [i.key, { key: newKey(), data: i.data }]));
+    const elements = cloneAll(own.elements).map(el => (el.style.image ? { ...el, style: { ...el.style, image: fresh.get(el.style.image)?.key ?? el.style.image } } : el));
+    if (fresh.size && !(await this.store([...fresh.values()]))) return;
+    app.commands.drop(elements, at);
+    app.fit();
+    say(t('import.done', { n: elements.length }));
+  }
+
+  // ---------- exporter ----------
+  scene(keys = null) {
+    const all = this.app.store.list();
+    if (!keys) return all;
+    const kept = new Set(keys);
+    return all.filter(el => kept.has(el.key) || (el.type === 'line' && kept.has(el.from) && kept.has(el.to)));
+  }
+  svg(list, frame = null) { const { app } = this; return toSvg(list, { frame, get: k => app.store.get(k), measure, imageOf: el => app.sync.images.get(el.style.image), cardOf: el => app.renderer.cardContent(el) }); }
+  async paint(list, frame = null) {
+    const { svg, width, height } = this.svg(list, frame);
+    const img = await loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
+    const k = Math.min(2, PIXELS / Math.max(width, height));
+    const canvas = h('canvas', { width: Math.round(width * k), height: Math.round(height * k) });
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    return { canvas, width, height };
+  }
+  async png(list) {
+    const { canvas } = await this.paint(list);
+    return new Promise((resolve, reject) => { canvas.toBlob(b => (b ? resolve(b) : reject(new Error('png'))), 'image/png'); });
+  }
+  // Une page par cadre, dans l'ordre de la présentation ; sans cadre, tout sur une page.
+  async pdf(list) {
+    const frames = readingOrder(list.filter(el => el.type === 'frame'));
+    const pages = [];
+    for (const f of frames.length ? frames : [null]) {
+      const { canvas, width, height } = await this.paint(f ? list.filter(o => inFrame(f, o, k => this.app.store.get(k))) : list, f);
+      const jpeg = Uint8Array.from(atob(canvas.toDataURL('image/jpeg', 0.92).split(',')[1]), c => c.charCodeAt(0));
+      const k = 842 / Math.max(width, height); // le grand côté d'un A4, en points
+      pages.push({ jpeg, px: [canvas.width, canvas.height], w: width * k, h: height * k });
+    }
+    return new Blob([toPdf(pages)], { type: 'application/pdf' });
+  }
+  imagesOf(list) { return Object.fromEntries(list.filter(el => el.style.image && this.app.sync.images.get(el.style.image)).map(el => [el.style.image, this.app.sync.images.get(el.style.image)])); }
+  // format : 'png' | 'svg' | 'board' | 'excalidraw' | 'pdf' | 'gfs' (le PDF rangé dans GFS). keys : la sélection, ou tout.
+  async export(format, keys = null) {
+    const { app } = this;
+    const { t } = app;
+    const list = this.scene(keys);
+    if (!list.length) { say(t('export.empty')); return; }
+    const name = slug(app.board?.name || t('board.untitled'));
+    const json = value => new Blob([JSON.stringify(value)], { type: 'application/json' });
+    try {
+      if (format === 'gfs') { await this.deposit(await this.pdf(list), `${name}.pdf`); return; }
+      if (format === 'png') download(await this.png(list), `${name}.png`);
+      else if (format === 'pdf') download(await this.pdf(list), `${name}.pdf`);
+      else if (format === 'svg') download(new Blob([this.svg(list).svg], { type: 'image/svg+xml' }), `${name}.svg`);
+      else if (format === 'excalidraw') download(json(toExcalidraw(list, { get: k => app.store.get(k), imageOf: el => app.sync.images.get(el.style.image), textOf: el => app.titleOf(el) })), `${name}.excalidraw`);
+      else download(json({ [MARK]: true, name: app.board?.name ?? '', elements: list, images: this.imagesOf(list) }), `${name}.board.json`);
+    } catch (error) { say(t('export.failed'), { bad: true }); }
+  }
+  async deposit(blob, name) {
+    const { t } = this.app;
+    try {
+      const { statut } = await GfsLink.deposit({ fichier: new File([blob], name, { type: 'application/pdf' }), nom: name, type: 'pdf' });
+      if (statut !== 'ignore') say(t('export.stored'));
+    } catch (error) { if (error.code !== 'GFS_ANNULE') say(error.code === 'GFS_INCONNU' ? t('export.failed') : error.message, { bad: true }); }
+  }
+}

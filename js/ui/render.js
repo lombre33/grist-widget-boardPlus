@@ -1,0 +1,153 @@
+// Les éléments à l'écran : un nœud par élément, mis à jour seulement quand il change. Tout texte est posé par textContent, jamais comme du HTML.
+import { h } from '../../kit/js/dom.js';
+import { icon, hasIcon, svg } from './icons.js';
+import { boxOf, capPath, intersects, linePath, penPath, shapePath, textBox } from '../core/geometry.js';
+import { LINE, sizeOf } from '../core/textfit.js';
+import { isKnown } from '../core/model.js';
+import { cardLines } from '../core/cards.js';
+
+const FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
+const pen = document.createElement('canvas').getContext('2d');
+export function measure(text, size, bold) { pen.font = `${bold ? 700 : 400} ${size}px ${FONT}`; return pen.measureText(text).width; }
+const CULL = 250; // au-delà, les éléments hors de l'écran ne sont pas dessinés
+
+export class Renderer {
+  constructor(app, world) {
+    this.app = app;
+    this.world = world;
+    this.nodes = new Map();
+    this.editing = null;
+    app.store.on(({ keys }) => this.update(keys));
+  }
+  node(key) { return this.nodes.get(key) ?? null; }
+
+  update(keys) {
+    const { store } = this.app;
+    if (!keys) { this.world.replaceChildren(); this.nodes.clear(); keys = store.list().map(el => el.key); }
+    const dirty = new Set(keys);
+    for (const el of store.list()) if (el.type === 'line' && (dirty.has(el.from) || dirty.has(el.to))) dirty.add(el.key);
+    for (const key of dirty) this.draw(key);
+    this.order();
+    this.cull();
+  }
+  // L'ordre d'empilement est celui de la liste ; l'ordre du document reste stable (déplacer un nœud lui ferait perdre le focus).
+  order() { this.app.store.list().forEach((el, i) => { const n = this.nodes.get(el.key); if (n && n.dataset.z !== String(i)) { n.dataset.z = String(i); n.style.zIndex = String(i + 1); } }); }
+  cull() {
+    const list = this.app.store.list();
+    const all = list.length <= CULL;
+    const v = this.app.camera.view();
+    const near = { x: v.x - v.w / 2, y: v.y - v.h / 2, w: v.w * 2, h: v.h * 2 };
+    for (const el of list) {
+      const n = this.nodes.get(el.key);
+      if (n) n.classList.toggle('bp-off', !all && el.type !== 'line' && el.key !== this.editing && !intersects(near, boxOf(el)));
+    }
+  }
+
+  draw(key) {
+    const el = this.app.store.get(key);
+    let n = this.nodes.get(key);
+    if (!el) { n?.remove(); this.nodes.delete(key); return; }
+    if (!n || n.dataset.type !== el.type) {
+      const fresh = h('div', { class: 'bp-node', tabindex: 0, role: 'group', dataset: { key, type: el.type } });
+      if (n) n.replaceWith(fresh); else this.world.append(fresh);
+      n = fresh;
+      this.nodes.set(key, n);
+    }
+    n.className = `bp-node bp-${isKnown(el) ? el.type : 'unknown'}`;
+    n.classList.toggle('bp-locked', Boolean(el.style.locked));
+    n.classList.toggle('bp-selected', this.app.sel.has(key));
+    n.dataset.color = el.color;
+    if (el.type === 'line') { this.line(n, el); return; }
+    Object.assign(n.style, { width: `${el.w}px`, height: `${el.h}px`, transform: `translate(${el.x}px, ${el.y}px)${el.rot ? ` rotate(${el.rot}deg)` : ''}` });
+    if (this.editing === key) { this.type(n.querySelector('.bp-text'), el); return; }
+    const paint = { note: this.note, text: this.textual, shape: this.shape, frame: this.frame, pen: this.pen, image: this.image, card: this.card }[el.type] ?? this.unknown;
+    paint.call(this, n, el);
+    this.badge(n, el);
+  }
+
+  // Le bloc de texte d'un élément : sa taille, sa place, son alignement.
+  type(node, el) {
+    const box = textBox(el);
+    const size = sizeOf(el, box, measure);
+    const s = el.style;
+    Object.assign(node.style, { fontSize: `${size}px`, lineHeight: String(LINE), textAlign: s.align ?? (el.type === 'text' ? 'left' : 'center'), fontWeight: s.bold ? '700' : '400', fontStyle: s.italic ? 'italic' : 'normal', textDecoration: s.strike ? 'line-through' : 'none' });
+    if (el.type !== 'frame') Object.assign(node.parentElement.style, { left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px`, height: `${box.h}px` });
+    return node;
+  }
+  textIn(el) { const t = h('div', { class: 'bp-text' }, el.text); const wrap = h('div', { class: 'bp-textbox' }, t); this.type(t, el); return wrap; }
+  label(n, word, text) { n.setAttribute('aria-label', text ? `${word} : ${text}` : word); }
+
+  note(n, el) { n.replaceChildren(this.textIn(el), ...(el.by && el.h >= 110 ? [h('span', { class: 'bp-by' }, el.by)] : [])); this.label(n, this.app.t('el.note'), el.text); }
+  textual(n, el) { n.replaceChildren(this.textIn(el)); n.classList.toggle('bp-empty', !el.text); this.label(n, this.app.t('el.text'), el.text); }
+  shape(n, el) {
+    const path = svg('path', { d: shapePath(el.style.shape, el.w, el.h), class: `bp-shape-path bp-fill-${['none', 'soft', 'solid'].includes(el.style.fill) ? el.style.fill : 'paper'}`, 'stroke-width': el.style.width ?? 2, 'stroke-dasharray': this.dash(el), 'stroke-linejoin': 'round' });
+    n.classList.toggle('bp-solid', el.style.fill === 'solid');
+    n.replaceChildren(svg('svg', { class: 'bp-svg', width: el.w, height: el.h, 'aria-hidden': 'true' }, path), this.textIn(el));
+    this.label(n, this.app.t(`shape.${el.style.shape ?? 'rect'}`), el.text);
+  }
+  dash(el) { const w = el.style.width ?? 2; return el.style.dash ? `${w * 3} ${w * 2.5}` : null; }
+  frame(n, el) { n.replaceChildren(h('div', { class: 'bp-text bp-frame-title', dataset: { part: 'title' } }, el.text || this.app.t('el.frame'))); this.label(n, this.app.t('el.frame'), el.text); }
+  pen(n, el) {
+    const d = penPath(el);
+    const width = el.style.width ?? 3;
+    n.replaceChildren(svg('svg', { class: 'bp-svg', width: el.w, height: el.h, 'aria-hidden': 'true' }, svg('path', { d, class: 'bp-hit', 'stroke-width': width + 12 }), svg('path', { d, class: `bp-ink${el.style.marker ? ' bp-ink-marker' : ''}`, 'stroke-width': width })));
+    this.label(n, this.app.t('el.pen'), '');
+  }
+  image(n, el) {
+    const data = this.app.sync.images.get(el.style.image);
+    n.replaceChildren(data ? h('img', { src: data, alt: el.text, draggable: 'false' }) : h('div', { class: 'bp-image-wait' }, icon('image', 28), this.app.t(data === null ? 'image.missing' : 'image.loading')));
+    this.label(n, this.app.t('el.image'), el.text);
+  }
+  unknown(n, el) { n.replaceChildren(h('div', { class: 'bp-unknown-text' }, icon('info'), this.app.t('el.unknown'))); this.label(n, this.app.t('el.unknown'), el.type); }
+
+  line(n, el) {
+    const p = linePath(el, k => this.app.store.get(k));
+    const width = el.style.width ?? 2;
+    n.style.transform = 'none';
+    const cap = (kind, at, dir) => { const c = capPath(kind, at, dir, width); return c && svg('path', { d: c.d, class: c.fill ? 'bp-cap bp-cap-fill' : 'bp-cap', 'stroke-width': width }); };
+    const drawing = svg('svg', { class: 'bp-svg', width: 1, height: 1, 'aria-hidden': 'true' }, svg('path', { d: p.d, class: 'bp-hit', 'stroke-width': width + 14 }), svg('path', { d: p.d, class: 'bp-line-path', 'stroke-width': width, 'stroke-dasharray': this.dash(el) }), cap(el.style.start ?? 'none', p.start, p.dirStart), cap(el.style.end ?? 'arrow', p.end, p.dirEnd));
+    if (this.editing === el.key) { n.querySelector('.bp-svg').replaceWith(drawing); return; }
+    const label = el.text ? h('div', { class: 'bp-text bp-line-label' }, el.text) : null;
+    if (label) label.style.transform = `translate(${p.mid.x}px, ${p.mid.y}px) translate(-50%, -50%)`;
+    n.replaceChildren(...[drawing, label].filter(Boolean));
+    this.label(n, this.app.t('el.line'), el.text);
+  }
+
+  // ---------- cartes ----------
+  card(n, el) {
+    const c = this.cardContent(el);
+    n.replaceChildren(h('div', { class: 'bp-card-head' }, icon(c.icon, 14), h('span', { class: 'bp-card-kind' }, c.kind), c.live && h('span', { class: 'bp-card-live', title: this.app.t('card.live') })), h('div', { class: 'bp-card-title' }, c.title), c.body);
+    n.classList.toggle('bp-missing', Boolean(c.missing));
+    this.label(n, c.kind, [c.title, ...c.lines].join(', '));
+  }
+  cardContent(el) {
+    const { t, cards, lang } = this.app;
+    const link = el.link ?? {};
+    if (link.kind === 'url') { let host = ''; try { host = new URL(link.url).hostname || link.url; } catch (error) { host = String(link.url ?? ''); } return { icon: 'link', kind: t('card.url'), title: el.text || host, lines: [link.url], body: h('div', { class: 'bp-card-sub' }, link.url) }; }
+    if (link.kind === 'file') {
+      const known = ['document', 'grille', 'presentation', 'projet', 'formulaire', 'agenda', 'rapport', 'tableau'].includes(link.type);
+      const gone = this.app.goneFiles.has(`${link.app}/${link.id}`);
+      return { icon: hasIcon(link.type) ? link.type : 'document', kind: known ? t(`file.${link.type}`) : t('file.other'), title: link.name || t('file.other'), lines: [], missing: gone, body: h('div', { class: 'bp-card-sub' }, t(gone ? 'card.gone' : 'card.open')) };
+    }
+    if (link.kind === 'person') return { icon: 'person', kind: t('kind.person'), title: link.name ?? '', lines: [link.role, link.email, link.phone].filter(Boolean), body: h('div', { class: 'bp-card-sub' }, [link.role, link.email, link.phone].filter(Boolean).join(' · ')) };
+    const v = cards.view(link, lang);
+    const kind = `${t(`kind.${v.as}`)} · ${link.table}`;
+    if (v.missing) return { icon: 'row', kind, title: v.title || t('card.row'), lines: [], missing: cards.loaded(link), body: h('div', { class: 'bp-card-sub' }, t(cards.loaded(link) ? 'card.gone' : 'image.loading')) };
+    return { icon: v.as, kind, live: true, title: v.title || t('card.untitled'), lines: cardLines(v), body: this.rowBody(v) };
+  }
+  rowBody(v) {
+    const status = v.status && h('button', { type: 'button', class: 'bp-pill', tabindex: -1, dataset: { act: 'status' }, title: this.app.t('card.status') }, v.status.label || '—');
+    if (status && v.status.fill) { status.style.background = v.status.fill; status.style.color = v.status.text ?? '#000000'; status.classList.add('bp-pill-colored'); }
+    const bits = [v.person && [icon('person', 12), v.person], v.dates && [icon('event', 12), v.dates], v.place && [v.place], v.role && [v.role], v.email && [v.email], v.phone && [v.phone]].filter(Boolean);
+    return h('div', { class: 'bp-card-meta' }, status, bits.map(b => h('span', { class: `bp-card-bit${v.late && b[1] === v.dates ? ' bp-late' : ''}` }, b)), (v.lines ?? []).map(([k, val]) => h('span', { class: 'bp-card-bit' }, h('b', null, k), ` ${val}`)));
+  }
+
+  badge(n, el) {
+    const total = this.app.workshop?.countOf(el.key) ?? 0;
+    if (!total && !this.app.workshop?.voting) return;
+    if (!['note', 'card', 'image', 'shape'].includes(el.type)) return;
+    const mine = this.app.workshop.mineOf(el.key);
+    n.append(h('button', { type: 'button', tabindex: -1, class: `bp-votes${mine ? ' bp-votes-mine' : ''}`, dataset: { act: 'vote' }, title: this.app.t('vote.on') }, icon('vote', 12), String(total)));
+  }
+  select(keys) { for (const [key, n] of this.nodes) n.classList.toggle('bp-selected', keys.has(key)); }
+}

@@ -1,0 +1,43 @@
+// Les lignes que les cartes montrent : lues dans leurs tables, gardées en mémoire, relues de temps en temps. Rien n'en est copié dans le tableau.
+import { rowsById, visibleMap } from './refs.js';
+import { TASKS_TABLE, tuesdayMappings, viewOf } from '../core/cards.js';
+
+const EVERY = 15000;
+export class CardData {
+  constructor(port, store) { this.port = port; this.store = store; this.tables = new Map(); this.rows = new Map(); this.refs = new Map(); this.tuesday = new Map(); this.at = 0; this.onChange = () => {}; this.busy = null; }
+  async setModel(model) {
+    this.tables = new Map(model.map(t => [t.id, t]));
+    this.tuesday = new Map();
+    if (this.tables.has(TASKS_TABLE)) { try { this.tuesday = tuesdayMappings(await this.port.rows(TASKS_TABLE), model); } catch (error) { /* sans les projets de Tuesday, les colonnes se devinent */ } }
+  }
+  used() { return [...new Set(this.store.list().filter(el => el.link?.kind === 'row').map(el => el.link.table))]; }
+  async read(table) {
+    const t = this.tables.get(table);
+    if (!t) { this.rows.delete(table); return []; }
+    const rows = await this.port.rows(table);
+    this.rows.set(table, rowsById(rows));
+    const targets = t.columns.filter(c => c.refTable && c.visible && this.tables.has(c.refTable));
+    for (const c of targets) {
+      const known = this.refs.get(c.refTable) ?? new Map();
+      known.set(c.visible, visibleMap(await this.port.rows(c.refTable), c.visible));
+      this.refs.set(c.refTable, known);
+    }
+    return rows;
+  }
+  // Relit les tables des cartes posées quand elles ont vieilli (ou tout de suite avec `force`).
+  refresh(force = false) {
+    if (this.busy) return this.busy;
+    const used = this.used();
+    if (!used.length || (!force && Date.now() - this.at < EVERY && used.every(t => this.rows.has(t) || !this.tables.has(t)))) return Promise.resolve();
+    this.busy = (async () => {
+      const before = JSON.stringify(used.map(t => [...(this.rows.get(t) ?? [])]));
+      for (const t of used) await this.read(t).catch(() => this.rows.delete(t));
+      this.at = Date.now();
+      if (force || JSON.stringify(used.map(t => [...(this.rows.get(t) ?? [])])) !== before) this.onChange();
+    })().finally(() => { this.busy = null; });
+    return this.busy;
+  }
+  loaded(link) { return !this.tables.has(link.table) || this.rows.has(link.table); }
+  view(link, lang) { return viewOf(link, this.tables.get(link.table), this.rows.get(link.table)?.get(link.row), this.refs, lang); }
+  async write(table, row, values) { await this.port.apply([['UpdateRecord', table, row, values]]); await this.refresh(true); }
+}

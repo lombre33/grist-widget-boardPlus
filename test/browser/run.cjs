@@ -1,0 +1,334 @@
+// L'app dans Chromium, à la vraie souris et au vrai clavier, sur la démonstration en mémoire. `node test/browser/run.cjs [mot]` ne joue que les essais dont le nom contient le mot.
+// SHOTS=1 garde des captures dans test/browser/captures/.
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+const serve = require('./serve.cjs');
+
+const only = process.argv[2] ?? '';
+const shots = path.join(__dirname, 'captures');
+const tests = [];
+const test = (name, options, fn) => tests.push({ name, options: fn ? options : {}, fn: fn ?? options });
+
+// L'app expose son état aux essais seulement ici : la page est servie telle quelle, on retrouve l'objet par la page de test.
+async function open(browser, base, { width = 1280, height = 760, theme = 'light', lang = 'fr-FR', hash = '' } = {}) {
+  const context = await browser.newContext({ viewport: { width, height }, locale: lang, colorScheme: theme, acceptDownloads: true });
+  await context.route('https://docs.getgrist.com/**', r => r.fulfill({ contentType: 'text/javascript', body: '' }));
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.stack));
+  page.on('console', m => { if (['error', 'warning'].includes(m.type())) errors.push(m.text()); });
+  await page.goto(`${base}/${hash}`);
+  await page.waitForSelector(hash === '#home' ? '.bp-board' : '.bp-node');
+  await page.waitForTimeout(350);
+  const t = {
+    page, errors, context,
+    count: type => page.locator(`.bp-node[data-type="${type}"]`).count(),
+    tool: id => page.click(`[data-id="tool-${id}"]`),
+    // Un coin vide du tableau, à droite du dessin de départ.
+    async clear() { await page.keyboard.press('Control+a'); await page.keyboard.press('Delete'); await page.waitForTimeout(60); },
+    async drag(from, to, { steps = 8 } = {}) { await page.mouse.move(...from); await page.mouse.down(); await page.mouse.move(...to, { steps }); await page.mouse.up(); await page.waitForTimeout(40); },
+    box: async (sel, n = 0) => { const b = await page.locator(sel).nth(n).boundingBox(); return { ...b, cx: b.x + b.width / 2, cy: b.y + b.height / 2 }; },
+    async shot(name) { if (!process.env.SHOTS) return; fs.mkdirSync(shots, { recursive: true }); await page.screenshot({ path: path.join(shots, `${name}.png`) }); },
+  };
+  return t;
+}
+
+test('note : double-clic, écrire, Tab pour la suivante, annuler', async t => {
+  await t.clear();
+  await t.page.mouse.dblclick(500, 300);
+  await t.page.keyboard.type('Première');
+  await t.page.keyboard.press('Tab');
+  await t.page.keyboard.type('Seconde');
+  await t.page.keyboard.press('Escape');
+  assert.equal(await t.count('note'), 2);
+  assert.deepEqual(await t.page.locator('.bp-node[data-type="note"] .bp-text').allTextContents(), ['Première', 'Seconde']);
+  await t.page.keyboard.press('Control+z');
+  assert.equal(await t.count('note'), 1);
+  await t.page.keyboard.press('Control+Shift+z');
+  assert.equal(await t.count('note'), 2);
+});
+test('déplacer, dupliquer, supprimer', async t => {
+  await t.clear();
+  await t.page.keyboard.press('n');
+  await t.page.mouse.click(500, 300);
+  await t.page.keyboard.type('A');
+  await t.page.keyboard.press('Escape');
+  const a = await t.box('.bp-node[data-type="note"]');
+  await t.drag([a.cx, a.cy], [a.cx + 200, a.cy + 60]);
+  const b = await t.box('.bp-node[data-type="note"]');
+  assert.ok(Math.abs(b.x - a.x - 200) < 8 && Math.abs(b.y - a.y - 60) < 8, 'la note suit la souris');
+  await t.page.keyboard.press('Control+d');
+  assert.equal(await t.count('note'), 2);
+  await t.page.keyboard.press('Delete');
+  assert.equal(await t.count('note'), 1);
+});
+test('forme tirée, connecteur par une ancre, lâché dans le vide : une note reliée', async t => {
+  await t.clear();
+  await t.tool('shape');
+  await t.page.keyboard.press('Escape');
+  await t.page.keyboard.press('r');
+  await t.drag([300, 250], [460, 350]);
+  await t.page.keyboard.type('Début');
+  await t.page.keyboard.press('Escape');
+  const s = await t.box('.bp-anchor-e');
+  await t.drag([s.cx, s.cy], [760, 300]);
+  await t.page.keyboard.type('Suite');
+  await t.page.keyboard.press('Escape');
+  assert.equal(await t.count('line'), 1);
+  assert.equal(await t.count('note'), 1);
+  const s2 = await t.box('.bp-anchor-s');
+  await t.page.mouse.click(s2.cx, s2.cy);
+  await t.page.keyboard.press('Escape');
+  assert.equal(await t.count('line'), 2);
+  await t.shot('connecteurs');
+});
+test('relier deux éléments avec l\'outil, puis déplacer : le connecteur suit', async t => {
+  await t.clear();
+  for (const [x, y] of [[350, 250], [800, 450]]) { await t.page.keyboard.press('n'); await t.page.mouse.click(x, y); await t.page.keyboard.type('x'); await t.page.keyboard.press('Escape'); }
+  await t.page.keyboard.press('Escape');
+  await t.page.keyboard.press('l');
+  await t.drag([350, 250], [800, 450]);
+  assert.equal(await t.count('line'), 1);
+  const d = () => t.page.locator('.bp-line-path').getAttribute('d');
+  const before = await d();
+  await t.page.keyboard.press('Escape');
+  await t.drag([800, 420], [900, 300]);
+  assert.notEqual(await d(), before);
+});
+test('lasso, grouper, aligner', async t => {
+  await t.clear();
+  await t.page.evaluate(() => { const d = new DataTransfer(); d.setData('text/plain', 'un\ndeux\ntrois\nquatre'); document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); });
+  await t.page.waitForTimeout(500);
+  assert.equal(await t.count('note'), 4);
+  await t.page.keyboard.press('Escape');
+  await t.drag([120, 90], [1150, 600]);
+  assert.equal(await t.page.locator('.bp-selected').count(), 4);
+  await t.page.keyboard.press('Control+g');
+  await t.page.keyboard.press('Escape');
+  const one = await t.box('.bp-node[data-type="note"]');
+  await t.page.mouse.click(one.cx, one.cy);
+  assert.equal(await t.page.locator('.bp-selected').count(), 4, 'un clic choisit le groupe');
+  await t.page.click('[data-id="arrange"]');
+  await t.shot('ranger');
+  await t.page.getByRole('button', { name: 'En haut', exact: true }).click();
+  const tops = new Set((await t.page.locator('.bp-node[data-type="note"]').evaluateAll(l => l.map(n => Math.round(n.getBoundingClientRect().top)))));
+  assert.equal(tops.size, 1);
+});
+test('déplacer un cadre emporte ce qu\'il contient', async t => {
+  const f = await t.box('.bp-frame-title');
+  const before = await t.box('.bp-node[data-type="note"]');
+  await t.drag([f.x + 12, f.cy], [f.x + 72, f.cy + 40]);
+  const after = await t.box('.bp-node[data-type="note"]');
+  assert.ok(Math.abs(after.x - before.x - 60) < 6 && Math.abs(after.y - before.y - 40) < 6);
+});
+test('crayon, surligneur, gomme', async t => {
+  await t.clear();
+  await t.page.keyboard.press('p');
+  await t.drag([300, 300], [500, 400]);
+  await t.drag([320, 420], [520, 320]);
+  await t.page.keyboard.press('m');
+  await t.drag([300, 480], [600, 480]);
+  assert.equal(await t.count('pen'), 3);
+  await t.shot('dessin');
+  await t.page.keyboard.press('e');
+  await t.drag([330, 470], [340, 490]);
+  assert.equal(await t.count('pen'), 2);
+});
+test('couleur, gras et taille par la barre de sélection', async t => {
+  const n = await t.box('.bp-node[data-type="note"]');
+  await t.page.mouse.click(n.cx, n.cy);
+  await t.shot('selection');
+  await t.page.click('[data-id="color"]');
+  await t.page.getByRole('button', { name: 'Violet' }).click();
+  assert.equal(await t.page.locator('.bp-selected').getAttribute('data-color'), 'purple');
+  await t.page.click('[data-id="bold"]');
+  assert.equal(await t.page.locator('.bp-selected .bp-text').evaluate(e => e.style.fontWeight), '700');
+  await t.page.click('[data-id="size"]');
+  await t.shot('taille');
+  await t.page.getByRole('button', { name: '12', exact: true }).click();
+  assert.equal(await t.page.locator('.bp-selected .bp-text').evaluate(e => e.style.fontSize), '12px');
+});
+test('notes en tâches : des lignes dans la table, des cartes sur le tableau', async t => {
+  const n = await t.box('.bp-node[data-type="note"]');
+  await t.page.mouse.click(n.cx, n.cy);
+  const cards = await t.count('card');
+  await t.page.click('[data-id="tasks"]');
+  await t.page.waitForSelector('#bp-tasks .bp-field');
+  await t.shot('taches');
+  await t.page.click('#bp-tasks .pp-modal-primary');
+  await t.page.waitForTimeout(300);
+  assert.equal(await t.count('card'), cards + 1);
+  assert.match(await t.page.locator('.bp-selected').innerText(), /À faire/);
+});
+test('changer le statut d\'une tâche depuis sa carte', async t => {
+  const p = await t.box('.bp-pill');
+  await t.page.mouse.click(p.cx, p.cy);
+  await t.page.getByRole('menuitemcheckbox', { name: 'Terminé' }).click();
+  await t.page.waitForTimeout(200);
+  assert.equal(await t.page.locator('.bp-pill').first().innerText(), 'Terminé');
+});
+test('insérer des personnes ; les fichiers sont grisés hors de la suite, avec la raison', async t => {
+  const cards = await t.count('card');
+  await t.page.keyboard.press('i');
+  await t.page.waitForSelector('#bp-insert');
+  assert.equal(await t.page.locator('.bp-insert-main .bp-btn[aria-disabled="true"]').count(), 1);
+  await t.page.getByRole('tab', { name: 'Personnes' }).click();
+  await t.page.waitForSelector('.bp-row-line');
+  await t.shot('inserer');
+  for (const n of [0, 1]) await t.page.locator('.bp-row-line input').nth(n).check();
+  await t.page.click('#bp-insert .pp-modal-primary');
+  await t.page.waitForTimeout(200);
+  assert.equal(await t.count('card'), cards + 2);
+});
+test('vote : lancer, voter, terminer, résultats', async t => {
+  await t.page.click('[data-id="workshop"]');
+  await t.shot('atelier');
+  await t.page.getByRole('menuitem', { name: 'Lancer un vote' }).click();
+  await t.page.getByRole('button', { name: '3 voix chacun' }).click();
+  await t.page.waitForSelector('.bp-banner .bp-btn');
+  const n = await t.box('.bp-node[data-type="note"]', 1);
+  await t.page.mouse.click(n.cx, n.cy);
+  await t.page.waitForTimeout(150);
+  assert.match(await t.page.locator('.bp-banner').innerText(), /il vous reste 2/);
+  assert.equal(await t.page.locator('.bp-votes-mine').count(), 1);
+  await t.shot('vote');
+  await t.page.click('[data-id="endvote"]');
+  await t.page.waitForSelector('.bp-results li');
+  assert.equal(await t.page.locator('.bp-results li').count(), 1);
+  await t.shot('resultats');
+});
+test('commentaire : écrire, répondre, résoudre', async t => {
+  const n = await t.box('.bp-node[data-type="note"]');
+  await t.page.keyboard.press('c');
+  await t.page.mouse.click(n.cx, n.cy);
+  await t.page.keyboard.type('À revoir ensemble');
+  await t.page.keyboard.press('Enter');
+  await t.page.waitForSelector('.bp-pin');
+  await t.page.click('.bp-pin');
+  await t.page.locator('.bp-thread textarea').fill('D\'accord');
+  await t.page.keyboard.press('Enter');
+  await t.page.waitForTimeout(150);
+  assert.equal(await t.page.locator('.bp-message').count(), 2);
+  await t.shot('commentaire');
+  await t.page.getByRole('button', { name: 'Marquer comme résolu' }).click();
+  await t.page.waitForTimeout(150);
+  assert.equal(await t.page.locator('.bp-pin').count(), 0);
+});
+test('minuteur et réaction', async t => {
+  await t.page.click('[data-id="workshop"]');
+  await t.page.getByRole('menuitem', { name: '5 minutes', exact: true }).click();
+  await t.page.waitForSelector('.bp-timer');
+  assert.match(await t.page.locator('.bp-timer').innerText(), /[45]:\d\d/);
+  await t.page.click('[data-id="react"]');
+  await t.page.locator('.bp-emojis button').first().click();
+  assert.equal(await t.page.locator('.bp-burst').count(), 1);
+});
+test('présenter : un cadre par écran, au clavier', async t => {
+  await t.page.click('[data-id="present"]');
+  await t.page.waitForTimeout(500);
+  assert.match(await t.page.locator('.bp-present-count').innerText(), /1 \/ 3/);
+  await t.shot('presenter');
+  await t.page.keyboard.press('ArrowRight');
+  assert.match(await t.page.locator('.bp-present-count').innerText(), /2 \/ 3/);
+  await t.page.keyboard.press('Escape');
+  await t.page.waitForTimeout(100);
+  assert.equal(await t.page.locator('.bp-top').isVisible(), true);
+});
+test('exporter en PNG, SVG, Board+ et Excalidraw, puis réimporter', async t => {
+  const out = {};
+  for (const name of ['Image PNG', 'Document PDF', 'Dessin SVG', 'Fichier Board+', 'Fichier Excalidraw']) {
+    await t.page.click('[data-id="name"]');
+    await t.page.getByRole('menuitem', { name: 'Exporter', exact: true }).click();
+    const [d] = await Promise.all([t.page.waitForEvent('download'), t.page.getByRole('menuitem', { name }).click()]);
+    out[name] = await d.path();
+    assert.ok(fs.statSync(out[name]).size > 1500, name);
+  }
+  if (process.env.SHOTS) fs.copyFileSync(out['Image PNG'], path.join(shots, 'export.png'));
+  if (process.env.SHOTS) fs.copyFileSync(out['Document PDF'], path.join(shots, 'export.pdf'));
+  const notes = await t.count('note');
+  for (const [name, as] of [['Fichier Board+', 'a.board.json'], ['Fichier Excalidraw', 'b.excalidraw']]) {
+    await t.page.setInputFiles('input[type="file"]', { name: as, mimeType: 'application/json', buffer: fs.readFileSync(out[name]) });
+    await t.page.waitForTimeout(400);
+  }
+  assert.equal(await t.count('note'), notes * 2, 'les notes du fichier Board+');
+  assert.ok(await t.count('shape') >= 8 + notes, 'les notes d\'Excalidraw sont des rectangles');
+});
+test('coller une image', async t => {
+  await t.page.setInputFiles('input[type="file"]', { name: 'x.jpg', mimeType: 'image/jpeg', buffer: fs.readFileSync(path.join(__dirname, '../../img/grist-factory-logo.jpg')) });
+  await t.page.waitForSelector('.bp-node[data-type="image"] img');
+  assert.equal(await t.count('image'), 1);
+});
+test('zoom au Ctrl + molette, garder le point sous la souris ; chercher', async t => {
+  const a = await t.box('.bp-node[data-type="note"]');
+  await t.page.mouse.move(a.x, a.y);
+  await t.page.keyboard.down('Control');
+  await t.page.mouse.wheel(0, -100);
+  await t.page.keyboard.up('Control');
+  await t.page.waitForTimeout(80);
+  const b = await t.box('.bp-node[data-type="note"]');
+  assert.ok(b.width > a.width * 1.2 && Math.abs(b.x - a.x) < 2 && Math.abs(b.y - a.y) < 2);
+  await t.page.keyboard.press('Control+f');
+  await t.page.keyboard.type('badge et');
+  await t.page.keyboard.press('Enter');
+  assert.equal(await t.page.locator('.bp-selected').count(), 1);
+});
+test('accueil : un modèle crée un tableau, un tableau vide où rien n\'est fait ne laisse rien', { hash: '#home' }, async t => {
+  await t.shot('accueil');
+  await t.page.click('[data-id="new"]');
+  await t.page.waitForSelector('.bp-hint', { state: 'visible' });
+  await t.shot('vide');
+  await t.page.click('[data-id="home"]');
+  await t.page.waitForSelector('.bp-board');
+  assert.equal(await t.page.locator('.bp-board').count(), 1);
+  await t.page.getByRole('button', { name: /Rétrospective/ }).click();
+  await t.page.waitForSelector('.bp-node[data-type="frame"]');
+  await t.page.waitForTimeout(400);
+  await t.shot('modele');
+  await t.page.click('[data-id="home"]');
+  await t.page.waitForSelector('.bp-board');
+  assert.equal(await t.page.locator('.bp-board').count(), 2);
+});
+for (const [name, options] of [['700 x 400', { width: 700, height: 400 }], ['700 x 400 sombre anglais', { width: 700, height: 400, theme: 'dark', lang: 'en-US' }], ['sombre', { theme: 'dark' }]]) {
+  test(`panneau ${name} : rien ne dépasse`, options, async t => {
+    const n = await t.box('.bp-node[data-type="note"]');
+    await t.page.mouse.click(n.cx, n.cy);
+    await t.page.waitForTimeout(100);
+    await t.shot(`panneau-${name.replace(/\W+/g, '-')}`);
+    const { width, height } = t.page.viewportSize();
+    for (const sel of ['.bp-top-left', '.bp-top-right', '.bp-toolbar', '.bp-context', '.bp-zoom']) { const b = await t.box(sel); assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.width <= width + 0.5 && b.y + b.height <= height + 0.5, `${sel} dépasse : ${JSON.stringify(b)}`); }
+    const [l, r] = [await t.box('.bp-top-left'), await t.box('.bp-top-right')];
+    assert.ok(l.x + l.width <= r.x + 0.5, 'les deux barres du haut se recouvrent');
+    await t.page.keyboard.press('?');
+    await t.page.waitForSelector('#bp-help');
+    await t.shot(`aide-${name.replace(/\W+/g, '-')}`);
+  });
+}
+
+(async () => {
+  const server = await serve();
+  const browser = await chromium.launch();
+  const base = `http://localhost:${server.address().port}`;
+  const failed = [];
+  const queue = tests.filter(x => x.name.includes(only));
+  const total = queue.length;
+  const worker = async () => {
+    for (let x = queue.shift(); x; x = queue.shift()) {
+      const t = await open(browser, base, x.options);
+      t.page.setDefaultTimeout(5000);
+      try { await x.fn(t); assert.deepEqual(t.errors, [], 'erreurs dans la page'); process.stdout.write(`ok   ${x.name}\n`); } catch (error) {
+        failed.push(x.name);
+        process.stdout.write(`RATÉ ${x.name}\n     ${String(error.message).split('\n').slice(0, 6).join('\n     ')}\n${t.errors.slice(0, 2).join('\n').slice(0, 500)}\n`);
+        fs.mkdirSync(shots, { recursive: true });
+        await t.page.screenshot({ path: path.join(shots, 'rate.png') }).catch(() => {});
+      }
+      await t.context.close();
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  await browser.close();
+  server.close();
+  process.stdout.write(`${total - failed.length} sur ${total}\n`);
+  process.exit(failed.length ? 1 : 0);
+})();

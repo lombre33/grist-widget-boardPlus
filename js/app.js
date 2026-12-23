@@ -1,0 +1,330 @@
+// L'application : le tableau ouvert, l'outil choisi, la sélection, et ce qui relie l'interface (js/ui/), l'état (js/core/store.js) et Grist (js/grist/).
+import { Autosave, guardPage } from '../kit/js/autosave.js';
+import { Dialogs } from '../kit/js/dialogs.js';
+import { GfsLink } from '../kit/js/gfs-link.js';
+import { h } from '../kit/js/dom.js';
+import { I18n } from '../kit/js/i18n.js';
+import { extentOf } from './core/svg.js';
+import { isDenied, missingTables } from './grist/port.js';
+import { isLocked, normalize, round } from './core/model.js';
+import { LINE, sizeOf, wrap } from './core/textfit.js';
+import { fromTemplate } from './core/templates.js';
+import { Store } from './core/store.js';
+import { Boards } from './grist/boards.js';
+import { BoardSync } from './grist/sync.js';
+import { CardData } from './grist/cards.js';
+import { Live } from './grist/live.js';
+import { buildLayout } from './ui/layout.js';
+import { closeFloating, openMenu } from './ui/menu.js';
+import { measure } from './ui/render.js';
+import { say } from './ui/widgets.js';
+import * as windows from './ui/windows.js';
+import { TaskWindow } from './ui/tasks.js';
+import { InsertWindow } from './ui/insert.js';
+
+const OPTIONS = Object.freeze({ noteColor: 'yellow', shape: 'rect', fill: 'paper', shapeColor: 'blue', lineColor: 'gray', route: 'elbow', end: 'arrow', penColor: 'blue', penWidth: 4, markerColor: 'yellow', snap: true, map: true });
+
+export class App {
+  constructor(root, port) {
+    Object.assign(this, { root, port, store: new Store(), sel: new Set(), tool: 'select', mode: 'home', readOnly: false, gesture: false, board: null, boards: null, failure: null, following: null, cursor: null, lastCursor: null, goneFiles: new Set(), listeners: new Map(), options: { ...OPTIONS }, me: { name: '', email: '' } });
+    this.t = (key, vars) => I18n.t(key, vars);
+    this.say = say;
+    this.sync = new BoardSync(port, this.store);
+    this.sync.author = () => this.me.name;
+    this.sync.held = key => Boolean(this.editor?.key === key || (this.pointer?.gesture && this.store.busy && this.sel.has(key)));
+    this.sync.onExtras = () => this.extras();
+    this.sync.onImages = keys => keys.forEach(k => this.renderer.draw(k));
+    this.listing = new Boards(port, () => this.me.name);
+    this.cards = new CardData(port, this.store);
+    this.cards.onChange = () => { for (const el of this.store.list()) if (el.type === 'card') this.renderer.draw(el.key); };
+    this.live = new Live({ port, sync: this.sync, me: this.me, state: () => this.presence(), onPeers: peers => this.peers(peers), onIdentity: me => { Object.assign(this.me, me); this.emit('extras'); }, onDenied: error => { if (isDenied(error)) this.setReadOnly(true); } });
+    this.autosave = new Autosave({ exists: () => Boolean(this.board?.id), write: () => this.write(), delay: 400, maxWait: 1200 });
+    this.autosave.onState(() => this.emit('save'));
+    guardPage(this.autosave);
+    buildLayout(this, root);
+    this.wire();
+  }
+  on(type, fn) { if (!this.listeners.has(type)) this.listeners.set(type, new Set()); this.listeners.get(type).add(fn); return () => this.listeners.get(type).delete(fn); }
+  emit(type) { for (const fn of this.listeners.get(type) ?? []) fn(); }
+  get lang() { return I18n.language; }
+  get editing() { return Boolean(this.editor?.key); }
+
+  wire() {
+    this.store.on(({ keys, remote }) => {
+      if (!remote) { if (this.readOnly) return; this.autosave.touch(); }
+      const gone = [...this.sel].filter(k => !this.store.has(k));
+      if (gone.length) { for (const k of gone) this.sel.delete(k); this.emit('selection'); } else if (keys?.some(k => this.sel.has(k))) this.overlay.drawSelection();
+      this.overlay.drawPins();
+      this.emit('elements');
+      this.emit('history');
+      this.hint.hidden = this.store.size > 0;
+    });
+    this.on('selection', () => { this.renderer.select(this.sel); this.overlay.drawSelection(); });
+    this.on('votes', () => this.banner.replaceChildren(...this.workshop.banner()));
+    new ResizeObserver(() => { this.camera.resize(); this.camera.onChange(); }).observe(this.stage);
+    I18n.onChange(() => { this.renderer.update(null); this.emit('language'); this.emit('selection'); this.emit('votes'); this.texts(); });
+    setInterval(() => { if (this.mode !== 'home' && !document.hidden) this.cards.refresh(); }, 20000);
+    window.addEventListener('focus', () => { if (this.mode !== 'home') this.cards.refresh(); });
+  }
+
+  // ---------- démarrer ----------
+  async start() {
+    this.texts();
+    try {
+      const stored = JSON.parse((await GfsLink.storageGet('boardplus_options')) || '{}');
+      for (const k of Object.keys(OPTIONS)) if (typeof stored[k] === typeof OPTIONS[k]) this.options[k] = stored[k];
+    } catch (error) { /* un confort : sans stockage, les réglages de départ */ }
+    if (GfsLink.context()?.lectureSeule) this.setReadOnly(true);
+    this.setMode('home');
+    await this.reload();
+    this.port.onAccess(() => { if (this.failure) this.reload(); });
+  }
+  async reload() {
+    this.failure = null;
+    this.boards = null;
+    this.emit('state');
+    try { await this.readModel(); this.boards = this.hasTables ? await this.listing.list() : []; } catch (error) { this.failure = { denied: isDenied(error) }; }
+    this.emit('state');
+  }
+  async readModel() { this.model = await this.port.model(); await this.cards.setModel(this.model); }
+  get hasTables() { return missingTables(this.model ?? []).length === 0; }
+  // Les tables de l'app : créées une fois, avec l'accord de la personne.
+  async ensureTables() {
+    if (!this.model) await this.reload();
+    if (this.failure) return false;
+    if (this.hasTables) return true;
+    const names = missingTables(this.model).map(a => a[1]).join(', ');
+    if (!(await Dialogs.confirm({ title: this.t('tables.title'), message: this.t('tables.why', { names }), confirmLabel: this.t('tables.ok') }))) return false;
+    try { await this.port.createTables(this.model); await this.readModel(); return this.hasTables; } catch (error) { this.failed(error, false); return false; }
+  }
+
+  // ---------- ouvrir, créer ----------
+  // Un tableau neuf : à l'écran tout de suite, dans le document au premier geste (un tableau où rien n'a été fait ne laisse rien).
+  async newBoard(template = null) {
+    if (this.readOnly) { say(this.t('state.readOnlyWhy')); return false; }
+    if (!(await this.ensureTables()) || !(await this.leave())) return false;
+    this.sync.draft();
+    this.board = { id: null, name: template ? this.t(`tpl.${template}`) : this.t('board.untitled'), settings: {} };
+    this.show([]);
+    if (template) { this.store.addAll(fromTemplate(template, this.t)); this.fit(null, false); }
+    return true;
+  }
+  show(list) {
+    if (list) this.store.load(list);
+    this.select([]);
+    this.setMode('edit');
+    this.extras();
+    this.camera.resize();
+    this.fit(null, false);
+    this.stage.focus({ preventScroll: true });
+    this.hint.hidden = this.store.size > 0;
+  }
+  async openBoard(board) {
+    if (!(await this.leave())) return false;
+    try {
+      await this.sync.open(board, this.model);
+      if (board.gone) { this.sync.close(); say(this.t('board.gone'), { bad: true }); await this.reload(); return false; }
+      this.board = board;
+      this.show(null);
+      this.cards.refresh(true);
+      this.live.start(board.id);
+      return true;
+    } catch (error) { this.sync.close(); this.failed(error, false); this.setMode('home'); return false; }
+  }
+  async openId(id) {
+    if (!this.boards) await this.reload();
+    const board = this.boards?.find(b => String(b.id) === String(id)) ?? (this.hasTables ? (await this.listing.list()).find(b => String(b.id) === String(id)) : null);
+    if (!board) { if (!this.failure) say(this.t('board.gone'), { bad: true }); return false; }
+    return this.openBoard(board);
+  }
+  // Quitte le tableau en cours, une fois tout écrit. Faux si Grist refuse et que la personne préfère rester.
+  async leave() {
+    if (this.editing) this.editor.stop();
+    if (this.mode === 'present') this.presenter.stop();
+    if (this.board && this.autosave.dirty && !this.readOnly && !(await this.autosave.flush())) {
+      const go = await Dialogs.confirm({ title: this.t('save.error'), message: this.t('save.leave'), confirmLabel: this.t('save.leaveAnyway'), danger: true });
+      if (!go) return false;
+    }
+    closeFloating(false);
+    this.following = null;
+    await this.live.stop();
+    this.sync.close();
+    this.board = null;
+    return true;
+  }
+  async goHome() { if (await this.leave()) { this.setMode('home'); this.store.load([]); await this.reload(); } }
+
+  // ---------- enregistrer ----------
+  async write() {
+    if (!this.board || this.readOnly) return;
+    try { await this.ensureBoard(); if (await this.sync.push()) this.live.announce(); } catch (error) {
+      if (isDenied(error)) { this.setReadOnly(true); say(this.t('state.denied'), { bad: true }); return; }
+      throw error;
+    }
+  }
+  // La ligne du tableau, créée au premier geste. Une seule création, même demandée de deux endroits à la fois.
+  ensureBoard() {
+    if (this.board.id) return Promise.resolve();
+    const { board } = this;
+    this.creating ??= this.listing.create(board.name).then(made => { Object.assign(board, { id: made.id, key: made.key, name: made.name }); if (this.board !== board) return; this.sync.adopt(board, this.model); this.live.start(board.id); this.emit('board'); }).finally(() => { this.creating = null; });
+    return this.creating;
+  }
+  saveStatus() { return this.readOnly ? 'readonly' : { saved: 'saved', error: 'error' }[this.autosave.state] ?? 'saving'; }
+  saveNow() { if (this.saveStatus() === 'saved') say(this.t('save.saved.why')); else if (!this.readOnly) this.autosave.flush(); }
+  setReadOnly(on) { if (this.readOnly === on) return; this.readOnly = on; if (on && this.editing) this.editor.stop(); this.emit('state'); this.emit('selection'); this.emit('save'); }
+  async retryWrite() { this.setReadOnly(false); if (this.board?.id) { await this.live.start(this.board.id); if (!this.readOnly) this.autosave.touch(); } }
+  failed(error, denied = true) {
+    if (isDenied(error)) { if (denied) this.setReadOnly(true); say(this.t('state.denied'), { bad: true }); return; }
+    console.warn('Board+ : une écriture a été refusée', error);
+    say(this.t('save.failed'), { bad: true });
+  }
+
+  // ---------- à plusieurs ----------
+  viewState() { const v = this.camera.view(); return [v.x, v.y, v.w, v.h].map(Math.round); }
+  presence() {
+    const c = this.cursor && [Math.round(this.cursor.x), Math.round(this.cursor.y)];
+    return { c, s: [...this.sel].slice(0, 30), v: this.viewState(), e: this.workshop.mine ?? null, k: this.workshop.calling ?? null };
+  }
+  peers(peers) {
+    this.workshop.hear(peers);
+    this.overlay.drawPeers();
+    const sig = JSON.stringify([peers.map(p => [p.client, p.name]), this.following]);
+    if (this.following) { const p = peers.find(x => x.client === this.following); if (p?.view) this.lookAt(p.view); else if (!p) this.follow(null); }
+    if (sig !== this.peerSig) { this.peerSig = sig; this.emit('peers'); }
+  }
+  lookAt([x, y, w, height]) { this.camera.fit({ x, y, w, h: height }, { max: 4, pad: [0, 0, 0, 0] }); }
+  follow(client) { if (this.following === client) return; this.following = client; if (client) this.peers(this.live.peers); this.emit('peers'); }
+  extras() {
+    this.emit('extras');
+    this.emit('votes');
+    this.stage.dataset.background = this.board?.settings?.background ?? 'dots';
+    for (const el of this.store.list()) if (['note', 'card', 'image', 'shape'].includes(el.type) && el.key !== this.editor.key) this.renderer.draw(el.key);
+    this.overlay.drawPins();
+    this.emit('selection');
+    if (this.board?.gone && this.mode !== 'home') { this.leaveGone(); }
+  }
+
+  // Une autre personne a supprimé le tableau (ou l'a mis à la corbeille) : on ne le recrée pas dans son dos.
+  async leaveGone() { this.sync.close(); this.board = null; await this.live.stop(); this.setMode('home'); this.store.load([]); say(this.t('board.goneNow'), { bad: true, sticky: true }); await this.reload(); }
+
+  // ---------- sélection, outils, vues ----------
+  canEdit() { return !this.readOnly && this.mode === 'edit'; }
+  selected() { return [...this.sel].map(k => this.store.get(k)).filter(Boolean); }
+  withGroup(key) { const el = this.store.get(key); return el?.group ? this.store.list().filter(o => o.group === el.group).map(o => o.key) : [key]; }
+  select(keys) {
+    const next = [...new Set(keys)].filter(k => this.store.has(k));
+    if (next.length === this.sel.size && next.every(k => this.sel.has(k))) return;
+    this.sel = new Set(next);
+    this.emit('selection');
+  }
+  pick(key, single = false) { this.select(single ? [key] : this.withGroup(key)); }
+  toggle(key) { const group = this.withGroup(key); this.select(this.sel.has(key) ? [...this.sel].filter(k => !group.includes(k)) : [...this.sel, ...group]); }
+  setTool(tool) {
+    if (this.readOnly && !['select', 'hand'].includes(tool)) { say(this.t('state.readOnlyWhy')); return; }
+    if (this.editing) this.editor.stop();
+    this.tool = tool;
+    this.stage.dataset.tool = tool;
+    if (!['select', 'hand'].includes(tool)) this.select([]);
+    this.emit('tool');
+  }
+  setOptions(patch) { Object.assign(this.options, patch); GfsLink.storageSet('boardplus_options', JSON.stringify(this.options)); this.emit('options'); }
+  setMode(mode) {
+    this.mode = mode;
+    this.root.dataset.mode = mode;
+    this.stage.hidden = mode === 'home';
+    closeFloating(false);
+    if (mode !== 'edit') this.setTool('select');
+    this.emit('state');
+    this.emit('selection');
+    this.overlay.drawPins();
+  }
+  fit(list = null, smooth = true) {
+    const all = list ?? this.store.list();
+    const small = this.camera.rect.width < 760;
+    this.camera.fit(extentOf(all, k => this.store.get(k)), { smooth, max: list ? 1.5 : 1.25, pad: small ? [60, 24, 24, 64] : [76, 40, 64, 84] });
+  }
+  closeMenus() { return closeFloating(); }
+  lineStyle() { const { route, end, dash } = this.options; return { route, end, ...(dash ? { dash: true } : {}) }; }
+
+  // ---------- créer et décrire ----------
+  noteAt(p, like = null) { const w = like?.w ?? 180; const tall = like?.h ?? 180; return normalize({ type: 'note', x: round(p.x - w / 2), y: round(p.y - tall / 2), w, h: tall, color: like?.color ?? this.options.noteColor, z: this.store.topZ() + 1, by: this.me.name }); }
+  #write(el) { this.store.begin(); this.store.add(el); this.setTool('select'); this.select([el.key]); this.editor.start(el.key); }
+  addNote(p, like = null) { if (this.canEdit()) this.#write(this.noteAt(p, like)); }
+  addText(p) { if (this.canEdit()) this.#write(normalize({ type: 'text', x: round(p.x), y: round(p.y - 17), w: 280, h: 34, z: this.store.topZ() + 1, by: this.me.name })); }
+  // Un texte libre : tirer un côté change sa largeur, tirer le coin change aussi la taille des lettres.
+  textBoxFor(el, handle, box) {
+    const size = handle === 'se' ? Math.max(6, Math.min(400, round(sizeOf(el, null, measure) * box.w / el.w))) : sizeOf(el, null, measure);
+    const lines = wrap(el.text, box.w - 4, size, measure, el.style.bold).length;
+    return { x: box.x, y: el.y, w: box.w, h: round(lines * size * LINE + 8), ...(handle === 'se' ? { style: { size } } : {}) };
+  }
+  titleOf(el) { return (el.type === 'card' ? this.renderer.cardContent(el).title : el.text).replace(/\s+/g, ' ').trim().slice(0, 120) || this.t(el.type === 'shape' ? `shape.${el.style.shape ?? 'rect'}` : `el.${['note', 'text', 'frame', 'pen', 'line', 'image', 'card'].includes(el.type) ? el.type : 'unknown'}`); }
+  toggleText(name) { const list = this.selected().filter(el => ['note', 'text', 'shape'].includes(el.type)); if (list.length) this.commands.style({ [name]: list.every(el => el.style[name]) ? undefined : true }, el => list.some(o => o.key === el.key)); this.emit('selection'); }
+  async describeImage(el) { const text = await Dialogs.prompt({ title: this.t('do.alt'), label: this.t('do.altLabel'), value: el.text }); if (text !== null) this.store.set(el.key, { text: text.trim() }); }
+  makeTasks(notes) { this.taskWindow ??= new TaskWindow(this); return this.taskWindow.open(notes); }
+  insert(source) { this.insertWindow ??= new InsertWindow(this); this.insertWindow.open(source); }
+  help() { windows.help(this); }
+  pickTemplate() { windows.pickTemplate(this); }
+  search() { windows.search(this, this.root.querySelector('[data-id="search"]')); }
+  openCard(el) { return windows.openCard(this, el); }
+  statusMenu(key) { windows.statusMenu(this, key); }
+
+  // ---------- menus ----------
+  selectionMenu() {
+    const { t, commands: c } = this;
+    const list = this.selected();
+    const locked = list.every(isLocked);
+    const reason = locked ? t('why.locked') : undefined;
+    return [{ label: t('do.duplicate'), icon: 'copy', key: t('key.duplicate'), reason, run: () => c.duplicate() }, { label: t('do.front'), icon: 'front', key: ']', reason, run: () => c.stack(true) }, { label: t('do.back'), icon: 'back', key: '[', reason, run: () => c.stack(false) }, null,
+      { label: t(locked ? 'do.unlock' : 'do.lock'), icon: locked ? 'unlock' : 'lock', key: t('key.lock'), run: () => c.lock(!locked) }, { label: t('do.exportSelection'), icon: 'export', run: () => this.exportMenu([...c.moving(), ...this.sel]) }, null,
+      { label: t('do.delete'), icon: 'trash', key: t('key.delete'), danger: true, reason, run: () => c.remove() }];
+  }
+  contextMenu(e, key) {
+    const at = { x: e.clientX, y: e.clientY };
+    const { t } = this;
+    if (key && !this.readOnly) { openMenu(at, this.selectionMenu(), { label: t('do.more') }); return; }
+    const reason = this.readOnly ? t('state.readOnlyWhy') : undefined;
+    const p = this.camera.toWorld(e.clientX, e.clientY);
+    openMenu(at, [{ label: t('tool.note'), icon: 'note', key: 'N', reason, run: () => this.addNote(p) }, { label: t('tool.text'), icon: 'text', key: 'T', reason, run: () => this.addText(p) }, { label: t('tool.insert'), icon: 'insert', key: 'I', reason, run: () => this.insert() }, { label: t('tool.comment'), icon: 'comment', key: 'C', reason, run: () => this.comments.compose(p) }, null,
+      { label: t('do.selectAll'), icon: 'select', key: t('key.all'), run: () => this.select(this.store.list().filter(el => !isLocked(el)).map(el => el.key)) }, { label: t('zoom.fit'), icon: 'fit', key: t('key.fit'), run: () => this.fit() }], { label: t('do.more') });
+  }
+  exportMenu(keys = null) {
+    const { t } = this;
+    const out = (format, icon = 'export') => ({ label: t(`export.${format}`), hint: t(`export.${format}.hint`), icon, run: () => this.files.export(format, keys) });
+    openMenu(keys ? this.contextbar.node : this.topbar.node.querySelector('[data-id="name"]'), [{ title: t(keys ? 'do.exportSelection' : 'board.export') }, out('png', 'image'), out('pdf', 'document'), out('svg', 'pen'), out('board', 'tableau'), out('excalidraw', 'shape'), ...(GfsLink.hosted ? [null, out('gfs', 'import')] : [])]);
+  }
+
+  // ---------- le tableau lui-même ----------
+  async renameBoard(board = this.board) {
+    const name = (await Dialogs.prompt({ title: this.t('board.rename'), label: this.t('board.name'), value: board.name }))?.trim();
+    if (!name || name === board.name) return;
+    try {
+      const open = board === this.board;
+      if (open) { board.name = name; await this.ensureBoard(); }
+      await this.listing.rename(board.id, name);
+      if (open) { board.name = name; this.live.announce(); this.emit('board'); } else await this.reload();
+    } catch (error) { this.failed(error, false); }
+  }
+  async duplicateBoard(board) {
+    try {
+      if (board === this.board && (!(await this.autosave.flush()) || !board.id)) { say(this.t(board.id ? 'save.failed' : 'board.nothing')); return; }
+      const copy = await this.listing.duplicate(board, this.t('board.copyOf', { name: board.name }));
+      if (this.mode === 'home') await this.reload(); else await this.openBoard(copy);
+      say(this.t('board.duplicated', { name: copy.name }));
+    } catch (error) { this.failed(error, false); }
+  }
+  async deleteBoard(board) {
+    if (!(await Dialogs.confirm({ title: this.t('board.deleteTitle', { name: board.name }), message: this.t('board.deleteWhy'), confirmLabel: this.t('do.delete'), danger: true }))) return;
+    try {
+      const open = board === this.board;
+      if (open) { await this.autosave.flush(); await this.live.stop(); this.sync.close(); this.board = null; this.setMode('home'); this.store.load([]); }
+      if (board.id) await this.listing.remove(board.id);
+      await this.reload();
+    } catch (error) { this.failed(error, false); }
+  }
+  async setBackground(background) { try { await this.ensureBoard(); await this.sync.saveSettings({ background }); this.live.announce(); } catch (error) { this.failed(error); } }
+  // « Toujours ouvrir ce tableau ici » : un réglage de la vue Grist, posé par un geste explicite.
+  async pinBoard() {
+    try { await this.ensureBoard(); const on = this.port.setting('board_open') === this.board.id; await this.port.saveSetting('board_open', on ? null : this.board.id); say(this.t(on ? 'board.unpinned' : 'board.pinned')); } catch (error) { this.failed(error, false); }
+  }
+  texts() { this.hint.replaceChildren(h('b', null, this.t('hint.title')), h('p', null, this.t('hint.text'))); this.stage.setAttribute('aria-label', this.t('stage.label')); }
+}

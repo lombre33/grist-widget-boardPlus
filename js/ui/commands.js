@@ -1,0 +1,143 @@
+// Ce que la personne fait à la sélection : un geste = une étape d'annulation. Chaque commande vérifie elle-même qu'elle peut écrire.
+import { align, boxOf, distribute, frameOf, lineEnds, tidy } from '../core/geometry.js';
+import { canon, cloneAll, isLocked, newKey, normalize } from '../core/model.js';
+import { extentOf } from '../core/svg.js';
+import { fromText, pack, unpack } from '../core/clipboard.js';
+
+export class Commands {
+  constructor(app) { this.app = app; this.shelf = ''; }
+  get store() { return this.app.store; }
+  get list() { return this.app.selected(); }
+  get free() { return this.list.filter(el => !isLocked(el)); }
+  #can() { return this.app.canEdit(); }
+
+  // Les clés à déplacer ensemble : la sélection, le contenu des cadres choisis et le reste de leurs groupes. Les éléments verrouillés restent.
+  moving(keys = this.app.sel) {
+    const all = this.store.list();
+    const frames = all.filter(el => el.type === 'frame');
+    const out = new Set();
+    for (const key of keys) {
+      const el = this.store.get(key);
+      if (!el || isLocked(el)) continue;
+      out.add(key);
+      if (el.type === 'frame') for (const o of all) if (!isLocked(o) && o.type !== 'line' && frameOf(o, frames)?.key === key) out.add(o.key);
+    }
+    return out;
+  }
+  #endpoint = (line, end) => { const [a, b] = lineEnds(line, k => this.store.get(k)); const p = (end === 'from' ? a : b).p; return [p.x, p.y]; };
+  #withContents(list) {
+    const keys = new Set(list.map(el => el.key));
+    for (const k of this.moving(keys)) keys.add(k);
+    for (const el of this.store.list()) if (el.type === 'line' && keys.has(el.from) && keys.has(el.to)) keys.add(el.key);
+    return [...keys].map(k => this.store.get(k)).filter(Boolean);
+  }
+
+  moveBy(dx, dy) {
+    const keys = this.moving();
+    if (!this.#can() || !keys.size) return;
+    this.store.update([...keys].map(k => this.store.get(k)).map(el => this.shifted(el, dx, dy, keys)));
+  }
+  // La nouvelle place d'un élément déplacé ; un connecteur ne bouge que par ses bouts libres.
+  shifted(el, dx, dy) {
+    if (el.type !== 'line') return { key: el.key, x: Math.round((el.x + dx) * 100) / 100, y: Math.round((el.y + dy) * 100) / 100 };
+    const style = {};
+    if (!el.from && el.style.p1) style.p1 = [el.style.p1[0] + dx, el.style.p1[1] + dy];
+    if (!el.to && el.style.p2) style.p2 = [el.style.p2[0] + dx, el.style.p2[1] + dy];
+    return { key: el.key, style };
+  }
+  remove() {
+    const keys = this.free.map(el => el.key);
+    if (!this.#can() || !keys.length) return;
+    this.store.remove(keys);
+    this.app.select([]);
+  }
+  duplicate() {
+    if (!this.#can() || !this.free.length) return;
+    const copies = cloneAll(this.#withContents(this.free), { dx: 24, dy: 24, zFrom: this.store.topZ(), endpoint: this.#endpoint });
+    this.store.addAll(copies);
+    this.app.select(copies.map(el => el.key));
+  }
+  patch(fn, filter = () => true) {
+    if (!this.#can()) return;
+    this.store.update(this.free.filter(filter).map(el => ({ key: el.key, ...fn(el) })));
+  }
+  style(style, filter) { this.patch(() => ({ style }), filter); }
+  lock(on) {
+    if (!this.#can()) return;
+    this.store.update(this.list.map(el => ({ key: el.key, style: { locked: on || undefined } })));
+    this.app.emit('selection');
+  }
+  group() { if (this.free.length > 1) { const g = newKey(); this.patch(() => ({ group: g })); } }
+  ungroup() { this.patch(() => ({ group: '' })); }
+  stack(front) {
+    const list = [...this.free].sort((a, b) => a.z - b.z);
+    if (!this.#can()) return;
+    const base = front ? this.store.topZ() + 1 : this.store.bottomZ() - list.length;
+    this.store.update(list.map((el, i) => ({ key: el.key, z: base + i })));
+  }
+  arrange(how) {
+    const list = this.free.filter(el => el.type !== 'line');
+    if (!this.#can() || list.length < 2) return;
+    const moves = how === 'tidy' ? tidy(list) : how === 'spreadX' ? distribute(list, 'x') : how === 'spreadY' ? distribute(list, 'y') : align(list, how);
+    this.store.update(moves);
+  }
+  undo() { if (this.app.editing) this.app.editor.stop(); this.#travel(this.store.undo()); }
+  redo() { this.#travel(this.store.redo()); }
+  #travel(keys) { if (!keys || !this.app.canEdit()) return; this.app.select(keys.filter(k => this.store.has(k))); }
+
+  // ---------- presse-papiers ----------
+  copy(event) {
+    const list = this.#withContents(this.list);
+    if (!list.length) return false;
+    const plain = list.map(el => { const c = { ...el }; if (el.type === 'line') { c.style = { ...el.style, p1: this.#endpoint(el, 'from'), p2: this.#endpoint(el, 'to') }; } return c; });
+    this.shelf = pack(plain);
+    event?.clipboardData?.setData('text/plain', list.map(el => el.text).filter(Boolean).join('\n') || ' ');
+    event?.clipboardData?.setData('application/x-boardplus', this.shelf);
+    event?.clipboardData?.setData('text/html', '');
+    return true;
+  }
+  async paste(data) {
+    if (!this.#can()) return;
+    const files = [...(data.files ?? [])].filter(f => f.type.startsWith('image/'));
+    if (files.length) { await this.app.files.addImages(files); return; }
+    const own = unpack(data.getData('application/x-boardplus')) ?? null;
+    if (own) { this.drop(cloneAll(own, { endpoint: this.#endpoint })); return; }
+    this.drop(fromText(data.getData('text/plain'), { color: this.app.options.noteColor, by: this.app.me.name }));
+  }
+  // Pose une liste d'éléments au milieu de l'écran (ou autour de `at`), et la choisit.
+  drop(list, at = null) {
+    if (!list.length || !this.#can()) return [];
+    const map = new Map(list.map(el => [el.key, el]));
+    const u = extentOf(list, k => map.get(k));
+    const c = at ?? this.app.camera.center;
+    const dx = Math.round(c.x - u.x - u.w / 2);
+    const dy = Math.round(c.y - u.y - u.h / 2);
+    const top = this.store.topZ();
+    const placed = list.map((el, i) => normalize({ ...el, ...this.shifted(el, dx, dy), z: top + i + 1, style: canon({ ...el.style, ...(el.type === 'line' ? this.shifted(el, dx, dy).style : {}) }) }));
+    this.store.addAll(placed);
+    this.app.select(placed.map(el => el.key));
+    this.app.setTool('select');
+    if (u.w * this.app.camera.z > this.app.camera.rect.width || u.h * this.app.camera.z > this.app.camera.rect.height) this.app.fit(placed);
+    return placed;
+  }
+  // Une forme reliée, posée à côté de l'élément du côté `side` (clic sur un point bleu, ou Ctrl + flèche).
+  sprout(el, side) {
+    if (!this.#can()) return null;
+    const [dx, dy] = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] }[side];
+    const gap = 80;
+    const card = el.type === 'card' || el.type === 'image' || el.type === 'frame' || el.type === 'text';
+    const base = card ? { type: 'note', w: 180, h: 180, color: this.app.options.noteColor, style: {} } : { type: el.type, w: el.w, h: el.h, color: el.color, style: { ...el.style, locked: undefined } };
+    const box = { ...base, x: el.x + el.w / 2 - base.w / 2 + dx * (el.w / 2 + base.w / 2 + gap), y: el.y + el.h / 2 - base.h / 2 + dy * (el.h / 2 + base.h / 2 + gap) };
+    const busy = b => this.store.list().some(o => o.type !== 'frame' && o.type !== 'line' && Math.abs(boxOf(o).x - b.x) < b.w * 0.6 && Math.abs(boxOf(o).y - b.y) < b.h * 0.6);
+    for (let i = 0; busy(box) && i < 20; i++) { if (dx) box.y += base.h + 24; else box.x += base.w + 24; }
+    const opposite = { n: 's', s: 'n', e: 'w', w: 'e' }[side];
+    let made = null;
+    this.store.run(s => {
+      made = s.add({ ...box, z: s.topZ() + 1, by: this.app.me.name });
+      s.add({ type: 'line', from: el.key, to: made.key, z: s.topZ() + 1, style: { ...this.app.lineStyle(), s1: side, s2: opposite } });
+    });
+    this.app.select([made.key]);
+    this.app.editor.start(made.key);
+    return made;
+  }
+}
