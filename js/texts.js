@@ -1,5 +1,6 @@
 // Tous les textes de l'app, le français et l'anglais côte à côte (vouvoiement). Les noms de la suite passent par {nom.gfs} et {nom.suite} (marque blanche).
 import { DESIGN_ROWS } from './texts-design.js';
+import { FOREIGN_ROWS } from './texts-foreign.js';
 import { IDEA_ROWS } from './texts-ideas.js';
 import { REPORT_ROWS } from './texts-report.js';
 import { TABLE_ROWS } from './texts-tables.js';
@@ -200,7 +201,7 @@ const ROWS = [
   ['tasks.status.1', 'À faire', 'To do'], ['tasks.status.2', 'En cours', 'In progress'], ['tasks.status.3', 'Terminé', 'Done'],
 
   // ---------- fichiers ----------
-  ['import.bad', '« {name} » n\'est ni une image, ni un tableau Board+ ou Excalidraw, ni une carte mentale que Board+ sait lire.', '“{name}” is not an image, a Board+ or Excalidraw board, or a mind map Board+ can read.'], ['import.broken', '« {name} » est abîmé ou trop gros : rien n\'a été importé.', '“{name}” is damaged or too large: nothing was imported.'], ['import.empty', '« {name} » ne contient aucun élément.', '“{name}” contains no items.'], ['import.done', '{n} {n|élément importé|éléments importés}.', '{n} {n|item|items} imported.'],
+  ['import.bad', '« {name} » n\'est ni une image, ni un tableau, un schéma ou une carte mentale que Board+ sait lire.', '“{name}” is not an image, or a board, diagram or mind map Board+ can read.'], ['import.broken', '« {name} » est abîmé ou trop gros : rien n\'a été importé.', '“{name}” is damaged or too large: nothing was imported.'], ['import.empty', '« {name} » ne contient aucun élément.', '“{name}” contains no items.'], ['import.done', '{n} {n|élément importé|éléments importés}.', '{n} {n|item|items} imported.'],
   ['export.png', 'Image PNG', 'PNG image'], ['export.png.hint', 'À coller dans un document ou un message', 'To paste into a document or a message'], ['export.pdf', 'Document PDF', 'PDF document'], ['export.pdf.hint', 'Une page par cadre', 'One page per frame'], ['export.svg', 'Dessin SVG', 'SVG drawing'], ['export.svg.hint', 'Net à toutes les tailles', 'Sharp at any size'], ['export.board', 'Fichier Board+', 'Board+ file'], ['export.board.hint', 'Pour le reprendre dans un autre document', 'To reopen it in another document'], ['export.excalidraw', 'Fichier Excalidraw', 'Excalidraw file'], ['export.excalidraw.hint', 'Format ouvert, modifiable ailleurs', 'Open format, editable elsewhere'], ['export.gfs', 'Ranger le PDF dans {nom.gfs}', 'Save the PDF to {nom.gfs}'], ['export.gfs.hint', 'Avec les fichiers du document', 'With the document\'s files'],
   ['export.mind', 'Carte mentale…', 'Mind map…'], ['export.mind.hint', 'OPML, Markdown, XMind, FreeMind, Mermaid', 'OPML, Markdown, XMind, FreeMind, Mermaid'], ['export.empty', 'Il n\'y a rien à exporter pour l\'instant.', 'There is nothing to export yet.'], ['export.other', 'Board+ ne sait pas fabriquer ce format.', 'Board+ cannot make this format.'], ['export.failed', 'L\'export n\'a pas abouti. Essayez avec moins d\'éléments ou un autre format.', 'The export failed. Try fewer items or another format.'], ['export.stored', 'Le PDF est rangé avec les fichiers du document.', 'The PDF is saved with the document\'s files.'],
 
@@ -223,7 +224,7 @@ const ROWS = [
 ];
 // En français, un signe double ne passe pas seul à la ligne : son espace est insécable.
 const tight = s => s.replace(/ (?=[»?!:;%])/g, '\u00a0').replace(/« /g, '«\u00a0');
-export const TEXTS = Object.freeze(Object.fromEntries([...ROWS, ...DESIGN_ROWS, ...IDEA_ROWS, ...REPORT_ROWS, ...TABLE_ROWS, ...TAG_ROWS, ...TALK_ROWS].map(([key, fr, en]) => [key, { fr: tight(fr), en }])));
+export const TEXTS = Object.freeze(Object.fromEntries([...ROWS, ...DESIGN_ROWS, ...IDEA_ROWS, ...REPORT_ROWS, ...TABLE_ROWS, ...TAG_ROWS, ...TALK_ROWS, ...FOREIGN_ROWS].map(([key, fr, en]) => [key, { fr: tight(fr), en }])));
 
 // Les textes de la démonstration (js/demo.js).
 export const DEMO = Object.freeze({

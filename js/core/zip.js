@@ -1,10 +1,10 @@
-// Lire et écrire une archive zip (les fichiers .xmind), avec ce que le navigateur a déjà : aucune bibliothèque. La lecture a des plafonds, pour qu'une petite archive piégée ne remplisse pas la mémoire.
+// Lire et écrire une archive zip (.xmind, .vsdx, .xlsx), avec ce que le navigateur a déjà : aucune bibliothèque. La lecture a des plafonds, pour qu'une petite archive piégée ne remplisse pas la mémoire.
 const LIMITS = { files: 200, bytes: 20 * 1024 * 1024 };
 const table = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
 export function crc32(bytes) { let c = 0xffffffff; for (const b of bytes) c = table[(c ^ b) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
 export const isZip = b => b[0] === 0x50 && b[1] === 0x4b && b[2] === 3 && b[3] === 4;
 
-async function inflate(bytes, room) {
+export async function inflate(bytes, room = LIMITS.bytes) {
   const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
   const parts = [];
   let size = 0;

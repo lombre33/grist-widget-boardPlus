@@ -1,25 +1,25 @@
-// Fichiers : poser des images, exporter le tableau (PNG, SVG, Board+, Excalidraw), en importer un.
+// Fichiers : poser des images, exporter le tableau (PNG, SVG, Board+, Excalidraw), en importer un. Les formats des autres outils passent par exchange.js.
 import { AttachWindow } from './attach.js';
 import { h } from '../../kit/js/dom.js';
 import { GfsLink } from '../../kit/js/gfs-link.js';
 import { readMap } from '../core/mindread.js';
 import { cloneAll, newKey, normalize } from '../core/model.js';
 import { MARK, unpack } from '../core/clipboard.js';
-import { isTable } from '../core/table.js';
-import { isKanban } from '../core/kanban.js';
-import { fromExcalidraw, toExcalidraw } from '../core/excalidraw.js';
-import { inFrame } from '../core/geometry.js';
 import { slidesOf } from '../core/slides.js';
+import { WRITERS } from '../core/foreign/index.js';
+import { toExcalidraw } from '../core/excalidraw.js';
+import { inFrame } from '../core/geometry.js';
 import { canPicture, pictured } from '../core/video.js';
 import { toSvg } from '../core/svg.js';
 import { isSheet } from '../core/design.js';
+import { Exchange } from './exchange.js';
 import { measure } from './render.js';
 import { isPdf, PdfWindow } from './pdf-in.js';
 import { say } from './widgets.js';
 
 const SIDE = 1600; // une photo est réduite : elle vit dans une cellule de Grist
 const HEAVY = 1_400_000; // signes de la donnée écrite
-const TYPES = 'image/*,.excalidraw,.json,application/json,.opml,.xmind,.mm,.mmd,.md,.markdown,.pdf,application/pdf';
+const TYPES = 'image/*,.excalidraw,.json,application/json,.opml,.xmind,.mm,.mmd,.md,.markdown,.pdf,application/pdf,.drawio,.dio,.xml,.vsdx,.vsdm,.vdx,.csv,.tsv,.xlsx,.zip,.bpmn,.canvas,.mermaid,.svg';
 const MAP = /\.(opml|xmind|mm|mmd|mermaid|md|markdown|txt|xml)$/i;
 const PIXELS = 6000; // le plus grand côté d'un PNG exporté
 const slug = name => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'board';
@@ -52,23 +52,27 @@ function download(blob, name) {
 export class Files {
   constructor(app) {
     this.app = app;
+    this.exchange = new Exchange(app);
     this.input = h('input', { type: 'file', class: 'bp-hidden', multiple: true, accept: TYPES, tabindex: -1, 'aria-hidden': 'true', on: { change: () => { const list = [...this.input.files]; this.input.value = ''; this.dropped(list, this.at); } } });
   }
-  pick(kind = '', at = null) { this.at = at; this.input.accept = kind === 'image' ? 'image/*' : kind === 'pdf' ? '.pdf,application/pdf' : TYPES; this.input.click(); }
+  pick(kind = '', at = null) { this.at = at; this.kind = kind; this.input.accept = kind === 'image' ? 'image/*' : kind === 'pdf' ? '.pdf,application/pdf' : TYPES; this.input.click(); }
 
   async dropped(files, at = null) {
     const { app } = this;
     if (app.readOnly) { say(app.t('state.readOnlyWhy')); return; }
-    const images = files.filter(f => f.type.startsWith('image/'));
     if (files.some(f => /^(video|audio)\//.test(f.type))) say(app.t('video.file'), { bad: true, sticky: true });
     const pdf = files.find(isPdf);
     if (pdf) this.addPdf(pdf, at);
-    const others = files.filter(f => !images.includes(f) && !isPdf(f) && !/^(video|audio)\//.test(f.type));
+    const kept = files.filter(f => !isPdf(f) && !/^(video|audio)\//.test(f.type));
+    // Choisi comme image, un SVG reste une image ; sinon, un schéma en SVG devient modifiable.
+    const asked = this.kind === 'image';
+    this.kind = '';
+    const { images, boards: others } = asked ? { images: kept.filter(f => f.type.startsWith('image/')), boards: [] } : await this.exchange.sort(kept);
     if (!images.length && !others.length) return;
-    if (app.mode === 'home') { if (!images.length && others.length) { await this.importBoard(others.shift()); } else if (!(await app.newBoard(null))) return; }
+    if (app.mode === 'home') { if (!images.length && others.length) { const first = others.shift(); await this.importBoard(first.file, first); } else if (!(await app.newBoard(null))) return; }
     if (!app.board) return;
     if (images.length) await this.addImages(images, at);
-    for (const f of others) await this.importFile(f, at);
+    for (const f of others) await this.importFile(f.file, at, f);
   }
   addPdf(file, at = null) { this.pdfWindow ??= new PdfWindow(this.app); return this.pdfWindow.open(file, at); }
   // `origin` : d'où vient l'image d'une page de Publipostage+, pour la refaire plus tard (js/ui/page-live.js).
@@ -102,11 +106,13 @@ export class Files {
   // Le contenu d'un fichier Board+, Excalidraw ou de carte mentale, ou null après l'avoir dit : rien n'est créé pour un fichier illisible, ni quand la personne renonce.
   async readBoard(file) {
     const { t } = this.app;
+    const foreign = await this.exchange.read(file);
+    if (foreign !== undefined) return foreign;
     if (MAP.test(file.name)) return this.readMind(file);
     let doc;
-    try { doc = JSON.parse(await file.text()); } catch (error) { say(t('import.bad', { name: file.name }), { bad: true }); return null; }
-    const own = doc?.[MARK] ? { elements: unpack(JSON.stringify(doc)), images: Object.entries(doc.images ?? {}).map(([key, data]) => ({ key, data })) } : fromExcalidraw(doc);
-    if (!own?.elements?.length) { say(t(own ? 'import.empty' : 'import.bad', { name: file.name }), { bad: true }); return null; }
+    try { doc = JSON.parse(await file.text()); } catch (error) { return this.exchange.bad(file); }
+    const own = doc?.[MARK] ? { elements: unpack(JSON.stringify(doc)), images: Object.entries(doc.images ?? {}).map(([key, data]) => ({ key, data })) } : await this.exchange.json(doc);
+    if (!own?.elements?.length) return this.exchange.bad(file, own ? 'import.empty' : 'import.bad');
     return own;
   }
   async readMind(file) {
@@ -117,8 +123,7 @@ export class Files {
     // Un texte sans titre ni liste : une note, plutôt qu'un refus.
     const text = /\.(md|markdown|txt)$/i.test(file.name) ? (await file.text()).trim() : '';
     if (text) return { elements: [{ ...this.app.noteAt({ x: 0, y: 0 }), w: 320, h: 320, text: text.slice(0, 5000), style: { align: 'left' } }], images: [] };
-    say(t('import.bad', { name: file.name }), { bad: true });
-    return null;
+    return this.exchange.bad(file);
   }
   // La carte lue, posée comme la personne le choisit dans l'aperçu.
   async layMap(map, name) {
@@ -131,15 +136,16 @@ export class Files {
   }
   async placeMap(map, name) { const own = await this.layMap(map, name); return own ? this.place(own) : false; }
   // Un tableau neuf fait du fichier, à son nom.
-  async importBoard(file) {
-    const own = await this.readBoard(file);
+  async importBoard(file, { own = null, drawn = false } = {}) {
+    own ??= await this.readBoard(file);
     if (!own || !(await this.app.newBoard())) return false;
-    this.app.board.name = file.name.replace(/(\.board)?\.\w+$/, '') || this.app.board.name;
+    this.app.board.name = file.name.replace(/(\.board|\.drawio|\.dio)?\.\w+$/i, '') || this.app.board.name;
     this.app.emit('state');
-    return this.place(own);
+    return this.place(own, null, drawn ? file : null);
   }
-  async importFile(file, at) { const own = await this.readBoard(file); return own ? this.place(own, at) : false; }
-  async place(own, at) {
+  async importFile(file, at, { own = null, drawn = false } = {}) { own ??= await this.readBoard(file); return own ? this.place(own, at, drawn ? file : null) : false; }
+  // `source` : le SVG d'où vient le dessin, que la personne peut préférer garder en image.
+  async place(own, at, source = null) {
     const { app } = this;
     const fresh = new Map(own.images.filter(i => /^data:image\/(png|jpeg|webp|gif);base64,/.test(i.data)).map(i => [i.key, { key: newKey(), data: i.data }]));
     const elements = cloneAll(own.elements, { uses: app.commands.uses }).map(el => (el.style.image ? { ...el, style: { ...el.style, image: fresh.get(el.style.image)?.key ?? el.style.image } } : el));
@@ -147,7 +153,7 @@ export class Files {
     const placed = app.commands.drop(elements, at ?? app.commands.beside(elements));
     app.stage.focus({ preventScroll: true });
     app.fit(placed);
-    say(app.t('import.done', { n: elements.length }));
+    this.exchange.tell(own, placed.length, { keepImage: source && (() => { app.store.run(s => s.remove(placed.map(el => el.key))); this.addImages([source], at); }) });
     return true;
   }
 
@@ -229,7 +235,8 @@ export class Files {
       else if (format === 'jpg') download(await this.bitmap(seen, sheet, 'image/jpeg'), `${name}.jpg`);
       else if (format === 'pdf') download(await this.pdf(seen), `${name}.pdf`);
       else if (format === 'svg') { await this.ready(seen); download(new Blob([app.fonts.dress(this.svg(seen, sheet).svg)], { type: 'image/svg+xml' }), `${name}.svg`); }
-      else if (format === 'excalidraw') download(json(toExcalidraw(seen, { get: k => app.store.get(k), imageOf: el => app.sync.images.get(el.style.image), textOf: el => (el.type === 'activity' ? app.activities.asText(el) : isTable(el) || isKanban(el) ? app.renderer.cardContent(el).lines.join('\n') : app.titleOf(el)) })), `${name}.excalidraw`);
+      else if (format === 'excalidraw') download(json(toExcalidraw(seen, { get: k => app.store.get(k), imageOf: el => app.sync.images.get(el.style.image), textOf: el => this.exchange.textOf(el) })), `${name}.excalidraw`);
+      else if (WRITERS[format]) download(await this.exchange.write(format, seen), `${name}.${WRITERS[format].ext}`);
       else download(this.boardFile(list), `${name}.board.json`);
     } catch (error) { say(t('export.failed'), { bad: true }); }
   }

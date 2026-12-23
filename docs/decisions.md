@@ -80,6 +80,21 @@ Les choix pris en autonomie le 23/12/2026, avec leur raison. Chacun peut être r
 
 Le format Excalidraw est lu et écrit ; son moteur n'est pas utilisé. tldraw est écarté (licence).
 
+## Autres outils
+
+Lecteurs et écrivains : `js/core/foreign/`, sans bibliothèque ; `js/ui/exchange.js` les relie à l'écran. Vérifié dans l'aide de chaque outil le 23/12/2026 :
+
+| Outil | Ce qui sort | Ce qui entre |
+|---|---|---|
+| Lucidchart, Lucidspark | SVG, CSV, JSON, BPMN ; Visio pour Lucidchart en formule payante ([export](https://help.lucid.co/hc/en-us/articles/16324571257492-Export-or-print-a-Lucid-document)). Le JSON et le CSV n'ont [ni place ni couleur](https://community.lucid.co/community-news-and-announcements-9/now-live-export-any-lucid-document-to-json-13121) | Visio et draw.io dans Lucidchart ([import](https://help.lucid.co/hc/en-us/articles/16389149809428)), CSV en notes dans Lucidspark ([aide](https://help.lucid.co/hc/en-us/articles/15178812313492)) |
+| Miro | CSV, SVG, PDF ([export](https://help.miro.com/hc/articles/360017572754)) | Visio, selon la formule ([aide](https://help.miro.com/hc/articles/11840840023058)) |
+| Klaxoon | Excel et CSV des idées, sans place ([aide](https://help.klaxoon.com/hc/en-us/articles/32682057422354)) | Des documents seulement |
+
+- **Un SVG se lit par sa géométrie**, pas par l'outil qui l'a fait : formes reconnues à leur tracé, traits dont les bouts touchent une forme, textes au milieu d'une forme. Rien n'en est repris tel quel : ni script, ni adresse, ni police ; un dessin trop libre est réécrit, tracés et couleurs seuls, puis posé en image. Quand il y a plus de dessins que de formes, le fichier entier reste une image.
+- **Lucid n'écrit aucun texte dans son SVG** : chaque lettre est un dessin réutilisé. Le CSV ou le JSON déposé avec lui donne les textes ; un bloc et son texte ont le même motif de lettres répétées, ce qui donne l'alphabet du fichier.
+- **Pas d'export `.lucid`** : ce format n'entre que par l'API de Lucid, avec un compte ; Visio et draw.io y entrent par un menu.
+- Essayé sur de vrais fichiers : un tableau Lucidspark (SVG, CSV, JSON), trois `.vdx` et deux CSV de Lucidchart, un `.vsdx` de Visio, sept `.vsdx` d'autres outils, un SVG de Graphviz (62 flèches sur 62 rattachées). Nos `.vsdx` s'ouvrent dans LibreOffice. Pas essayé : nos fichiers dans Lucidchart, Miro, draw.io et Visio eux-mêmes ; un vrai export de Miro, Klaxoon, Mural ou FigJam ; un vrai `.drawio`.
+
 ## Mesuré
 
 Tableau de 2 000 éléments (23/12/2026, 0.16.0, `test/perf/`), dans Chromium sans carte graphique : 17 ms par image au milieu, en déplaçant, en zoomant et en glissant tout ; pire image entre 33 et 133 ms. Dans un vrai Grist 1.7.19 en local : tout enregistrer 0,8 s, ouvrir le tableau 0,2 s, déplacer les 2 000 éléments 0,6 s. « Un élément par ligne » tient donc à cette taille.

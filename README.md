@@ -52,6 +52,7 @@ Au premier tableau, Board+ demande votre accord avant de créer ses tables (`Boa
 - **Télécharger depuis l'explorateur de la suite** : un tableau donne son fichier Board+ (`.json`, que « Importer » rouvre) et son PDF, seul ou avec tout un dossier.
 - **Relier au web ou à un élément** : un autre élément du même tableau, ou une adresse sur une note, une forme, un texte ou une image ; sa pastille l'ouvre.
 - **Exporter et importer** : PNG, PDF, SVG, fichier Board+, format Excalidraw. Le PDF est fait de tracés et de lettres : net à toute taille, ses textes se cherchent et se copient, ses liens se cliquent.
+- **Venir d'un autre outil, y repartir** : draw.io et Visio (`.vsdx`) dans les deux sens, Excalidraw, canevas d'Obsidian ; Lucidchart et Lucidspark (SVG avec CSV ou JSON déposés ensemble, Visio), idées de Klaxoon, Miro, Mural et FigJam en CSV ou Excel, BPMN, organigrammes Mermaid. Tout autre SVG de schéma redevient des formes, des flèches et des textes modifiables. Ce qui n'a pas pu être repris est dit ; « Venir d'un autre outil », dans le menu du tableau, explique comment faire outil par outil.
 - **Cartes mentales** : importer et exporter OPML, Markdown, FreeMind et Freeplane, XMind (récent, et 8 en lecture), Mermaid. Un plan collé devient une carte ; à l'export, l'arbre se retrouve dans les connecteurs. À la souris : le « + » en pointillé au bord d'un sujet, ou « Sous-sujet » et « Sujet à côté » dans la barre ; le rond − ou + replie les enfants de son côté seulement. Au clavier : D pour une carte, Tab pour un enfant, Entrée pour un frère, F2 pour écrire, − et + pour replier et déplier ; l'arbre reste rangé tant que vous ne déplacez rien à la main.
 - **Zoomer** de 1 % à 1600 % : ce qu'on crée garde une taille lisible au zoom du moment.
 
@@ -94,6 +95,7 @@ Dans le navigateur (`localStorage`), seulement des choix d'affichage, jamais le 
 - Répondre demande le droit de modifier le document.
 - Le direct passe par la table `Board_Live`, relue plusieurs fois par seconde quand quelqu'un d'autre est là : un geste arrive chez l'autre en un tiers de seconde environ (mesuré dans Grist sur une même machine), pas instantanément. À trois ou plus au même instant dans la même note, un mot peut très rarement apparaître deux fois.
 - Une image est réduite à 1 600 px de côté et gardée dans une cellule.
+- Un tableau venu d'un autre outil est refait avec les formes d'ici : une flèche s'accroche au milieu d'un côté et recalcule ses coudes, une forme trop libre devient une petite image, un dégradé une couleur. Les exports CSV et JSON de Lucid, le CSV de Klaxoon ne disent aucune place.
 - Une carte mentale importée laisse de côté les icônes, les étiquettes et les accolades de résumé ; l'aperçu les compte avant de poser quoi que ce soit.
 - Sans l'extension « Polices libres », les polices sont celles du poste : un même texte peut varier un peu d'un ordinateur à l'autre.
 - Dans un PDF, la police du système devient Helvetica, à la même largeur. Une autre police du poste, un émoji ou un alphabet non latin passe en image à 300 points par pouce ; son texte reste cherchable. Les ombres aussi sont des images.

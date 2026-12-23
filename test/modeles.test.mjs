@@ -6,6 +6,7 @@ import { foldFrame, hiddenOf, movesOf, rootOf } from '../js/core/branch.js';
 import { pack, unpack } from '../js/core/clipboard.js';
 import { isSheet } from '../js/core/design.js';
 import { fromExcalidraw, toExcalidraw } from '../js/core/excalidraw.js';
+import { fromJson, readForeign, readSvg, WRITERS } from '../js/core/foreign/index.js';
 import { align, boxOf, distribute, inFrame, linePath, readingOrder, resizeBox, tidy } from '../js/core/geometry.js';
 import { hiddenHeads, hideMoves, showMoves } from '../js/core/hide.js';
 import { readMap } from '../js/core/mindread.js';
@@ -158,6 +159,19 @@ const OPERATIONS = {
     const back = fromExcalidraw(JSON.parse(JSON.stringify(toExcalidraw(list, { get: getter(list), imageOf: sinks.imageOf, textOf: el => el.text }))));
     sound(back.elements, 'relu d\'Excalidraw');
     const words = back.elements.map(el => el.text).join('\n'); for (const el of list.filter(o => ['note', 'text', 'shape'].includes(o.type) && o.text)) assert.ok(words.includes(el.text.split('\n')[0]), `« ${el.text} » perdu`);
+  },
+  async 'les autres outils, relus'(list) {
+    const words = list.filter(o => ['note', 'text', 'shape'].includes(o.type) && o.text);
+    for (const [format, w] of Object.entries(WRITERS)) {
+      const data = w.write(list, { get: getter(list), imageOf: sinks.imageOf, name: 'Essai' });
+      const raw = data instanceof Uint8Array ? data : new TextEncoder().encode(typeof data === 'string' ? data : JSON.stringify(data));
+      const back = format === 'canvas' ? fromJson(JSON.parse(new TextDecoder().decode(raw))) : await readForeign(raw, `x.${w.ext}`);
+      if (!words.length && !back?.elements.length) continue;
+      sound(back.elements, `relu de ${format}`);
+      const all = back.elements.map(el => el.text).join('\n'); for (const el of words) assert.ok(all.includes(el.text.split('\n')[0]), `${format} : « ${el.text} » perdu`);
+    }
+    const drawn = readSvg(toSvg(list, { get: getter(list), ...sinks }).svg);
+    if (drawn) sound(drawn.elements, 'relu du SVG');
   },
   async 'la carte mentale, écrite et relue dans chaque format'(list) {
     const map = toMap(list, { textOf: el => el.text || el.type, loose: 'Hors carte', title: 'Tableau' });

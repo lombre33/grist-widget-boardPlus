@@ -6,6 +6,7 @@ import { below, foldFrame, hiddenOf, kinship } from '../js/core/branch.js';
 import { hiddenHeads, hideMoves, showMoves } from '../js/core/hide.js';
 import { pack, unpack } from '../js/core/clipboard.js';
 import { fromExcalidraw, toExcalidraw } from '../js/core/excalidraw.js';
+import { fromJson, readForeign, readSvg, WRITERS } from '../js/core/foreign/index.js';
 import { isCalendar, monthView } from '../js/core/calendar.js';
 import { freeTable, isFree, isLive, liveView } from '../js/core/table.js';
 import { isKanban, kanbanView } from '../js/core/kanban.js';
@@ -114,6 +115,21 @@ const OPERATIONS = {
     s.update(hideMoves(['box'], s.list(), s.kin)); assert.ok(s.away.has('k1') && s.away.has('box')); assert.deepEqual(all(), ['box']);
     s.add(normalize({ key: 'new', type: 'note', x: el.x, y: el.y, w: 20, h: 20 })); assert.ok(!s.hidden.has('new'));
     s.remove(['box']); assert.ok(all().includes('k1'), 'sans son cadre, il reste dans la liste'); s.update(showMoves(all(), s.list())); assert.equal(s.away.size, 0);
+  },
+  // draw.io, Visio, CSV, canevas, et notre propre SVG relu en éléments : rien d'impossible, les textes des notes et des formes au complet, le lien entre les deux éléments gardé.
+  async 'les autres outils, relus'(list) {
+    const ctx = { get: getter(list), imageOf: sinks.imageOf, name: 'Essai' };
+    const texts = list.filter(el => ['note', 'shape', 'text'].includes(el.type) && el.text).map(el => el.text);
+    for (const [format, w] of Object.entries(WRITERS)) {
+      const data = w.write(list, ctx);
+      const raw = data instanceof Uint8Array ? data : new TextEncoder().encode(typeof data === 'string' ? data : JSON.stringify(data));
+      const own = format === 'canvas' ? fromJson(JSON.parse(new TextDecoder().decode(raw))) : await readForeign(raw, `x.${w.ext}`);
+      own.elements.forEach(finite);
+      for (const t of texts) assert.ok(own.elements.some(el => el.text.includes(t.trim())), `${format} : ${t}`);
+      if (format !== 'csv' && list.some(el => el.type === 'line') && !(w.skips ?? ['hologram']).includes(list[0].type)) assert.ok(own.elements.some(el => el.type === 'line'), format);
+    }
+    const own = readSvg(toSvg(list, { get: getter(list), measure: estimate, ...sinks }).svg);
+    if (own) { own.elements.forEach(finite); assert.ok(own.elements.some(el => el.text.includes('Voisin'))); for (const el of own.elements) assert.deepEqual(normalize(el), el); }
   },
   'la ligne de Grist'(list) { for (const el of list) assert.deepEqual(fromRow({ id: 1, ...toRow(el) }), el); },
   'le presse-papiers et la copie'(list) {
