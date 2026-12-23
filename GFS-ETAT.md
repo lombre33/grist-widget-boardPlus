@@ -1,31 +1,43 @@
 # GFS-ETAT : Board+
 
-Mis à jour le 2026-12-23, version 0.1.0 (première version, kit 0.51.0).
+Mis à jour le 2026-12-23, au commit `e3289a8` (0.2.0, kit 0.51.0).
 
 ## Consignes
-Aucune reçue. Guide des apps lu avant de coder.
+- aucune reçue : `consignes/board/` n'existe pas encore. Suivies d'elles-mêmes, comme règles de la suite : barre, `fermer`, « toujours enregistré », marque blanche, « jamais d'impasse », pages rangées par GFS, nom et adresse dits dans la raison d'identité.
 
 ## Changements qui touchent GFS
-- Nouvelle app `board` : manifeste `gfs.json`, un type de fichier `tableau` (« Tableau blanc »), une ligne de `Board_Boards` par fichier.
-- Appels du kit utilisés : `opening`/`onOpen` (fichier, nouveau, modèle par `id` : `retro`, `kanban`, `mindmap`, `flow`, `swot`, `timeline`, `empathy`), `onClose`, `onStay`, `onDuplicate`, `identity`, `onLanguage`, `onBar`, `hideBar` (présentation), `choose`, `openFile`, `choosePerson`, `deposit` (PDF).
-- Corbeille : `suppression: { ligne: true }` sans appel. Les éléments restent en place ; Grist vide leur référence `Board`, et Board+ les rattache par `BoardKey` à la première ouverture après la restauration (joué dans un vrai Grist 1.7.19).
-- **Pas encore essayé dans GFS** : tout a été joué dans Grist seul et dans une démonstration.
+- 2026-12-23 · `e3289a8` · `gfs.json` : `texte`, `icone`, `modeles`, `ouverture.importer`, `ouverture.rechargement`, `actions.importer` (`.json`), raison d'identité avec le nom
+- 2026-12-23 · `e3289a8` · `modeles/modeles.json` et sept vignettes (`node tools/templates.cjs`)
+- 2026-12-23 · `8cbe420` · première version : app `board`, type `tableau`, six tables `Board_`, une ligne de `Board_Boards` par fichier
+
+Rejoué dans une copie jetable de GFS (`82f6d4a`, grist-static, 700 × 400, vraie souris ; français clair, et anglais sombre avec `marque=0` pour l'annuaire, le rechargement et la corbeille) : Nouveau, Depuis un modèle, Importer, double-clic de l'explorateur, « Choisir un fichier », annuaire, Dupliquer, corbeille puis restauration, rechargement. Le courtier n'a rien refusé. **Pas rejoué** : `ranger` un PDF (il faut un vrai serveur), le partage, les liens vers un fichier d'une autre app.
+
+## Questions pour GFS
+- aucune
 
 ## Demandes à GFS
-- catalogue · 0.1.0 · `gfs.json` · ajouter Board+ au catalogue, à l'adresse `https://lombre33.github.io/grist-widget-boardPlus/`, une fois la page publiée.
+- catalogue · 0.2.0 · `gfs.json` · inscrire Board+ : `{ id: 'board', dossier: 'apps/board/', site: 'grist-widget-boardPlus/', manifeste: 'manifestes/board.json' }`, avec `gfs.json` tel quel ; il passe `validateManifest`.
+- modeles · 0.2.0 · `modeles/modeles.json` · copier les sept modèles (`node outils/modeles.mjs --app board` les accepte).
+- `actions.importer` · une extension a 8 signes au plus (`EXTENSION_RE`), `.excalidraw` en a 10 : la porter à 12, Board+ déclarera alors ce format à part.
 - corbeille · « Supprimer définitivement » laisse les lignes liées (`partage.liees`) dans le document : les retirer avec le fichier, ou prévenir l'app.
 - autres apps · déclarer `tableau` parmi les types qu'elles acceptent dans `choose`, pour citer un tableau depuis un document ou un projet.
 
 ## Adresses que l'app appelle
-Sa propre adresse, et `https://docs.getgrist.com/grist-plugin-api.js`. Aucune autre.
+aucune (le script d'API de Grist, `https://docs.getgrist.com/grist-plugin-api.js`, est nommé dans la politique ; rien d'autre)
 
 ## Bibliothèques que l'app charge elle-même
 Aucune.
 
 ## Sécurité
-- S1 à S4 : politique dans `index.html`, tout fermé par défaut, `connect-src 'self'`, aucun script ni style en ligne hors la carte d'importation citée par son empreinte ; contrôlé par `test/hygiene.test.mjs`, aucune violation dans un vrai Grist.
-- S5 : un seul script extérieur, celui de Grist. S6 : aucun secret dans le dépôt. S7 : Dependabot suit le kit. S8 : relais des violations en premier import. S9 : `SECURITY.md`.
-- Un lien posé sur le tableau ne s'ouvre qu'en `http(s):` ou `mailto:`, par un geste ; une image importée n'est gardée que si c'est une donnée PNG, JPEG, WebP ou GIF.
+- S1 · tenue · politique dans `index.html`
+- S2 · tenue · `default-src 'none'`, tout le reste fermé
+- S3 · tenue · `connect-src 'self'`, aucune adresse extérieure
+- S4 · tenue · le script de Grist par son adresse entière, la carte d'importation par son empreinte
+- S5 · tenue · aucune bibliothèque extérieure
+- S6 · tenue · rien ne quitte le document ; aucun secret dans le dépôt
+- S7 · tenue · Dependabot suit le kit
+- S8 · tenue · `violations-start.js` en premier import
+- S9 · tenue · `SECURITY.md`
 
 ## Impasses
 | État | Ce que voit la personne |
