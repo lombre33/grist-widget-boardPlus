@@ -88,12 +88,12 @@ export class Player {
     const get = k => app.store.get(k);
     const world = h('div', { class: 'bp-world' });
     for (const el of app.store.list()) {
-      if (!inFrame(screen, el, get) || el.style.hidden) continue;
+      if (!inFrame(screen, el, get) || app.store.away.has(el.key)) continue;
       if (el.type === 'activity') { world.append(this.activity(el)); continue; }
       const source = app.renderer.node(el.key);
       if (!source) continue;
       const n = source.cloneNode(true);
-      n.classList.remove('bp-off', 'bp-selected', 'bp-peer-sel', 'bp-aside');
+      n.classList.remove('bp-off', 'bp-selected', 'bp-peer-sel', 'bp-aside', 'bp-ghost');
       n.removeAttribute('tabindex');
       n.querySelectorAll('.bp-votes').forEach(v => v.remove());
       const link = el.key === screen.key ? null : goOf(el, get);
@@ -112,7 +112,7 @@ export class Player {
   activity(el) {
     const { renderer } = this.app;
     let n = this.live.get(el.key);
-    if (!n) { n = renderer.node(el.key)?.cloneNode(false) ?? h('div', { class: 'bp-node' }); n.classList.remove('bp-off', 'bp-selected', 'bp-peer-sel', 'bp-aside'); n.removeAttribute('tabindex'); this.live.set(el.key, n); }
+    if (!n) { n = renderer.node(el.key)?.cloneNode(false) ?? h('div', { class: 'bp-node' }); n.classList.remove('bp-off', 'bp-selected', 'bp-peer-sel', 'bp-aside', 'bp-ghost'); n.removeAttribute('tabindex'); this.live.set(el.key, n); }
     Object.assign(n.style, { left: '', top: '', width: `${el.w}px`, height: `${el.h}px`, transform: `translate(${el.x}px, ${el.y}px)` });
     renderer.activity(n, el);
     return n;

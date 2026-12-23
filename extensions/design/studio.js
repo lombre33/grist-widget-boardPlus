@@ -183,7 +183,7 @@ export class Studio {
     const eye = small('hide', el.style.hidden ? 'eyeOff' : 'eye', t(el.style.hidden ? 'layer.show' : 'layer.hide'), () => design.hide(el));
     if (el.style.hidden) eye.dataset.keep = '';
     const row = h('div', { class: `bp-layer${depth ? ` bp-layer-${Math.min(3, depth)}` : ''}`, dataset: { on: String(app.sel.has(el.key)), hidden: String(Boolean(el.style.hidden)) } },
-      h('button', { type: 'button', class: 'bp-layer-name', dataset: { id: `layer-${el.key}` }, title: app.titleOf(el), on: { click: e => (e.shiftKey ? app.toggle(el.key) : app.select([el.key])), dblclick: () => { if (!locked) design.rename(el); } } }, icon(look, 15), h('span', null, app.titleOf(el))),
+      h('button', { type: 'button', class: 'bp-layer-name', dataset: { id: `layer-${el.key}` }, title: app.titleOf(el), on: { click: e => { app.map.reveal(el.key); if (e.shiftKey) app.toggle(el.key); else app.select([el.key]); }, dblclick: () => { if (!locked) design.rename(el); } } }, icon(look, 15), h('span', null, app.titleOf(el))),
       small('name', 'edit', t('layer.rename'), () => design.rename(el)), small('up', 'up', t('layer.up'), () => design.swap(el, above), locked ?? (above ? null : t('layer.first'))), small('down', 'down', t('layer.down'), () => design.swap(el, below), locked ?? (below ? null : t('layer.last'))), eye);
     return row;
   }

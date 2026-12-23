@@ -5,7 +5,7 @@
     "fr": "Board+",
     "en": "Board+"
   },
-  "version": "0.22.1",
+  "version": "0.23.0",
   "entree": "index.html",
   "tables": {
     "prefixe": "Board_"

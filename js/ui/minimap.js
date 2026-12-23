@@ -4,6 +4,7 @@ import { union } from '../core/geometry.js';
 import { extentOf } from '../core/svg.js';
 import { bar, button, divider } from './widgets.js';
 import { openMenu } from './menu.js';
+import { hiddenHeads } from '../core/hide.js';
 import { drawMini } from './mini.js';
 
 const [W, H] = [168, 104];
@@ -18,7 +19,7 @@ export class ZoomBar {
     this.canvas.addEventListener('pointermove', jump);
     for (const type of ['state', 'language', 'options']) app.on(type, () => this.render());
     app.on('camera', () => this.later());
-    app.on('elements', () => this.later());
+    app.on('elements', () => { const n = hiddenHeads(app.store.list()).length; if (n !== this.away || app.store.seeing !== this.seen) { [this.away, this.seen] = [n, app.store.seeing]; this.render(); } this.later(); });
   }
   render() {
     const { app } = this;
@@ -28,8 +29,20 @@ export class ZoomBar {
     this.bar.setAttribute('aria-label', t('zoom.label'));
     bar(this.bar, button({ id: 'zoom-out', icon: 'minus', label: t('zoom.out'), key: t('key.zoomOut'), run: () => camera.zoomAt(camera.z / 1.25) }),
       button({ id: 'zoom', text: `${Math.round(camera.z * 100)} %`, label: t('zoom.label'), run: n => openMenu(n, [{ label: t('zoom.fit'), key: t('key.fit'), icon: 'fit', run: () => app.fit() }, { label: t('zoom.selection'), key: t('key.fitSelection'), icon: 'select', reason: app.sel.size ? undefined : t('why.selection'), run: () => app.fit(app.selected()) }, null, ...[10, 50, 100, 200, 400].map(p => ({ label: `${p} %`, run: () => camera.zoomAt(p / 100) }))]) }),
-      button({ id: 'zoom-in', icon: 'plus', label: t('zoom.in'), key: t('key.zoomIn'), run: () => camera.zoomAt(camera.z * 1.25) }), divider(), button({ id: 'fit', icon: 'fit', label: t('zoom.fit'), key: t('key.fit'), run: () => app.fit() }));
+      button({ id: 'zoom-in', icon: 'plus', label: t('zoom.in'), key: t('key.zoomIn'), run: () => camera.zoomAt(camera.z * 1.25) }), divider(), button({ id: 'fit', icon: 'fit', label: t('zoom.fit'), key: t('key.fit'), run: () => app.fit() }),
+      this.away > 0 && button({ id: 'hidden', icon: app.store.seeing ? 'eye' : 'eyeOff', text: String(this.away), label: t('hide.title', { n: this.away }), menu: true, active: app.store.seeing, run: n => openMenu(n, this.awayMenu(), { label: t('hide.title', { n: this.away }) }) }));
     this.draw();
+  }
+  // Ce que l'œil cache : chacun se remontre d'un clic, tous ensemble aussi ; la transparence ne vaut que pour cet écran.
+  awayMenu() {
+    const { app } = this;
+    const { t, store } = app;
+    const reason = app.canEdit() ? undefined : t('state.readOnlyWhy');
+    const list = hiddenHeads(store.list()).reverse();
+    const show = el => { app.commands.show([el.key]); app.map.reveal(el.key); app.select([el.key]); app.fit([store.get(el.key)]); };
+    return [{ title: t('hide.title', { n: list.length }) }, { label: t('hide.see'), checked: store.seeing, run: () => { if (store.seeing) app.select(app.selected().filter(el => !store.away.has(el.key)).map(el => el.key)); store.see(!store.seeing); } },
+      { label: t('hide.all'), icon: 'eye', reason, run: () => { store.see(false); app.commands.show(); } }, null,
+      { title: t('hide.one') }, ...list.slice(0, 12).map(el => ({ label: app.titleOf(app.workshop.shown(el)).slice(0, 60), icon: 'eye', reason, run: () => show(el) })), ...(list.length > 12 ? [{ title: t('hide.more', { n: list.length - 12 }) }] : [])];
   }
   later() { if (this.frame) return; this.frame = requestAnimationFrame(() => { this.frame = 0; const label = this.bar.querySelector('[data-id="zoom"] .bp-btn-text'); if (label) label.textContent = `${Math.round(this.app.camera.z * 100)} %`; this.canvas.hidden = !this.app.options.map || !this.app.store.size; this.draw(); }); }
   draw() {
