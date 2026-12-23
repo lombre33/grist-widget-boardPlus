@@ -7,7 +7,7 @@ import { clipPolygon, cssFilter, fontStack, gradientLine, gradientOf, hexOr, ima
 import { glyph } from '../core/glyphs.js';
 import { uiParts } from '../core/uikit.js';
 import { canHoldLink, isKnown } from '../core/model.js';
-import { SITES, videoOf } from '../core/video.js';
+import { canPicture, pageOf, SITES, videoOf } from '../core/video.js';
 import { cardLines } from '../core/cards.js';
 
 const pen = document.createElement('canvas').getContext('2d');
@@ -209,17 +209,22 @@ export class Renderer {
   // ---------- cartes ----------
   card(n, el) {
     const c = this.cardContent(el);
-    n.replaceChildren(h('div', { class: 'bp-card-head' }, icon(c.icon, 14), h('span', { class: 'bp-card-kind' }, c.kind), c.live && h('span', { class: 'bp-card-live', title: this.app.t('card.live') })), ...(c.poster ? [h('div', { class: 'bp-poster' }, h('button', { type: 'button', tabindex: -1, class: 'bp-play', dataset: { act: 'play' }, title: this.app.t('video.play') }, icon('play', 22)))] : []), h('div', { class: 'bp-card-title' }, c.title), ...(c.body ? [c.body] : []));
-    n.classList.toggle('bp-video', Boolean(c.poster));
+    const page = this.app.pages.poster(n, el); // déjà chargé, il ne bouge pas : un cadre déplacé dans la page se recharge
+    for (const x of [...n.childNodes]) if (x !== page) x.remove();
+    const parts = [h('div', { class: 'bp-card-head' }, icon(c.icon, 14), h('span', { class: 'bp-card-kind' }, c.kind), c.live && h('span', { class: 'bp-card-live', title: this.app.t('card.live') })), ...(c.page ? [page ?? this.app.pages.make(el)] : c.poster || c.picture ? [h('div', { class: 'bp-poster' }, c.picture && h('img', { src: c.picture, alt: '', draggable: 'false' }), c.poster && h('button', { type: 'button', tabindex: -1, class: 'bp-play', dataset: { act: 'play' }, title: this.app.t('video.play') }, icon('play', 22)))] : []), h('div', { class: 'bp-card-title' }, c.title), ...(c.body ? [c.body] : [])];
+    const at = parts.indexOf(page);
+    if (at < 0) n.replaceChildren(...parts); else { page.before(...parts.slice(0, at)); page.after(...parts.slice(at + 1)); }
+    n.classList.toggle('bp-video', Boolean(c.poster || c.page || c.picture));
     n.classList.toggle('bp-missing', Boolean(c.missing));
     this.label(n, c.kind, [c.title, ...c.lines].join(', '));
   }
   cardContent(el) {
     const { t, cards, lang } = this.app;
     const link = el.link ?? {};
+    const picture = canPicture(el) && el.h >= 140 ? this.app.sync?.images.get(el.style.image) : null;
     const video = videoOf(el);
-    if (video) return { icon: 'play', kind: t('video.kind', { site: SITES[video.site] }), title: el.text || t('video.untitled'), lines: [link.url], poster: el.h >= 140, body: el.h >= 140 ? null : h('div', { class: 'bp-card-sub' }, link.url) };
-    if (link.kind === 'url') { let host = ''; try { host = new URL(link.url).hostname || link.url; } catch (error) { host = String(link.url ?? ''); } return { icon: 'link', kind: t('card.url'), title: el.text || host, lines: [link.url], body: h('div', { class: 'bp-card-sub' }, link.url) }; }
+    if (video) return { picture, icon: 'play', kind: t('video.kind', { site: SITES[video.site] }), title: el.text || t('video.untitled'), lines: [link.url], poster: el.h >= 140, body: el.h >= 140 ? null : h('div', { class: 'bp-card-sub' }, link.url) };
+    if (link.kind === 'url') { let host = ''; try { host = new URL(link.url).hostname || link.url; } catch (error) { host = String(link.url ?? ''); } return { icon: 'link', kind: t('card.url'), title: el.text || host, lines: [link.url], page: Boolean(pageOf(el)), picture, body: h('div', { class: 'bp-card-sub' }, link.url) }; }
     if (link.kind === 'file') {
       const known = ['document', 'grille', 'presentation', 'projet', 'formulaire', 'agenda', 'rapport', 'tableau'].includes(link.type);
       const gone = this.app.goneFiles.has(`${link.app}/${link.id}`);

@@ -100,6 +100,7 @@ export class Player {
       if (box && this.states.has(el.key)) app.renderer.ui(n, { ...el, style: { ...el.style, on: this.states.get(el.key) } });
       if (link || box) this.hot(n, el, link);
       n.querySelector('.bp-play')?.addEventListener('click', e => { e.stopPropagation(); app.video.play(el); });
+      n.querySelector('.bp-page-show')?.addEventListener('click', e => { e.stopPropagation(); app.pages.show(el); this.show('none'); });
       n.querySelector(':scope > .bp-link')?.addEventListener('click', e => { e.stopPropagation(); app.openCard(el); });
       world.append(n);
     }

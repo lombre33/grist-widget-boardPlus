@@ -2,6 +2,7 @@
 import { h } from '../../kit/js/dom.js';
 import { GfsLink } from '../../kit/js/gfs-link.js';
 import { Activities } from './activity.js';
+import { Pages } from './pages.js';
 import { VideoPlayer } from './video.js';
 import { Camera } from './camera.js';
 import { Commands } from './commands.js';
@@ -47,6 +48,7 @@ export function buildLayout(app, root) {
   const layer = h('div', { class: 'bp-overlay' });
   app.overlay = new Overlay(app, layer);
   app.video = new VideoPlayer(app, layer);
+  app.pages = new Pages(app);
   app.stage.append(layer, app.hint);
   app.commands = new Commands(app);
   app.design = new Design(app);

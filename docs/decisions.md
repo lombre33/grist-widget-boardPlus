@@ -18,6 +18,8 @@ Les choix pris en autonomie le 23/12/2026, avec leur raison. Chacun peut être r
 | Essais croisés (`test/croise.test.mjs`) : chaque sorte d'élément × chaque opération et chaque format | Demandé par Antoine : une fonction neuve se vérifie avec toutes les précédentes | Une fonction neuve s'ajoute à la liste, sinon elle n'est pas croisée |
 | Une vidéo est une carte de lien dont l'adresse mène à YouTube ou Vimeo, pas un type à part | Aucun changement de schéma ; les cartes déjà posées se lisent aussi ; une ancienne version montre le lien | D'autres sites demanderaient d'ouvrir une adresse de plus |
 | Rien n'est chargé avant le clic, donc la vignette est neutre | Ni YouTube ni Vimeo ne savent qui ouvre le tableau | Pas d'aperçu de la vidéo |
+| Aperçu d'un lien : le site lui-même dans un cadre `sandbox` vide, au clic (choix d'Antoine, 23/12/2026) | Aucun tiers ne reçoit les liens ; aucun script ne tourne | Exception à S3 (`frame-src https:`) ; les sites qui refusent d'être encadrés, ou faits tout en scripts, restent vides : une capture se colle sur la carte |
+| Une fiche n'écrit que les champs changés | Deux personnes sur la même ligne ne s'écrasent pas | « Annuler » du tableau ne défait pas une écriture dans une autre table |
 | Une image donnée par son lien reste un lien | L'afficher ouvrirait l'app à tous les sites (règle S3) ; collée, l'image est gardée dans le document | Un copier-coller de plus |
 | Hors de Grist, la page montre une démonstration | Essayer avant d'installer | Aucun |
 | Un sondage ou un quiz est un élément (`activity`) ; lancé ou terminé est un réglage du tableau (`act:<clé>`) | « Annuler » ne relance pas un sondage, et une copie repart sans réponses | Un réglage reste quand l'élément est supprimé (sans effet) |

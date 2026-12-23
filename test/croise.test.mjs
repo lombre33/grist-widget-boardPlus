@@ -22,6 +22,8 @@ const KINDS = {
   icône: { type: 'icon', style: { icon: 'star' } }, 'composant d’interface': { type: 'ui', text: 'Valider', w: 160, h: 40, style: { ui: 'button', go: { to: 'k2', fx: 'fade' } } }, 'pile en colonne': { type: 'stack', w: 240, h: 200, style: { dir: 'col', gap: 12, pad: 16 } },
   'feuille de design': { type: 'frame', text: 'Affiche', w: 900, h: 700, x: -50, y: -50, style: { kind: 'design', paint: '#112233' } }, 'texte stylé': { type: 'text', text: 'Grand titre', style: { size: 48, font: 'serif', leading: 1.1, shadow: 'soft', opacity: 0.6 } },
   'vidéo': { type: 'card', w: 400, h: 288, text: 'La visite', link: { kind: 'url', url: 'https://www.youtube.com/watch?v=abcdefghijk&t=90s' } },
+  'lien illustré': { type: 'card', w: 320, h: 268, text: 'Une page', style: { image: 'img1' }, link: { kind: 'url', url: 'https://example.org/page' } },
+  'lien avec aperçu': { type: 'card', w: 480, h: 400, text: 'Une page', link: { kind: 'url', url: 'https://example.org/page', page: true } },
   'élément à venir': { type: 'hologram', text: 'futur', style: { beam: 3 } }, 'tourné, verrouillé, groupé': { type: 'shape', text: 'x', rot: 30, group: 'g1', style: { shape: 'rect', locked: true } },
 };
 const make = name => normalize({ key: 'k1', type: name, x: 40, y: 60, by: 'Camille', ...KINDS[name] });

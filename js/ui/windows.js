@@ -2,9 +2,9 @@
 import { h } from '../../kit/js/dom.js';
 import { ModalBase } from '../../kit/js/modal-base.js';
 import { GfsLink } from '../../kit/js/gfs-link.js';
-import { cellText, dateText } from '../core/cards.js';
 import { safeUrl } from '../core/clipboard.js';
 import { videoOf } from '../core/video.js';
+import { RecordWindow } from './record.js';
 import { button, say } from './widgets.js';
 import { closeFloating, openMenu, openPanel } from './menu.js';
 import { templateGroups } from './home.js';
@@ -78,20 +78,16 @@ export async function openCard(app, el) {
     }
     return;
   }
-  rowWindow(app, el);
+  if (link.kind === 'row') { app.recordWindow ??= new RecordWindow(app); app.recordWindow.open(el); return; }
+  personWindow(app, el);
 }
-function rowWindow(app, el) {
-  const { t, cards, lang } = app;
+function personWindow(app, el) {
+  const { t } = app;
   const link = el.link ?? {};
   const win = reader('row', 'md', t);
-  const table = cards.tables.get(link.table);
-  const row = cards.rows.get(link.table)?.get(link.row);
-  const pairs = link.kind === 'person' ? [[t('person.role'), link.role], [t('person.email'), link.email], [t('person.phone'), link.phone]]
-    : table && row ? table.columns.map(c => [c.label, c.base === 'Date' || c.base === 'DateTime' ? dateText(row[c.id], c, lang) : cellText(row[c.id], c, cards.refs)]) : [];
   win.title.textContent = app.titleOf(el);
-  const value = v => { const url = safeUrl(v) ?? (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? `mailto:${v}` : null); return url ? h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, v) : v; };
-  const shown = pairs.filter(([, v]) => v);
+  const value = v => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? h('a', { href: `mailto:${v}`, target: '_blank', rel: 'noopener noreferrer' }, v) : v);
+  const shown = [[t('person.role'), link.role], [t('person.email'), link.email], [t('person.phone'), link.phone]].filter(([, v]) => v);
   win.body.replaceChildren(shown.length ? h('dl', { class: 'bp-fields' }, shown.map(([k, v]) => h('div', null, h('dt', null, k), h('dd', null, value(v))))) : h('p', { class: 'bp-muted' }, t('card.goneWhy')));
-  if (link.kind === 'row') win.extra.append(button({ icon: 'refresh', text: t('card.refresh'), run: async () => { await cards.refresh(true); if (win.isOpen()) rowWindow(app, app.store.get(el.key) ?? el); } }));
   win.show(win.close);
 }

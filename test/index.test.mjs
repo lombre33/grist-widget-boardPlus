@@ -35,5 +35,5 @@ test('politique de sécurité stricte : pas de style en ligne, pas de script en 
 
 test('le fichier .nojekyll existe et le site ne dépend d\'aucune adresse externe sauf l\'API des widgets et les lecteurs de vidéo', () => {
   const externes = [...html.matchAll(/https?:\/\/[^\s"')]+/g)].map(x => x[0]).filter(u => !u.includes('docs.getgrist.com')).map(u => u.replace(/;$/, ''));
-  assert.deepEqual(externes, ['https://www.youtube-nocookie.com', 'https://player.vimeo.com'], 'les deux lecteurs de vidéo, posés au clic seulement');
+  assert.deepEqual(externes, []);
 });

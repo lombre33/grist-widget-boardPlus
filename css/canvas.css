@@ -71,7 +71,10 @@
 
 /* ---------- vidéos ---------- */
 .bp-poster { flex: 1; min-height: 0; display: grid; place-items: center; background: var(--bp-ink); border-radius: var(--radius-sm); box-shadow: inset 0 0 0 1px var(--border-strong); overflow: hidden; }
-.bp-play { display: grid; place-items: center; width: 52px; height: 52px; max-height: 100%; padding: 0 0 0 3px; border: 0; border-radius: 50%; background: var(--bp-on-strong); color: var(--bp-ink); cursor: pointer; } .bp-play:hover { background: var(--accent-solid); color: var(--on-accent); }
+.bp-poster { position: relative; } .bp-poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; pointer-events: none; }
+.bp-play { position: relative; display: grid; place-items: center; width: 52px; height: 52px; max-height: 100%; padding: 0 0 0 3px; border: 0; border-radius: 50%; background: var(--bp-on-strong); color: var(--bp-ink); cursor: pointer; } .bp-play:hover { background: var(--accent-solid); color: var(--on-accent); }
+.bp-page { position: relative; display: block; background: var(--surface-2, var(--surface)); } .bp-page iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; pointer-events: none; background: var(--bp-paper); }
+.bp-page-show { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); padding: 8px 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
 .bp-video .bp-card-title { -webkit-line-clamp: 1; }
 .bp-player { position: absolute; top: 0; left: 0; overflow: hidden; pointer-events: auto; background: var(--bp-ink); border-radius: var(--radius-sm); } .bp-player iframe { width: 100%; height: 100%; border: 0; display: block; }
 .bp-player-close { position: absolute; top: 0; left: 0; display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-pill, 99px); background: var(--surface); color: var(--text); font-size: 12px; white-space: nowrap; pointer-events: auto; }

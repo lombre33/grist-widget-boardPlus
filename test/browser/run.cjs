@@ -18,7 +18,8 @@ async function open(browser, base, { width = 1280, height = 760, theme = 'light'
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.stack));
-  page.on('console', m => { if (['error', 'warning'].includes(m.type())) errors.push(m.text()); });
+  // Chromium annonce lui-même le script qu'il a refusé dans l'aperçu fermé d'une page : c'est ce qu'on veut.
+  page.on('console', m => { if (/^Blocked script execution in 'https:\/\/example\.org/.test(m.text())) return; if (['error', 'warning'].includes(m.type())) errors.push(m.text()); });
   await page.goto(`${base}/${hash}`);
   await page.waitForSelector(hash === '#home' ? '.bp-board' : '.bp-node');
   await page.waitForTimeout(350);
@@ -475,6 +476,7 @@ for (const [name, options] of [['700 x 400', { width: 700, height: 400 }], ['700
 require('./design.cjs')(test);
 require('./cartes.cjs')(test);
 require('./videos.cjs')(test);
+require('./fiches.cjs')(test);
 
 (async () => {
   const server = await serve();

@@ -25,6 +25,7 @@ import { closeFloating, openMenu } from './ui/menu.js';
 import { measure } from './ui/render.js';
 import { button, say } from './ui/widgets.js';
 import * as windows from './ui/windows.js';
+import { EventWindow } from './ui/events.js';
 import { TaskWindow } from './ui/tasks.js';
 import { InsertWindow } from './ui/insert.js';
 import { MindWindow } from './ui/mindmap.js';
@@ -303,6 +304,7 @@ export class App {
     this.emit('selection');
   }
   makeTasks(notes) { this.taskWindow ??= new TaskWindow(this); return this.taskWindow.open(notes); }
+  makeEvents(notes) { this.eventWindow ??= new EventWindow(this); return this.eventWindow.open(notes); }
   insert(source) { this.insertWindow ??= new InsertWindow(this); this.insertWindow.open(source); }
   // ---------- design et maquettes : chargés à la première demande ----------
   get studioOpen() { return Boolean(this.studio?.wanted); }

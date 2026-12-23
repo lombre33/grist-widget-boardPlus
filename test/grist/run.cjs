@@ -87,6 +87,26 @@ const step = name => process.stdout.write(`ok   ${name}\n`);
     step('une note devient une ligne de la table et une carte reliée');
     await page.screenshot({ path: path.join(shots, 'carte.png') });
 
+    await f.click('[data-id="record"]');
+    const title = f.locator('#bp-record .bp-input').first();
+    await title.waitFor();
+    await title.fill('Titre corrigé');
+    await api.actions(doc.id, [['UpdateRecord', 'Actions', task.id, { Statut: 'Fait' }]]);
+    await page.keyboard.press('Enter');
+    await until('la fiche corrigée', async () => { const t = (await api.table(doc.id, 'Actions')).find(x => x.id === task.id); return t.fields.Titre === 'Titre corrigé' && t.fields.Statut === 'Fait'; });
+    step('une fiche corrigée depuis sa carte ; un statut changé ailleurs au même moment reste');
+
+    // Un agenda comme celui de Calendar+ : une Référence vers l'agenda, des dates dans un fuseau.
+    await api.actions(doc.id, [['AddTable', 'Calendrier_Agendas', [{ id: 'Name', type: 'Text', isFormula: false }]], ['AddTable', 'Calendrier_Events', [{ id: 'Agenda', type: 'Ref:Calendrier_Agendas', isFormula: false }, { id: 'Title', type: 'Text', isFormula: false }, { id: 'Start', type: 'DateTime:Europe/Paris', isFormula: false }, { id: 'End', type: 'DateTime:Europe/Paris', isFormula: false }]], ['AddRecord', 'Calendrier_Agendas', null, { Name: 'Équipe' }]]);
+    await page.keyboard.press('Escape');
+    await f.locator('.bp-stage').evaluate(() => { const d = new DataTransfer(); d.setData('text/plain', 'Accueil\nBilan'); document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); });
+    await f.click('[data-id="events"]');
+    await f.locator('#bp-events input[type="datetime-local"]').fill('2027-07-01T09:00');
+    await f.click('#bp-events .pp-modal-primary');
+    const events = await until('les événements', async () => { const r = await api.table(doc.id, 'Calendrier_Events'); return r.length === 2 && r; });
+    assert.deepEqual(events.map(r => [r.fields.Title, r.fields.Agenda, r.fields.Start]), [['Accueil', 1, Date.UTC(2027, 6, 1, 7) / 1000], ['Bilan', 1, Date.UTC(2027, 6, 1, 7, 30) / 1000]]);
+    await until('les cartes d\'événement', async () => (await f.locator('.bp-node[data-type="card"]', { hasText: '1 juil. 2027' }).count()) === 2);
+    step('des notes deviennent des événements, dans leur agenda et à la bonne heure');
     // La V2 : une maquette et ses vraies lignes, la marque et sa table facultative, puis la relecture depuis Grist.
     assert.ok(!(await api.tables(doc.id)).includes('Board_Brand'), 'la table de la marque ne se crée pas toute seule');
     await f.click('[data-id="tool-studio"]');
