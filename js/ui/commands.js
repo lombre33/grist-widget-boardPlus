@@ -46,7 +46,7 @@ export class Commands {
     const keys = new Set(list.map(el => el.key));
     for (const k of this.moving(keys)) keys.add(k);
     for (const el of this.store.list()) if (el.type === 'line' && keys.has(el.from) && keys.has(el.to)) keys.add(el.key);
-    return [...keys].map(k => this.store.get(k)).filter(Boolean);
+    return [...keys].map(k => this.store.get(k)).filter(el => el && !this.app.workshop.veils(el));
   }
 
   uses = id => masterParts(id, this.store.list()).length;

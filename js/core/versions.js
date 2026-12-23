@@ -23,6 +23,6 @@ export function restore(store, then) {
     const gone = store.list().filter(el => !there.has(el.key)).map(el => el.key);
     if (gone.length) store.remove(gone);
     const moved = then.filter(el => !same(store.get(el.key), el));
-    if (moved.length) store.addAll(moved);
+    if (moved.length) store.addAll(moved, { back: true });
   });
 }

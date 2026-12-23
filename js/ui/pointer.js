@@ -1,4 +1,5 @@
 // Les gestes de la souris, du stylet et des doigts sur le tableau. Un geste est un objet { move, up, cancel } créé à l'appui ; l'outil choisi dit lequel.
+import { isCalendar } from '../core/calendar.js';
 import { boundsOfPoints, boxOf, center, contains, linePath, penFrom, resizeBox, rotate, snap, union } from '../core/geometry.js';
 import { linkName } from './commands.js';
 import { isLocked, normalize, round } from '../core/model.js';
@@ -63,6 +64,10 @@ export class Pointer {
     const act = e.target.closest('[data-act]')?.dataset.act;
     const key = this.keyAt(e);
     if (app.tool === 'comment') { app.comments.compose(this.at(e), key); return null; }
+    const month = act && key && app.tool === 'select' && isCalendar(this.store.get(key)) ? this.store.get(key) : null;
+    if (month && act.startsWith('month-')) { app.calendars.turn(month, act); return null; }
+    if (month && act === 'rest') { app.calendars.rest(month, e.target); return null; }
+    if (month && act === 'event') return app.calendars.hold(e, month, e.target.closest('.bp-cal-event'));
     if (act === 'vote' && key) { app.workshop.toggle(key); return null; }
     if (app.workshop.voting && key && app.tool === 'select' && ['note', 'card', 'image', 'shape'].includes(this.store.get(key)?.type)) { app.workshop.toggle(key); return null; }
     if (app.tool !== 'select' && !app.canEdit()) return this.pan(e);
@@ -93,7 +98,7 @@ export class Pointer {
     this.app.overlay.setTarget(null);
     this.app.emit('selection');
   }
-  abort() { const g = this.gesture; this.gesture = null; this.app.gesture = false; if (g?.writes) this.store.cancel(); this.app.overlay.setGuides([]); this.app.overlay.setLasso(null); this.app.overlay.setTarget(null); this.app.emit('selection'); return Boolean(g); }
+  abort() { const g = this.gesture; this.gesture = null; this.app.gesture = false; if (g?.writes) this.store.cancel(); g?.stop?.(); this.app.calendars.light(null); this.app.overlay.setGuides([]); this.app.overlay.setLasso(null); this.app.overlay.setTarget(null); this.app.emit('selection'); return Boolean(g); }
 
   // ---------- se déplacer ----------
   pan(e, tap = false) {
@@ -164,8 +169,9 @@ export class Pointer {
         app.overlay.setGuides(s.guides);
       }
       this.store.update(start.map(el => app.commands.shifted(el, dx, dy)));
-    }, up: () => {
-      if (keys) { this.store.end(); return; }
+      app.calendars.over(ev, start);
+    }, up: ev => {
+      if (keys) { if (!app.calendars.drop(ev, start)) this.store.end(); return; }
       if (act === 'status') { app.statusMenu(key); return; }
       if (was && app.sel.size > 1) app.pick(key);
     } };
@@ -295,6 +301,8 @@ export class Pointer {
     const key = this.keyAt(e);
     const el = key && this.store.get(key);
     if (!el || (el.type === 'frame' && !document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-part="title"]'))) { if (app.canEdit()) app.addNote(this.at(e)); return; }
+    if (app.workshop.veils(el)) { app.say(app.t('private.going')); return; }
+    if (isCalendar(el)) { const day = e.target.closest('[data-act]') ? null : app.calendars.dayAt(e)?.day; if (day) app.calendars.add(el, day); return; }
     if (el.type === 'card') { app.openCard(el); return; }
     if (el.type === 'activity') { app.activities.edit(el); return; }
     app.pick(key, true);

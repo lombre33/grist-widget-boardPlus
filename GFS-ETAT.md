@@ -1,11 +1,13 @@
 # GFS-ETAT : Board+
 
-Mis à jour le 2026-12-23, pour la 0.12.2 (kit 0.51.0).
+Mis à jour le 2026-12-23, pour la 0.13.1 (kit 0.51.0).
 
 ## Consignes
 - aucune reçue : `consignes/board/` n'existe pas encore. Suivies d'elles-mêmes, comme règles de la suite : barre, `fermer`, « toujours enregistré », marque blanche, « jamais d'impasse », pages rangées par GFS, nom et adresse dits dans la raison d'identité.
 
 ## Changements qui touchent GFS
+- 2026-12-23 · 0.13.0 · cadre « calendrier » : lit `Calendrier_Events` et `Calendrier_Agendas`, avec le noyau du calendrier du kit. Créer ou déplacer un événement écrit dans la table : dans GFS, sur celle de Calendar+, c'est refusé avec la raison (la demande d'écrire par Calendar+ reste ouverte) ; sur une table de la personne, cela marche
+- 2026-12-23 · 0.13.0 · une clé de stockage de plus, `boardplus_mine` (les notes que la personne a écrites pendant une séance privée) ; aucune table ni colonne nouvelle
 - 2026-12-23 · 0.12.0 · `gfs.json` : troisième extension, `polices` (« Polices libres »), code dans `extensions/polices/`, un point d'entrée `bouton` `font` ; 23 polices des paquets npm `@fontsource/*` 5.3.0, mêmes fichiers et mêmes empreintes que Publipostage+, lues par `fetch` et vérifiées avant usage. `connect-src` s'ouvre à `https://cdn.jsdelivr.net/npm/@fontsource/` (S3 : adresse exacte)
 - 2026-12-23 · 0.12.0 · le PDF rangé dans GFS est vectoriel : textes cherchables, liens ; même appel, mêmes droits
 - 2026-12-23 · 0.11.0 · table facultative `Board_Versions` (versions nommées d'un tableau, colonnes `Board`, `BoardKey`, `Name`, `Author`, `CreatedAt`, `Count`, `Data`). **Volontairement absente de `partage.liees`** : une version peut contenir ce qui a été retiré avant le partage
@@ -77,6 +79,8 @@ ECharts 6.1.0, par l'extension `graphique` seulement, au premier graphique affic
 | Aucun fichier d'une autre app | la phrase, « Choisir un fichier » et « Poser un lien web » |
 | Graphique sans l'extension, ou app seule | grisé avec la raison ; dans GFS, « Ajouter l'extension » |
 | Rapport ou graphique retiré | la carte le dit |
+| Note glissée sur un calendrier où l'on ne peut pas écrire | le jour s'entoure de rouge, la note revient, la raison est dite |
+| Note cachée d'une séance privée | sa place et sa couleur ; un double clic dit pourquoi |
 | Écrire dans une table de Calendar+, dans GFS | grisé avec la raison, « Ouvrir Calendar+ » |
 | Accès refusé, document muet | phrase et « Réessayer » |
 | Aucun tableau | « Nouveau tableau », « Importer », les modèles |

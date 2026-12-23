@@ -227,7 +227,8 @@ export class App {
   viewState() { const v = this.camera.view(); return [v.x, v.y, v.w, v.h].map(Math.round); }
   presence() {
     const c = this.cursor && [Math.round(this.cursor.x), Math.round(this.cursor.y)];
-    return { c, s: [...this.sel].slice(0, 30), v: (this.mode === 'play' && this.player.frameBox()) || this.viewState(), e: this.workshop.mine ?? null, k: this.workshop.calling ?? null };
+    const { private: hush, anonymous } = this.workshop.settings; // montrer qui est sur quelle note dirait qui l'écrit
+    return { c: hush || anonymous ? null : c, s: hush || anonymous ? [] : [...this.sel].slice(0, 30), v: (this.mode === 'play' && this.player.frameBox()) || this.viewState(), e: this.workshop.mine ?? null, k: this.workshop.calling ?? null };
   }
   peers(peers) {
     this.workshop.hear(peers);
@@ -253,11 +254,14 @@ export class App {
   }
   lookAt([x, y, w, height]) { this.camera.fit({ x, y, w, h: height }, { max: ZOOM.max, pad: [0, 0, 0, 0] }); }
   follow(client) { if (this.following === client) return; this.following = client; if (client) this.peers(this.live.peers); this.emit('peers'); }
+  // Les textes se cachent et se montrent avec une séance privée.
+  redrawTexts() { for (const el of this.store.list()) if (el.style.veil && el.key !== this.editor.key) this.renderer.draw(el.key); }
   extras() {
+    this.workshop.recall();
     this.emit('extras');
     this.emit('votes');
     this.stage.dataset.background = this.board?.settings?.background ?? 'dots';
-    for (const el of this.store.list()) if (['note', 'card', 'image', 'shape', 'activity'].includes(el.type) && el.key !== this.editor.key) this.renderer.draw(el.key);
+    for (const el of this.store.list()) if (['note', 'card', 'image', 'shape', 'activity', 'text'].includes(el.type) && el.key !== this.editor.key) this.renderer.draw(el.key);
     this.overlay.drawPins();
     this.emit('selection');
     if (this.board?.gone && this.mode !== 'home') { this.leaveGone(); }
@@ -271,7 +275,7 @@ export class App {
   selected() { return [...this.sel].map(k => this.store.get(k)).filter(Boolean); }
   withGroup(key) { const el = this.store.get(key); return el?.group ? this.store.list().filter(o => o.group === el.group).map(o => o.key) : [key]; }
   select(keys) {
-    const next = [...new Set(keys)].filter(k => this.store.has(k));
+    const next = [...new Set(keys)].filter(k => this.store.has(k) && !this.workshop.veils(this.store.get(k))); // ce qu'une autre personne écrit en privé ne se prend pas
     if (next.length === this.sel.size && next.every(k => this.sel.has(k))) return;
     this.sel = new Set(next);
     this.emit('selection');
@@ -321,7 +325,7 @@ export class App {
     const size = handle === 'se' ? Math.max(0.5, Math.min(2000, round(sizeOf(el, null, measure) * box.w / el.w))) : sizeOf(el, null, measure);
     return { x: box.x, y: el.y, w: box.w, h: textHeight({ ...el, w: box.w, style: { ...el.style, size } }, measure), ...(handle === 'se' ? { style: { size } } : {}) };
   }
-  titleOf(el) { return (el.style.name || (el.type === 'card' ? this.renderer.cardContent(el).title : el.text)).replace(/\s+/g, ' ').trim().slice(0, 120) || this.t(el.type === 'shape' ? `shape.${el.style.shape ?? 'rect'}` : el.type === 'ui' ? `ui.${el.style.ui ?? 'button'}` : `el.${isKnown(el) ? el.type : 'unknown'}`); }
+  titleOf(el) { if (this.workshop.veils(el)) return this.t('private.note'); return (el.style.name || (el.type === 'card' ? this.renderer.cardContent(el).title : el.text)).replace(/\s+/g, ' ').trim().slice(0, 120) || this.t(el.type === 'shape' ? `shape.${el.style.shape ?? 'rect'}` : el.type === 'ui' ? `ui.${el.style.ui ?? 'button'}` : `el.${isKnown(el) ? el.type : 'unknown'}`); }
   toggleText(name) { const list = this.selected().filter(el => ['note', 'text', 'shape'].includes(el.type)); if (list.length) this.commands.style({ [name]: list.every(el => el.style[name]) ? undefined : true }, el => list.some(o => o.key === el.key)); this.emit('selection'); }
   async describeImage(el) { const text = await Dialogs.prompt({ title: this.t('do.alt'), label: this.t('do.altLabel'), value: el.text }); if (text !== null) this.store.set(el.key, { text: text.trim() }); }
   get mind() { this.mindWindow ??= new MindWindow(this); return this.mindWindow; }

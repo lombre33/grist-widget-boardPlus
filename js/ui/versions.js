@@ -59,8 +59,9 @@ export class VersionWindow {
     return [h('div', { class: 'bp-version-view' }, this.picture(this.then) ?? h('p', { class: 'bp-muted' }, t('version.empty'))), h('p', { class: 'bp-muted' }, said),
       h('div', { class: 'bp-row' }, button({ icon: 'edit', text: t('version.rename'), reason: mine ? null : t('state.readOnlyWhy'), run: () => this.rename(r) }), button({ icon: 'trash', text: t('do.delete'), reason: mine ? null : t('state.readOnlyWhy'), run: () => this.remove(r) }))];
   }
-  picture(list) {
+  picture(all) {
     const { app } = this;
+    const list = all.map(el => app.workshop.shown(el));
     const map = new Map(list.map(el => [el.key, el]));
     const get = k => map.get(k);
     const shown = list.filter(el => !el.style.in);

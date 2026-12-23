@@ -5,11 +5,13 @@ import { TYPES, canHoldLink, cloneAll, merge, normalize } from '../js/core/model
 import { below, foldFrame, hiddenOf, kinship } from '../js/core/branch.js';
 import { pack, unpack } from '../js/core/clipboard.js';
 import { fromExcalidraw, toExcalidraw } from '../js/core/excalidraw.js';
+import { isCalendar, monthView } from '../js/core/calendar.js';
 import { align, boxOf, resizeBox, scaleAt, tidy } from '../js/core/geometry.js';
 import { readMap } from '../js/core/mindread.js';
 import { FORMATS } from '../js/core/mindwrite.js';
 import { fromRow, toRow } from '../js/core/rows.js';
 import { pack as writeVersion, restore, unpack as readVersion } from '../js/core/versions.js';
+import { born, HIDDEN, veil, veils } from '../js/core/session.js';
 import { Store } from '../js/core/store.js';
 import { Pdf } from '../js/core/pdf.js';
 import { closeFonts } from '../js/core/pdf-fonts.js';
@@ -34,6 +36,7 @@ const KINDS = {
   'projet de Tuesday': { type: 'card', w: 280, h: 140, link: { kind: 'file', app: 'tuesday', id: '1', type: 'projet', name: 'Accueil' } }, 'document de Publipostage+': { type: 'card', w: 260, h: 100, link: { kind: 'file', app: 'publipostage', id: '7', type: 'document', name: 'Lettre' } },
   'événement répété': { type: 'card', link: { kind: 'row', table: 'Calendrier_Events', row: 2, as: 'event', name: 'Point', cols: { title: 'Title', start: 'Start' } } }, 'réponse en note': { type: 'note', w: 170, h: 170, text: 'Le binôme' },
   'graphique de Grist BI': { type: 'card', w: 420, h: 320, link: { kind: 'chart', app: 'bi', id: '1', tile: 'c1', name: 'Tâches par statut' } },
+  'cadre calendrier': { type: 'card', w: 700, h: 560, link: { kind: 'calendar', table: 'Calendrier_Events', month: '2026-12', cols: { title: 'Title', start: 'Start' } } },
   'note confiée, triée': { type: 'note', text: '• un\n• deux', style: { who: { name: 'Zoé Durand', email: 'z@exemple.fr' }, align: 'left' } }, 'titre de tri': { type: 'text', text: 'Rouge', style: { sorted: true, bold: true } },
   'élément à venir': { type: 'hologram', text: 'futur', style: { beam: 3 } }, 'tourné, verrouillé, groupé': { type: 'shape', text: 'x', rot: 30, group: 'g1', style: { shape: 'rect', locked: true } },
 };
@@ -43,7 +46,7 @@ const line = () => normalize({ key: 'l1', type: 'line', from: 'k2', to: 'k1', te
 const scene = name => [make(name), other(), ...(make(name).type === 'frame' ? [] : [line()])];
 const getter = list => k => list.find(el => el.key === k);
 const finite = el => { for (const v of [el.x, el.y, el.w, el.h]) assert.ok(Number.isFinite(v)); };
-const sinks = { imageOf: () => 'data:image/png;base64,AAAA', cardOf: el => ({ kind: 'Carte', title: el.text || el.link?.name || '', lines: [], picture: el.link?.kind === 'chart' ? 'data:image/png;base64,AAAA' : null }) };
+const sinks = { imageOf: () => 'data:image/png;base64,AAAA', cardOf: el => ({ ...(isCalendar(el) ? { month: monthView(el.link, null, [], new Map(), 'fr') } : {}), kind: 'Carte', title: el.text || el.link?.name || '', lines: [], picture: el.link?.kind === 'chart' ? 'data:image/png;base64,AAAA' : null }) };
 
 const OPERATIONS = {
   'la ligne de Grist'(list) { for (const el of list) assert.deepEqual(fromRow({ id: 1, ...toRow(el) }), el); },
@@ -62,6 +65,14 @@ const OPERATIONS = {
   'deux personnes à la fois'(list) { const [el] = list; const out = merge(el, { ...el, x: 5 }, { ...el, color: 'red', link: url }); assert.equal(out.x, 5); assert.equal(out.color, 'red'); assert.deepEqual(out.link, url); },
   'ranger et redimensionner'(list) { const boxes = list.filter(el => el.type !== 'line'); for (const m of [...align(boxes, 'left'), ...tidy(boxes)]) assert.ok(boxes.some(b => b.key === m.key)); finite({ ...list[0], ...resizeBox(list[0], 'se', { x: 300, y: 300 }) }); },
   'une version'(list) { const s = new Store(); s.load(list); const kept = readVersion(writeVersion(s.list())); s.remove(['k1']); s.add(normalize({ key: 'z' })); restore(s, kept); assert.deepEqual(s.list().map(el => el.key).sort(), list.map(el => el.key).sort()); assert.deepEqual(s.get('k1'), list[0]); s.undo(); assert.ok(s.has('z') && !s.has('k1')); },
+  'une séance privée, sans nom'(list) {
+    const settings = { private: { id: 's1' }, anonymous: true };
+    const s = new Store(); s.born = el => born(el, settings); s.addAll(list);
+    const el = s.get('k1'); const hidden = veils(el, settings, new Set());
+    assert.equal(el.by, ''); assert.equal(hidden, ['note', 'text', 'shape'].includes(el.type)); assert.ok(!veils(el, settings, new Set(['k1'])) && !veils(el, {}, new Set()));
+    if (hidden) { const seen = veil(el); assert.equal(seen.text, HIDDEN); assert.equal(seen.link, null); assert.deepEqual([seen.x, seen.w, seen.color], [el.x, el.w, el.color]); }
+    s.remove(['k1']); s.undo(); assert.deepEqual(s.get('k1'), el); s.addAll([list[0]], { back: true }); assert.deepEqual(s.get('k1'), list[0], 'ce qui revient garde son auteur');
+  },
   async 'le PDF'(list) {
     const pdf = new Pdf();
     const { svg } = toSvg(list, { get: getter(list), measure: estimate, ...sinks });

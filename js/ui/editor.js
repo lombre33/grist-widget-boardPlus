@@ -13,7 +13,7 @@ export class Editor {
   start(key, { select = true } = {}) {
     const { app } = this;
     const el = app.store.get(key);
-    if (!el || (!canHoldText(el) && !(el.type === 'card' && el.link?.kind === 'url')) || isLocked(el) || !app.canEdit()) return;
+    if (!el || (!canHoldText(el) && !(el.type === 'card' && el.link?.kind === 'url')) || isLocked(el) || !app.canEdit() || app.workshop.veils(el)) return;
     if (this.key) this.stop();
     app.store.begin();
     this.key = key;

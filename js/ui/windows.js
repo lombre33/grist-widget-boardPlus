@@ -3,6 +3,7 @@ import { h } from '../../kit/js/dom.js';
 import { ModalBase } from '../../kit/js/modal-base.js';
 import { GfsLink } from '../../kit/js/gfs-link.js';
 import { safeUrl } from '../core/clipboard.js';
+import { isCalendar } from '../core/calendar.js';
 import { videoOf } from '../core/video.js';
 import { RecordWindow } from './record.js';
 import { button, say } from './widgets.js';
@@ -44,7 +45,7 @@ export function search(app, anchor) {
   const fill = () => {
     const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const q = fold(input.value.trim());
-    found = q ? app.store.list().filter(el => fold(`${app.titleOf(el)} ${el.text} ${el.style.who?.name ?? ''}`).includes(q)).slice(0, 30) : [];
+    found = q ? app.store.list().map(el => app.workshop.shown(el)).filter(el => fold(`${app.titleOf(el)} ${el.text} ${el.style.who?.name ?? ''}`).includes(q)).slice(0, 30) : [];
     list.replaceChildren(...found.map(el => h('button', { type: 'button', class: 'bp-menu-item', on: { click: () => go(el) } }, h('span', { class: 'bp-dot', dataset: { color: el.color } }), h('span', { class: 'bp-menu-label' }, app.titleOf(el)))), ...(q && !found.length ? [h('p', { class: 'bp-muted' }, t('search.none'))] : []));
   };
   const input = h('input', { class: 'bp-input', type: 'search', placeholder: t('top.search'), 'aria-label': t('top.search'), on: { input: fill, keydown: e => { if (e.key === 'Enter' && found[0]) { e.preventDefault(); go(found[0]); } else if (e.key === 'ArrowDown') { e.preventDefault(); list.querySelector('button')?.focus(); } } } });
@@ -70,6 +71,7 @@ export function statusMenu(app, key) {
 export async function openCard(app, el) {
   const { t } = app;
   const link = el.link ?? {};
+  if (isCalendar(el)) { app.calendars.add(el); return; }
   if (videoOf(el)) { app.video.play(el); return; }
   if (link.kind === 'url') { const url = safeUrl(link.url); if (url) window.open(url, '_blank', 'noopener,noreferrer'); else say(t('card.badUrl'), { bad: true }); return; }
   if (link.kind === 'file' || link.kind === 'chart') { // un graphique s'ouvre dans son rapport

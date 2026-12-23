@@ -144,7 +144,7 @@ export class Files {
 
   // ---------- exporter ----------
   scene(keys = null) {
-    const all = this.app.store.list();
+    const all = this.app.store.list().map(el => this.app.workshop.shown(el));
     if (!keys) return all;
     const kept = new Set(keys);
     return all.filter(el => kept.has(el.key) || (el.type === 'line' && kept.has(el.from) && kept.has(el.to)));
@@ -163,7 +163,7 @@ export class Files {
     const { canvas } = await this.paint(list, frame);
     return new Promise((resolve, reject) => { canvas.toBlob(b => (b ? resolve(b) : reject(new Error('image'))), type, 0.92); });
   }
-  inside(frame) { return this.app.store.list().filter(o => inFrame(frame, o, k => this.app.store.get(k))); }
+  inside(frame) { return this.scene().filter(o => inFrame(frame, o, k => this.app.store.get(k))); }
   // Une page par cadre, dans l'ordre de la présentation ; sans cadre, tout sur une page.
   pdf(list) {
     const frames = readingOrder(list.filter(el => el.type === 'frame'));

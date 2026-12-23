@@ -9,6 +9,7 @@ import { uiParts } from '../core/uikit.js';
 import { canHoldLink, isKnown } from '../core/model.js';
 import { boxLines, hasBoxes, heldBy, isShutOn, sidesOf, tucked, unitOf } from '../core/branch.js';
 import { canPicture, pageOf, SITES, videoOf } from '../core/video.js';
+import { isCalendar } from '../core/calendar.js';
 import { cardLines } from '../core/cards.js';
 import { canAssign, whoBadge } from './who.js';
 import { chartContent, fileContent } from './apps.js';
@@ -106,7 +107,7 @@ export class Renderer {
   }
 
   draw(key) {
-    const el = this.app.store.get(key);
+    const el = this.app.workshop.shown(this.app.store.get(key));
     let n = this.nodes.get(key);
     if (!el) { n?.remove(); this.nodes.delete(key); return; }
     if (!n || n.dataset.type !== el.type) {
@@ -119,6 +120,7 @@ export class Renderer {
     n.classList.toggle('bp-editing', this.editing === key);
     n.classList.toggle('bp-locked', Boolean(el.style.locked));
     n.classList.toggle('bp-selected', this.app.sel.has(key));
+    n.classList.toggle('bp-veiled', this.app.workshop.veils(el));
     n.dataset.color = el.color;
     this.look(n, el);
     this.place(n, el);
@@ -262,6 +264,7 @@ export class Renderer {
 
   // ---------- cartes ----------
   card(n, el) {
+    if (isCalendar(el)) { this.app.calendars.paint(n, el); return; }
     const c = this.cardContent(el);
     const page = this.app.pages.poster(n, el); // déjà chargé, il ne bouge pas : un cadre déplacé dans la page se recharge
     for (const x of [...n.childNodes]) if (x !== page) x.remove();
@@ -280,6 +283,7 @@ export class Renderer {
     const video = videoOf(el);
     if (video) return { picture, icon: 'play', kind: t('video.kind', { site: SITES[video.site] }), title: el.text || t('video.untitled'), lines: [link.url], poster: el.h >= 140, body: el.h >= 140 ? null : h('div', { class: 'bp-card-sub' }, link.url) };
     if (link.kind === 'url') { let host = ''; try { host = new URL(link.url).hostname || link.url; } catch (error) { host = String(link.url ?? ''); } return { icon: 'link', kind: t('card.url'), title: el.text || host, lines: [link.url], page: Boolean(pageOf(el)), picture, body: h('div', { class: 'bp-card-sub' }, link.url) }; }
+    if (isCalendar(el)) return this.app.calendars.content(el);
     if (link.kind === 'file') return fileContent(this.app, el);
     if (link.kind === 'chart') return chartContent(this.app, el);
     if (link.kind === 'person') return { icon: 'person', kind: t('kind.person'), title: link.name ?? '', lines: [link.role, link.email, link.phone].filter(Boolean), body: h('div', { class: 'bp-card-sub' }, [link.role, link.email, link.phone].filter(Boolean).join(' · ')) };

@@ -78,6 +78,25 @@ const step = name => process.stdout.write(`ok   ${name}\n`);
     await until('le déplacement', async () => (await place(f)) === (await place(g)));
     assert.ok(during, 'vu pendant le geste');
     step(`un déplacement se voit pendant le geste ; sa fin arrive en ${Date.now() - t0} ms`);
+    // Écrire en privé et sans nom : l'autre voit la place de la note, pas ses mots ; révélés, ils arrivent, sans auteur.
+    const board1 = async () => JSON.parse((await api.table(doc.id, 'Board_Boards'))[0].fields.Settings || '{}');
+    const workshop = async (p, x, name) => { await p.bringToFront(); await x.click('[data-id="workshop"]'); await x.locator('[role="menuitem"], [role="menuitemcheckbox"], .bp-menu-item').filter({ hasText: name }).first().click(); };
+    await workshop(page, f, /^(Notes sans nom|Notes without names)/); await until('sans nom', async () => (await board1()).anonymous);
+    await workshop(page, f, /^(Écrire en privé|Write privately)/); await until('en privé', async () => (await board1()).private?.id);
+    await until('le bandeau chez l\'autre', () => g.locator('.bp-banner [data-id="reveal"]').count());
+    await page.bringToFront(); await page.keyboard.press('Escape');
+    const free = await f.locator('.bp-node[data-key="n1"]').boundingBox();
+    await page.mouse.move(free.x + free.width / 2, free.y + free.height + 60); await page.keyboard.press('n'); await page.mouse.click(free.x + free.width / 2, free.y + free.height + 60); await page.keyboard.type('mon idée secrète'); await page.keyboard.press('Escape');
+    const others = g.locator('.bp-node.bp-veiled');
+    await until('la note cachée', () => others.count());
+    assert.doesNotMatch(await g.locator('.bp-world').innerText(), /secrète/); assert.match(await f.locator('.bp-world').innerText(), /secrète/);
+    await second.bringToFront(); const veiled = await others.boundingBox(); await second.mouse.dblclick(veiled.x + veiled.width / 2, veiled.y + veiled.height / 2);
+    assert.equal(await g.locator('.bp-editing, .bp-node.bp-selected').count(), 0, 'elle ne se prend pas');
+    await second.screenshot({ path: path.join(shots, 'prive.png') });
+    await g.click('[data-id="reveal"]');
+    await until('la note révélée', async () => /secrète/.test(await g.locator('.bp-world').innerText()));
+    assert.equal((await api.table(doc.id, 'Board_Elements')).find(r => /secrète/.test(r.fields.Text)).fields.Author, '');
+    step('écrire en privé : l\'autre voit une note cachée, puis son texte une fois révélé, sans auteur');
     assert.deepEqual(L.violations, []);
   } catch (error) { process.stdout.write(`RATÉ ${error.stack}\n${JSON.stringify(await texts().catch(() => []))}\n${L.violations.join('\n')}\n`); await page.screenshot({ path: path.join(shots, 'rate-ensemble.png') }).catch(() => {}); process.exitCode = 1; }
   await L.fermer();
