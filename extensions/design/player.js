@@ -93,6 +93,8 @@ export class Player {
       const source = app.renderer.node(el.key);
       if (!source) continue;
       const n = source.cloneNode(true);
+      const drawn = source.querySelectorAll('canvas'); // la copie d'un graphique vivant naît vide
+      n.querySelectorAll('canvas').forEach((c, i) => { if (drawn[i].width && drawn[i].height) c.getContext('2d').drawImage(drawn[i], 0, 0); });
       n.classList.remove('bp-off', 'bp-selected', 'bp-peer-sel', 'bp-aside');
       n.removeAttribute('tabindex');
       n.querySelectorAll('.bp-votes').forEach(v => v.remove());

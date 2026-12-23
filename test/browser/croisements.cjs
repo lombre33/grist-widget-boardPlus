@@ -51,6 +51,14 @@ const BORN = {
     await t.page.click('#bp-insert .pp-modal-primary');
     await clip(t, 300);
   },
+  'rapport entier': async t => {
+    await t.page.keyboard.press('i');
+    await t.page.getByRole('tab', { name: 'Graphique', exact: true }).click();
+    await t.page.locator('#bp-insert .bp-row-line', { hasText: 'Demandes ·' }).click();
+    await t.page.click('#bp-insert .pp-modal-primary');
+    await t.page.locator('.bp-rep-tile').first().waitFor();
+    await clip(t, 300);
+  },
   'calendrier': async t => {
     await t.page.keyboard.press('i');
     await t.page.getByRole('tab', { name: 'Calendrier' }).click();
@@ -137,7 +145,7 @@ function monkeys(test) {
     const pick = dice(seed);
     const told = [];
     await t.clear();
-    const births = Object.entries(BORN).filter(([n]) => !/calendrier|tâches|sondage/.test(n) && !BORN[n].options);
+    const births = Object.entries(BORN).filter(([n]) => !/calendrier|rapport|tâches|sondage/.test(n) && !BORN[n].options);
     try {
       const first = births[pick(births.length)];
       told.push(first[0]);

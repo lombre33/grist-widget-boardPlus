@@ -1,6 +1,7 @@
 // Tous les textes de l'app, le français et l'anglais côte à côte (vouvoiement). Les noms de la suite passent par {nom.gfs} et {nom.suite} (marque blanche).
 import { DESIGN_ROWS } from './texts-design.js';
 import { IDEA_ROWS } from './texts-ideas.js';
+import { REPORT_ROWS } from './texts-report.js';
 
 const MAC = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? '');
 const C = MAC ? '⌘' : 'Ctrl+';
@@ -192,7 +193,7 @@ const ROWS = [
 ];
 // En français, un signe double ne passe pas seul à la ligne : son espace est insécable.
 const tight = s => s.replace(/ (?=[»?!:;%])/g, '\u00a0').replace(/« /g, '«\u00a0');
-export const TEXTS = Object.freeze(Object.fromEntries([...ROWS, ...DESIGN_ROWS, ...IDEA_ROWS].map(([key, fr, en]) => [key, { fr: tight(fr), en }])));
+export const TEXTS = Object.freeze(Object.fromEntries([...ROWS, ...DESIGN_ROWS, ...IDEA_ROWS, ...REPORT_ROWS].map(([key, fr, en]) => [key, { fr: tight(fr), en }])));
 
 // Les textes de la démonstration (js/demo.js).
 export const DEMO = Object.freeze({
@@ -204,5 +205,8 @@ export const DEMO = Object.freeze({
   status: { fr: ['À faire', 'En cours', 'Terminé'], en: ['To do', 'In progress', 'Done'] }, event: { fr: 'Matinée d\'accueil', en: 'Welcome morning' }, place: { fr: 'Salle du conseil', en: 'Board room' }, role: { fr: ['Ressources humaines', 'Communication', 'Finances', 'Webmestre', 'Graphiste', 'Vidéaste'], en: ['Human resources', 'Communications', 'Finance', 'Webmaster', 'Designer', 'Video editor'] }, people: { fr: ['Camille', 'Noah', 'Alix', 'Charlie', 'Sacha', 'Andréa'].map(n => `${n} Exemple`), en: ['Camille', 'Noah', 'Alix', 'Charlie', 'Sacha', 'Andrea'].map(n => `${n} Sample`) },
   project: { fr: 'Accueil : les tâches', en: 'Onboarding tasks' }, agenda: { fr: 'Agenda des arrivées', en: 'Arrivals calendar' }, meetings: { fr: ['Réunion de préparation', 'Visite des locaux', 'Déjeuner d\'équipe', 'Point à 30 jours'], en: ['Preparation meeting', 'Site tour', 'Team lunch', '30-day check-in'] },
   form: { fr: 'Votre avis sur l\'accueil', en: 'Your view on onboarding' }, formAsk: { fr: ['Qu\'avez-vous apprécié ?', 'Que peut-on améliorer ?'], en: ['What did you like?', 'What could be better?'] }, formSaid: { fr: [['Le binôme de la première semaine', 'Le badge est arrivé trop tard'], ['La visite des locaux', 'Un plan du bâtiment'], ['Le livret, très clair', '']], en: [['Having a buddy in week one', 'The badge came too late'], ['The site tour', 'A map of the building'], ['The booklet, very clear', '']] },
+  pages: { fr: ['Accueil', 'Demandes'], en: ['Onboarding', 'Requests'] }, kinds: { fr: ['Badge', 'Matériel', 'Accès', 'Formation'], en: ['Badge', 'Equipment', 'Access', 'Training'] }, sites: { fr: ['Siège', 'Annexe nord', 'Entrepôt', 'Télétravail'], en: ['Head office', 'North annex', 'Warehouse', 'Remote'] },
+  reqCols: { fr: ['Sorte', 'Site', 'État', 'Demandée le', 'Heures', 'Objectif'], en: ['Kind', 'Site', 'State', 'Asked on', 'Hours', 'Goal'] },
+  reqTiles: { fr: ['Demandes', 'Heures passées', 'Heures par demande', 'Heures par sorte', 'Heures par mois', 'Demandes par état', 'Où passe le temps', 'Objectif par site', 'Toutes les demandes'], en: ['Requests', 'Hours spent', 'Hours per request', 'Hours by kind', 'Hours by month', 'Requests by state', 'Where time goes', 'Goal by site', 'All requests'] },
   report: { fr: 'Suivi de l\'accueil', en: 'Onboarding report' }, chart: { fr: ['Tâches par statut', 'Tâches par personne', 'Tâches en tout'], en: ['Tasks by status', 'Tasks by person', 'Tasks in total'] }, letter: { fr: 'Lettre de bienvenue', en: 'Welcome letter' }, slides: { fr: 'Présentation du service', en: 'About the team' },
 });

@@ -12,6 +12,7 @@ import { ago, button, empty, say, select } from './widgets.js';
 import { openMenu } from './menu.js';
 import { installButton, reasonOf } from './extensions.js';
 import { PageWindow } from './page-window.js';
+import { HEAD_ROOM, REPORT, reportCard } from '../core/report.js';
 
 export const FILE_TYPES = Object.freeze(['document', 'grille', 'presentation', 'email', 'projet', 'formulaire', 'agenda', 'rapport', 'tableau']);
 const SIZES = { projet: [260, 124], agenda: [260, 124], formulaire: [260, 112], rapport: [260, 112] };
@@ -86,6 +87,7 @@ async function answerCards(app, facts) {
   const cols = facts.questions[0] ? { title: facts.questions[0].id } : {};
   lay(app, rows.length ? layGroups([{ label: facts.name, cards: rows.map(r => ({ link: { kind: 'row', table: facts.table, row: r.id, as: 'row', cols } })) }], { none: '', by: me.name }) : [], { cut });
 }
+const layReport = (app, link, page) => { lay(app, [reportCard({ id: link.id, name: app.apps.file(link)?.name || link.name }, page.id, app.me.name)]); };
 const layChartList = (app, link, charts) => { lay(app, layCharts(charts.map(c => chartLink(link.id, c, chartName(app.t, c))), app.me.name)); };
 
 // Ce que la carte d'un fichier peut poser : les entrées du menu « Poser le contenu ». Ce qui ne se peut pas reste là, grisé, avec sa raison.
@@ -109,11 +111,12 @@ export function contentItems(app, el) {
   }
   const off = reasonOf('graphique', t);
   const good = facts.charts.filter(c => !c.why);
-  return [one(t('apps.allCharts', { n: good.length }), 'rapport', () => layChartList(app, link, good), off ?? (good.length ? null : t('apps.noChart'))), null, ...facts.charts.slice(0, 20).map(c => one(chartName(t, c), 'rapport', () => layChartList(app, link, [c]), off ?? (c.why ? app.charts.why(c.why) : null)))];
+  return [...facts.pages.filter(p => p.tiles.length).slice(0, 12).map(p => one(t('report.place', { name: p.name }), 'rapport', () => layReport(app, link, p))), null, one(t('apps.allCharts', { n: good.length }), 'rapport', () => layChartList(app, link, good), off ?? (good.length ? null : t('apps.noChart'))), null, ...facts.charts.slice(0, 20).map(c => one(chartName(t, c), 'rapport', () => layChartList(app, link, [c]), off ?? (c.why ? app.charts.why(c.why) : null)))];
 }
 // Les boutons de la barre pour la carte d'un fichier ou d'un graphique.
 export function fileButtons(app, el) {
   const { t, apps } = app;
+  if (el.link.kind === 'report') return [button({ id: 'refresh', icon: 'refresh', label: t('card.refresh'), run: () => app.reports.reload(el) }), el.w <= HEAD_ROOM && reasonOf('graphique', t) && installButton('graphique', t)];
   if (el.link.kind === 'chart') return [reasonOf('graphique', t) && installButton('graphique', t)];
   if (!appOf(el.link.app)) return [];
   return [button({ id: 'content', icon: 'insert', text: t('apps.content'), menu: true, run: async n => {
@@ -175,7 +178,7 @@ export async function filesTab(win) {
 export async function chartsTab(win) {
   const { app } = win;
   const { t, apps } = app;
-  win.place = () => { const picked = [...win.chosen.values()]; win.win.hide(); lay(app, layCharts(picked, app.me.name)); apps.refresh(true); };
+  win.place = () => { const picked = [...win.chosen.values()]; win.win.hide(); const whole = picked.filter(p => p.type === 'card'); const charts = picked.filter(p => p.type !== 'card'); lay(app, [...whole.map((c, i) => ({ ...c, y: i * (REPORT.h + 40) })), ...layCharts(charts, app.me.name).map(c => ({ ...c, x: c.x + (whole.length ? REPORT.w + 40 : 0) }))]); apps.refresh(true); };
   const off = reasonOf('graphique', t);
   if (!apps.tables.has('BI_Dashboard_Config')) { win.main.replaceChildren(empty('rapport', t('chart.none'), t('chart.noneWhy'), button({ text: t('insert.linkInstead'), icon: 'link', run: () => win.show('link') }))); return; }
   win.main.replaceChildren(h('div', { class: 'bp-wait' }, t('home.loading')));
@@ -183,8 +186,11 @@ export async function chartsTab(win) {
   try { reports = await apps.list(appOf('bi')); await apps.load(reports); } catch (error) { app.failed(error, false); }
   if (win.source !== 'chart') return;
   const all = reports.flatMap(r => (apps.facts(r)?.charts ?? []).map(c => ({ id: `${r.id}/${c.id}`, title: chartName(t, c), icon: 'rapport', sub: `${r.name} · ${c.page}`, why: !off && c.why ? app.charts.why(c.why) : null, reason: off ?? (c.why ? app.charts.why(c.why) : null), value: chartLink(r.id, c, chartName(t, c)) })));
+  // Un rapport entier se pose même sans l'extension : ses chiffres et ses tableaux n'en ont pas besoin.
+  const whole = reports.flatMap(r => (apps.facts(r)?.pages ?? []).filter(p => p.tiles.length).map(p => ({ id: `page/${r.id}/${p.id}`, title: r.name, icon: 'rapport', sub: `${p.name} · ${t('report.tiles', { n: p.tiles.length })}`, value: reportCard(r, p.id, app.me.name) })));
   const list = h('div', { class: 'bp-rows' });
-  const fill = () => { const q = query.value; list.replaceChildren(...checklist(win, all.filter(i => matches({ name: i.title, by: i.sub }, q)), t(q.trim() ? 'search.none' : 'apps.noChart'))); };
+  const part = (title, items) => (items.length ? [h('div', { class: 'bp-rows-title' }, title), ...checklist(win, items, '')] : []);
+  const fill = () => { const q = query.value; const [pages, charts] = [whole, all].map(l => l.filter(i => matches({ name: i.title, by: i.sub }, q))); list.replaceChildren(...(pages.length || charts.length ? [...part(t('report.whole'), pages), ...part(t('report.parts'), charts)] : [h('p', { class: 'bp-muted' }, t(q.trim() ? 'search.none' : 'apps.noChart'))])); };
   const query = search(win, fill);
   win.main.replaceChildren(...(off ? [h('div', { class: 'bp-row bp-why' }, h('p', { class: 'bp-muted' }, off), installButton('graphique', t))] : []), h('div', { class: 'bp-row' }, query), list);
   fill();

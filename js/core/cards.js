@@ -130,3 +130,10 @@ export function taskRows(notes, table, cols, { status = null, person = null, ref
 }
 // Un connecteur, un vote ou un commentaire suit la note devenue carte : la clé de l'élément ne change pas, seul ce qu'il est change.
 export const noteToCard = (note, link) => ({ key: note.key, type: 'card', w: Math.max(240, note.w), h: 124, text: '', color: 'gray', style: { size: undefined, bold: undefined }, link });
+// L'empreinte d'une ligne : elle change quand une de ses valeurs change (les dates de modification comprises), quel que soit l'ordre des colonnes.
+export function rowSign(row) {
+  const text = JSON.stringify(Object.keys(row).sort().map(k => [k, row[k]]));
+  let [a, b] = [0x811c9dc5, 0x1505];
+  for (let i = 0; i < text.length; i++) { const c = text.charCodeAt(i); a = Math.imul(a ^ c, 0x01000193); b = Math.imul(b, 33) ^ c; }
+  return `${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`;
+}

@@ -1,4 +1,5 @@
 // Les fichiers des autres apps de la suite, lus dans leurs tables : la liste de chacune, et ce que les cartes posées ont à dire. En lecture seulement ; rien n'en est copié dans le tableau.
+import { pagesOf } from '../core/report.js';
 import { APPS, agendaFacts, appOf, chartsOf, EVENTS, filesOf, formFacts, isAppFile, projectFacts, readForm, reportRow } from '../core/apps.js';
 
 const EVERY = 60000;
@@ -19,7 +20,7 @@ export class AppData {
   // Un fichier supprimé : on ne le dit que quand la table vient d'être relue (celle de Publipostage+ ne l'est qu'à la demande).
   gone(link) { const app = appOf(link.app); return Boolean(app && !app.heavy && this.files.has(app.id) && !this.file(link)); }
   facts(link) { return this.known.get(`${link.app}/${link.id}`) ?? null; }
-  used() { return this.store.list().map(el => el.link).filter(l => isAppFile(l) || l?.kind === 'chart'); }
+  used() { return this.store.list().map(el => el.link).filter(l => isAppFile(l) || ['chart', 'report'].includes(l?.kind)); }
 
   // Ce qu'un fichier a à dire, calculé sur ses données du moment.
   async read(link) {
@@ -29,7 +30,7 @@ export class AppData {
     if (link.app === 'calendrier') { const table = this.tables.get(EVENTS); return table?.columns.some(c => c.id === 'Start') ? agendaFacts(await this.cards.read(EVENTS), table, row.id) : null; }
     if (link.app === 'form') { const form = await this.form(row); return formFacts(form, form.table ? await this.cards.read(form.table.id) : []); }
     await this.reader();
-    return { kind: 'report', charts: this.report(row) };
+    return { kind: 'report', charts: this.report(row), pages: this.pages(link) };
   }
   async project(row) {
     const table = this.tables.get(String(row.Source ?? ''));
@@ -50,10 +51,13 @@ export class AppData {
     const { config, table } = reportRow(row);
     const seen = this.charts.get(row.id);
     if (seen?.config === config && seen.table === table) return seen.list;
-    const list = chartsOf(this.kit.lireRapport({ config, table }), this.kit.FORMES_DESSINEES);
-    this.charts.set(row.id, { config, table, list });
+    const read = this.kit.lireRapport({ config, table });
+    const list = chartsOf(read, this.kit.FORMES_DESSINEES);
+    this.charts.set(row.id, { config, table, list, pages: pagesOf(read, this.kit.FORMES_DESSINEES) });
     return list;
   }
+  // Les pages d'un rapport, chacune avec ses tuiles, ou null tant qu'il n'est pas lu.
+  pages(link) { const row = this.rows.get('bi')?.get(String(link.id)); if (!row || !this.kit) return null; this.report(row); return this.charts.get(row.id).pages; }
   chart(link) { const row = this.rows.get('bi')?.get(String(link.id)); return row ? this.report(row).find(c => c.id === link.tile) ?? null : null; }
   // Une carte qu'on vient de poser, ou la fenêtre qui s'ouvre : la liste d'une app, et les faits de ces fichiers-là.
   async load(links) {

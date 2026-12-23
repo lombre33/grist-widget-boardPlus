@@ -11,7 +11,7 @@ export class CardData {
     this.tuesday = new Map();
     if (this.tables.has(TASKS_TABLE)) { try { this.tuesday = tuesdayMappings(await this.port.rows(TASKS_TABLE), model); } catch (error) { /* sans les projets de Tuesday, les colonnes se devinent */ } }
   }
-  used() { return [...new Set(this.store.list().filter(el => ['row', 'data', 'calendar'].includes(el.link?.kind)).map(el => el.link.table))]; }
+  used() { return [...new Set(this.store.list().filter(el => ['row', 'data', 'calendar'].includes(el.link?.kind) || (el.type === 'image' && el.style.page?.table)).map(el => (el.type === 'image' && el.style.page?.table) || el.link.table))]; }
   async read(table) {
     const t = this.tables.get(table);
     if (!t) { this.rows.delete(table); return []; }

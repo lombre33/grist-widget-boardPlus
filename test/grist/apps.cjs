@@ -31,7 +31,7 @@ const columns = (...list) => list.map(([id, type, more = {}]) => ({ id, type, is
       ['BulkAddRecord', 'Avis', [null, null], { Bien: ['La clarté', ''], Note: [4, 5] }],
       ['AddTable', 'FormPlus_Forms', columns(...file, ['FormType', 'Text'], ['Definition', 'Text'])],
       ['AddTable', 'BI_Dashboard_Config', columns(...file, ['ReportType', 'Text'], ['TableId', 'Text'], ['ConfigJSON', 'Text'])],
-      ['AddRecord', 'BI_Dashboard_Config', null, { Name: 'Rapport', ModifiedAt: now, ReportType: 'rapport', TableId: 'Actions', ConfigJSON: JSON.stringify({ pages: [{ id: 'p1', name: 'Vue', tiles: [{ id: 't1', type: 'bar', dimension: 'Statut', measure: 'Titre', aggFn: 'count', title: 'Par statut' }] }], currentPageId: 'p1' }) }],
+      ['AddRecord', 'BI_Dashboard_Config', null, { Name: 'Rapport', ModifiedAt: now, ReportType: 'rapport', TableId: 'Actions', ConfigJSON: JSON.stringify({ pages: [{ id: 'p1', name: 'Vue', tiles: [{ id: 't1', type: 'bar', dimension: 'Statut', measure: 'Titre', aggFn: 'count', title: 'Par statut' }] }, { id: 'p2', name: 'Chiffres', tiles: [{ id: 'k1', type: 'kpi', measure: 'Titre', aggFn: 'count', title: 'En tout' }, { id: 'g1', type: 'table', columns: ['Titre', 'Statut'], title: 'Liste' }, { id: 'x1', type: 'pivot', dimension: 'Pilote', columnDimension: 'Statut', measure: 'Titre', aggFn: 'count', title: 'Croisé' }] }], currentPageId: 'p1' }) }],
       ['AddTable', 'Publipostage_Modeles', columns(['Nom', 'Text'], ['TypeModele', 'Text'], ['DateModif', 'DateTime:UTC'], ['ModifiePar', 'Text'])],
       ['AddRecord', 'Publipostage_Modeles', null, { Nom: 'Ancienne lettre', TypeModele: 'document', DateModif: now, ModifiePar: 'Ana' }],
     ]);
@@ -55,7 +55,7 @@ const columns = (...list) => list.map(([id, type, more = {}]) => ({ id, type, is
     await until('le projet', async () => /3 tâches/.test(await text('Tuesday')) && /67 % terminé/.test(await text('Tuesday')));
     await until('l\'agenda', async () => { const s = await text('Agenda A'); return /Demain/.test(s) && /Hebdo/.test(s) && !/Ailleurs|Jeté/.test(s); });
     await until('le formulaire', async () => /2 réponses/.test(await text('Form+')));
-    await until('le rapport', async () => /1 graphique\b/.test(await text('Grist BI')));
+    await until('le rapport', async () => /4 graphiques/.test(await text('Grist BI')));
     assert.match(await text('Ancienne lettre'), /Document · Publipostage\+[\s\S]*Modifié/);
     await page.screenshot({ path: path.join(shots, 'apps-cartes.png') });
     step('les cinq apps se lisent dans leurs vraies tables (Publipostage+ sous ses noms d\'avant)');
@@ -70,6 +70,25 @@ const columns = (...list) => list.map(([id, type, more = {}]) => ({ id, type, is
     const [note] = await until('la réponse en note', async () => { const n = await elements('note'); return n.length === 1 && n; });
     assert.equal(note.fields.Text, 'La clarté');
     step('un projet pose ses tâches, un formulaire ses réponses, et c\'est dans le document');
+
+    // Une page entière du rapport : sans l'extension, ses chiffres vivent ; une case choisie filtre ; une ligne ajoutée dans Grist s'y voit ; seule son adresse est dans le document.
+    await page.keyboard.press('Escape'); await f.focus('.bp-stage'); await page.keyboard.press('i');
+    await f.getByRole('tab', { name: 'Graphique', exact: true }).click();
+    await f.locator('#bp-insert .bp-row-line', { hasText: 'Chiffres' }).first().click();
+    await f.click('#bp-insert .pp-modal-primary');
+    const total = () => f.locator('.bp-rep-value').first().innerText();
+    await until('le rapport vivant', async () => (await f.locator('.bp-rep-value').count()) === 1 && (await total()) === '3');
+    await f.locator('.bp-rep-tile', { hasText: 'Croisé' }).getByRole('button', { name: 'Bo', exact: true }).click();
+    await until('le filtre', async () => (await total()) === '1');
+    await page.screenshot({ path: path.join(shots, 'rapport.png') });
+    await f.locator('.bp-rep-chip').click();
+    await api.actions(doc.id, [['AddRecord', 'Actions', null, { Titre: 'Quatre', Statut: 'À faire', Pilote: 'Bo' }]]);
+    await f.locator('.bp-context [data-id="refresh"]').click();
+    await until('la ligne ajoutée', async () => (await total()) === '4');
+    const [kept] = await until('la carte dans Grist', async () => { const list = (await elements('card')).filter(r => /"kind":"report"/.test(r.fields.Link)); return list.length && list; });
+    assert.doesNotMatch(JSON.stringify(kept.fields), /Quatre|Croisé/);
+    step('une page entière de rapport vit sur le tableau, et rien de ses données n\'est copié');
+    await api.actions(doc.id, [['RemoveRecord', 'Actions', 4]]);
 
     await api.actions(doc.id, [['BulkUpdateRecord', 'Actions', [1], { Statut: ['Fait'] }], ['RemoveRecord', 'BI_Dashboard_Config', 1]]);
     await f.evaluate(() => window.dispatchEvent(new Event('focus')));

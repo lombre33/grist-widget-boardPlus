@@ -8,7 +8,8 @@ module.exports = test => {
     const { frame: f } = await suite(t);
     await t.page.keyboard.press('Control+z');
     await tab(t, f, 'Graphique');
-    await f.locator('#bp-insert .bp-row-line input:not([disabled])').first().check();
+    // Une page entière de rapport, et un graphique à part.
+    for (const i of [0, 2]) await f.locator('#bp-insert .bp-row-line input:not([disabled])').nth(i).check();
     await f.click('#bp-insert .pp-modal-primary');
     await f.waitForSelector('.bp-chart .bp-poster img');
     await t.page.waitForTimeout(900);
@@ -17,7 +18,7 @@ module.exports = test => {
     const [json, pdf] = await Promise.all([ask('json'), ask('pdf')]);
     assert.equal(json.code, undefined, json.message);
     const doc = JSON.parse(Buffer.from(json.bytes).toString());
-    assert.ok(doc.elements.length > 10 && doc.elements.some(el => el.link?.kind === 'chart'));
+    assert.ok(doc.elements.length > 10 && doc.elements.some(el => el.link?.kind === 'chart') && doc.elements.some(el => el.link?.kind === 'report'));
     assert.equal(pdf.code, undefined, pdf.message);
     assert.equal(pdf.type, 'application/pdf');
     assert.match(text(pdf), /^%PDF-/);

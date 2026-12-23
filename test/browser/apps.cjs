@@ -79,7 +79,7 @@ module.exports = test => {
     await t.page.waitForFunction(() => document.querySelectorAll('.bp-card-live').length >= 4);
     assert.equal(await t.count('card'), 6);
     const all = await t.page.locator('.bp-world, .bp-stage').first().innerText();
-    for (const re of [/3 tâches/, /Réunion|Visite|Déjeuner|Point/, /3 réponses/, /3 graphiques/, /Modifié/]) assert.match(all, re);
+    for (const re of [/3 tâches/, /Réunion|Visite|Déjeuner|Point/, /3 réponses/, /12 graphiques/, /Modifié/]) assert.match(all, re);
     await t.shot(`apps-cartes-${name}`);
   });
   test('apps : un projet pose ses tâches par statut, un agenda ses événements, un formulaire ses réponses en notes ; une annulation par geste', async t => {
@@ -105,7 +105,7 @@ module.exports = test => {
     await t.clear();
     const f = t.page;
     await tab(t, f, 'Graphique');
-    assert.equal(await f.locator('#bp-insert .bp-row-line input:not([disabled])').count(), 0);
+    assert.equal(await f.locator('#bp-insert .bp-row-line input:not([disabled])').count(), 2, 'seules les pages entières se posent : leurs chiffres et leurs tableaux n\'ont pas besoin de l\'extension');
     assert.match(await f.locator('#bp-insert').innerText(), /demandent une extension/);
     await t.shot('graphique-seule');
     await placeFile(t, f, 'Lettre de bienvenue');
@@ -121,9 +121,9 @@ module.exports = test => {
     await t.page.waitForTimeout(150);
     assert.ok(calls.some(c => c.nom === 'installer' && c.args.extension === 'graphique'));
     await tab(t, f, 'Graphique');
-    assert.equal(await f.locator('#bp-insert .bp-row-line input:not([disabled])').count(), 2, 'le compteur ne se dessine que dans Grist BI');
+    assert.equal(await f.locator('#bp-insert .bp-row-line input:not([disabled])').count(), 7, 'deux pages entières et cinq graphiques ; un compteur ne se pose pas à part');
     await t.shot(`graphique-liste-${name}`);
-    for (const box of await f.locator('#bp-insert .bp-row-line input:not([disabled])').all()) await box.check();
+    for (const box of (await f.locator('#bp-insert .bp-row-line input:not([disabled])').all()).slice(2, 4)) await box.check();
     await f.click('#bp-insert .pp-modal-primary');
     await f.waitForFunction(() => document.querySelectorAll('.bp-chart .bp-poster img').length === 2);
     await t.page.waitForTimeout(200);

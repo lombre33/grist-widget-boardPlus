@@ -1,6 +1,6 @@
 # GFS-ETAT : Board+
 
-Mis à jour le 2026-12-23, pour la 0.21.0 (kit 0.53.0).
+Mis à jour le 2026-12-23, pour la 0.23.0 (kit 0.53.0).
 
 ## Consignes
 - 001 · faite · 0.15.0 · « Télécharger » joué dans une copie jetable de GFS (`8c5ca67`, vrai Grist, 700 × 400) : le ZIP porte le `.json` et le PDF, rien n'est écrit dans le document pendant la fabrication (ni élément, ni date, ni présence)
@@ -17,6 +17,7 @@ Mis à jour le 2026-12-23, pour la 0.21.0 (kit 0.53.0).
 - **Un bouton enfoncé** (`aria-pressed`) : fond `--accent-soft`, le kit n'ayant pas cet état.
 
 ## Changements qui touchent GFS
+- 2026-12-23 · 0.23.0 · une page entière de Grist BI, vivante et filtrable, sur un tableau : lit `BI_Dashboard_Config` et les tables que le rapport nomme, avec les droits déjà déclarés. L'image d'une page de Publipostage+ garde son origine (`Style.page`) et se refait par `GfsLink.fabriquer` (`png`), au clic seulement. `gfs.json` : poids `design` 97, `graphique` 4. Ni table, ni droit, ni adresse de plus. Rejoué dans un vrai Grist 1.7.19 (sans l'extension) et dans une fausse suite (avec) ; **pas rejoué** dans une copie de GFS
 - 2026-12-23 · 0.21.0 · kit 0.53.0 ; `gfs.json` : `actions.demander` (`calendrier`, `evenement.creer`) : **recopier `gfs.json`**, sans quoi la demande est refusée. Dans GFS, des notes choisies, une note lâchée sur un jour du cadre « calendrier » et « Ajouter un événement » passent par `GfsLink.demander`. Toujours une heure de début et une de fin, jamais de journée entière ; un titre de plus de 200 signes part coupé, son texte entier dans `note`. Après `GFS_ECHEC` ou `GFS_INACTIF`, Board+ relit `Calendrier_Events` et reconnaît par leur titre les événements arrivés. App seule, rien ne change. Ni table, ni droit, ni adresse de plus
 - 2026-12-23 · 0.20.0 · interface seulement (bords ombrés de ce qui défile, « Supprimer » dans la barre de la sélection, barre de présentation qui restait affichée, « Annuler » actif dès la première suppression, bandeau du vote jamais caché). Ni table, ni droit, ni adresse de plus.
 - 2026-12-23 · 0.19.0 · interface seulement (accueil, tableau vide, infobulles, téléphone, « Faire participer »). Ni table, ni droit, ni adresse de plus
@@ -119,6 +120,8 @@ Vérifié le 23/12/2026 dans le registre npm (version, date, licence, paquet non
 | Aucun fichier d'une autre app | la phrase, « Choisir un fichier » et « Poser un lien web » |
 | Graphique sans l'extension, ou app seule | grisé avec la raison ; dans GFS, « Ajouter l'extension » |
 | Rapport ou graphique retiré | la carte le dit |
+| Page de rapport sans l'extension « Graphique » | chiffres et tableaux vivants ; à la place de chaque graphique, la raison, et « Ajouter l'extension » |
+| Page de Publipostage+ dont la ligne a changé | « À mettre à jour » sur l'image ; app seule, grisé avec la raison |
 | Calendar+ refuse des événements, ou ne sait pas encore les recevoir | « 2 créés, 1 refusé », la raison, les refusées restent des notes prêtes à repartir, « Ouvrir Calendar+ » |
 | Calendar+ met longtemps à répondre | la fenêtre se ferme, le résultat s'annonce |
 | Note glissée sur un calendrier où l'on ne peut pas écrire | le jour s'entoure de rouge, la note revient, la raison est dite |

@@ -74,7 +74,7 @@ export async function openCard(app, el) {
   if (isCalendar(el)) { app.calendars.add(el); return; }
   if (videoOf(el)) { app.video.play(el); return; }
   if (link.kind === 'url') { const url = safeUrl(link.url); if (url) window.open(url, '_blank', 'noopener,noreferrer'); else say(t('card.badUrl'), { bad: true }); return; }
-  if (link.kind === 'file' || link.kind === 'chart') { // un graphique s'ouvre dans son rapport
+  if (['file', 'chart', 'report'].includes(link.kind)) { // un graphique s'ouvre dans son rapport
     if (!GfsLink.hosted) { say(t('card.fileAlone')); return; }
     try { await GfsLink.openFile({ app: link.app, id: link.id, type: link.type ?? 'rapport' }); } catch (error) {
       if (error.code === 'GFS_INTROUVABLE') { app.goneFiles.add(`${link.app}/${link.id}`); app.renderer.draw(el.key); say(t('card.goneWhy'), { bad: true }); } else if (error.code !== 'GFS_ANNULE') say(error.message, { bad: true });
