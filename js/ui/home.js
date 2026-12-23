@@ -1,7 +1,7 @@
 // L'accueil : les tableaux du document, un tableau vide ou un modèle de départ.
 import { h } from '../../kit/js/dom.js';
-import { TEMPLATES } from '../core/templates.js';
-import { fromTemplate } from '../core/templates.js';
+import { TEMPLATES, fromTemplate, templatesOf } from '../core/templates.js';
+import { isSheet } from '../core/design.js';
 import { extentOf, toSvg } from '../core/svg.js';
 import { measure } from './render.js';
 import { icon } from './icons.js';
@@ -9,15 +9,22 @@ import { ago, button, empty } from './widgets.js';
 import { openMenu } from './menu.js';
 
 // L'aperçu d'un modèle : le vrai modèle, dessiné par l'export.
-function preview(id, t) {
+export function preview(id, t) {
   const list = fromTemplate(id, t);
   const map = new Map(list.map(el => [el.key, el]));
   const get = k => map.get(k);
   if (!extentOf(list, get)) return null;
-  const { svg } = toSvg(list, { get, measure, imageOf: () => null, cardOf: () => ({ kind: '', title: '', lines: [] }) });
+  const frames = list.filter(el => el.type === 'frame');
+  const { svg } = toSvg(list, { frame: isSheet(frames[0]) && frames[0].style.kind === 'design' ? frames[0] : null, get, measure, imageOf: () => null, cardOf: () => ({ kind: '', title: '', lines: [] }) });
   return h('img', { src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`, alt: '', draggable: 'false' });
 }
-export const templateCards = (t, pick, reason = null) => TEMPLATES.map(({ id }) => h('button', { type: 'button', class: 'bp-tpl', 'aria-disabled': reason ? 'true' : null, title: reason, on: { click: () => pick(id) } }, h('span', { class: 'bp-tpl-view' }, preview(id, t)), h('b', null, t(`tpl.${id}`)), h('small', null, t(`tpl.${id}.why`))));
+export const templateCards = (t, pick, reason = null, list = TEMPLATES) => list.map(({ id }) => h('button', { type: 'button', class: 'bp-tpl', 'aria-disabled': reason ? 'true' : null, title: reason, on: { click: () => pick(id) } }, h('span', { class: 'bp-tpl-view' }, preview(id, t)), h('b', null, t(`tpl.${id}`)), h('small', null, t(`tpl.${id}.why`))));
+// Les modèles rangés par usage : un tableau, un design, une maquette.
+export const templateGroups = (app, pick, reason = null) => [['board', 'home.templates'], ['design', 'home.designs'], ['screen', 'home.screens']].map(([kind, title]) => {
+  // Les designs et les maquettes appartiennent à l'extension : sans elle, on les voit, et leur clic l'explique.
+  const off = kind === 'board' || reason ? null : app.design.reason;
+  return h('section', null, h('h2', null, app.t(title)), off && h('p', { class: 'bp-muted' }, off), h('div', { class: 'bp-tpls' }, templateCards(app.t, off ? () => app.design.explain() : pick, reason ?? off, templatesOf(kind))));
+});
 
 export class Home {
   constructor(app) {
@@ -37,7 +44,7 @@ export class Home {
     this.node.replaceChildren(h('div', { class: 'bp-home-in' },
       h('div', { class: 'bp-home-head' }, h('h1', null, 'Board+'), h('p', null, t('home.sub')), app.port.demo && h('span', { class: 'bp-demo', title: t('demo.why') }, t('demo.label'))),
       this.body(t, reason, start),
-      h('section', null, h('h2', null, t('home.templates')), h('div', { class: 'bp-tpls' }, templateCards(t, start, reason)))));
+      templateGroups(app, start, reason)));
   }
   body(t, reason, start) {
     const { app } = this;

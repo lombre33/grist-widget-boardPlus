@@ -107,6 +107,34 @@ const step = name => process.stdout.write(`ok   ${name}\n`);
     assert.deepEqual(events.map(r => [r.fields.Title, r.fields.Agenda, r.fields.Start]), [['Accueil', 1, Date.UTC(2027, 6, 1, 7) / 1000], ['Bilan', 1, Date.UTC(2027, 6, 1, 7, 30) / 1000]]);
     await until('les cartes d\'événement', async () => (await f.locator('.bp-node[data-type="card"]', { hasText: '1 juil. 2027' }).count()) === 2);
     step('des notes deviennent des événements, dans leur agenda et à la bonne heure');
+    // La V2 : une maquette et ses vraies lignes, la marque et sa table facultative, puis la relecture depuis Grist.
+    assert.ok(!(await api.tables(doc.id)).includes('Board_Brand'), 'la table de la marque ne se crée pas toute seule');
+    // Elle appartient à l'extension « design » : grisée dans Grist seul, puis la même page relue avec `?gfs=0`, où un script tient le rôle de la suite et rend un contexte.
+    assert.equal(await f.locator('[data-id="tool-studio"]').getAttribute('aria-disabled'), 'true');
+    await until('tout est écrit', () => f.locator('.bp-save[data-state="saved"]').count());
+    await f.click('[data-id="home"]'); // quitter le tableau retire sa présence ; un cadre rechargé d'un coup la laisserait expirer
+    await f.waitForSelector('.bp-board-open');
+    await L.contexte.addInitScript(() => {
+      if (window.parent === window || !/[?&]gfs=0/.test(location.search)) return;
+      const answer = setInterval(() => window.dispatchEvent(new MessageEvent('message', { source: window.parent, data: { gfs: 0, type: 'reponse', id: 1, data: { langue: 'fr', extensions: ['design'], stockage: {} } } })), 40);
+      setTimeout(() => clearInterval(answer), 3000);
+    });
+    await page.waitForTimeout(500);
+    await f.evaluate(() => { const u = new URL(location.href); u.searchParams.set('gfs', '0'); location.replace(u.href); });
+    await f.click('.bp-board-open');
+    await f.click('[data-id="tool-studio"]');
+    await f.waitForSelector('.bp-studio');
+    await f.locator('.bp-studio').getByRole('button', { name: 'Widget Grist' }).click();
+    const screens = await until('la maquette dans Grist', async () => { const r = (await api.table(doc.id, 'Board_Elements')).filter(x => x.fields.Type === 'frame' && x.fields.Style.includes('"screen"')); return r.length === 2 && r; });
+    await until('ses éléments, rangés sous leur cadre', async () => (await api.table(doc.id, 'Board_Elements')).filter(x => x.fields.Type === 'ui' && screens.some(s => s.fields.Key === x.fields.Frame)).length >= 9);
+    await f.click('[data-id="tab-brand"]');
+    await f.locator('.bp-studio select').first().selectOption('serif');
+    await f.click('[data-id="brand-save"]');
+    await f.locator('.pp-modal .pp-modal-primary:visible').click();
+    await until('la marque dans Grist', async () => (await api.tables(doc.id)).includes('Board_Brand') && (await api.table(doc.id, 'Board_Brand'))[0]?.fields.HeadingFont === 'serif');
+    await page.screenshot({ path: path.join(shots, 'maquette.png') });
+    await f.click('[data-id="studio-close"]');
+    step('une maquette et la marque s\'enregistrent ; la table de la marque demande l\'accord');
 
     // La corbeille de la suite retire la ligne du tableau puis la remet au même numéro : Grist vide les références entre-temps.
     await f.click('[data-id="home"]');

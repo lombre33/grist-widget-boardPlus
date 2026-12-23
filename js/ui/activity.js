@@ -66,7 +66,7 @@ export class Activities {
     const states = this.list().map(el => this.state(el));
     const phases = states.map(s => `${s.key}${s.phase}`).join();
     if (phases !== this.phases) { this.phases = phases; this.redraw(); }
-    for (const s of states) if (s.phase === 'open' && s.def.secs) this.painter.clock(app.renderer.node(s.key), s);
+    for (const s of states) if (s.phase === 'open' && s.def.secs) for (const node of [app.renderer.node(s.key), app.player?.live.get(s.key)]) this.painter.clock(node, s);
   }
   redraw() { for (const el of this.list()) this.app.renderer.draw(el.key); }
 

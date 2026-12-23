@@ -5,7 +5,7 @@ import { linePath } from '../core/geometry.js';
 import { isTidy, rootOf } from '../core/branch.js';
 import { follow } from '../core/textmerge.js';
 import { h } from '../../kit/js/dom.js';
-import { LINE, sizeOf, textPad, wrap } from '../core/textfit.js';
+import { textHeight } from '../core/textfit.js';
 
 export class Editor {
   constructor(app) { this.app = app; this.key = null; this.composing = false; }
@@ -88,9 +88,7 @@ export class Editor {
   // Un texte libre grandit avec ce qu'on écrit.
   #height(el, text) {
     if (this.fits) return this.app.map.resized(el, text);
-    if (el.type !== 'text') return {};
-    const size = sizeOf(el, null, measure);
-    return { h: wrap(text, el.w - 4, size, measure, el.style.bold).length * size * LINE + textPad(size) };
+    return el.type === 'text' ? { h: textHeight({ ...el, text }, measure) } : {};
   }
   #paste = event => {
     event.preventDefault();

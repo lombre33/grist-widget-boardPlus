@@ -80,6 +80,34 @@ module.exports = test => {
     await t.page.locator('.bp-toast', { hasText: 'YouTube ou Vimeo' }).waitFor();
     assert.equal(await t.page.locator('.bp-node').count(), 2);
   });
+  test('vidéo × maquette : elle se lit sur l\'écran lu, Échap la ferme avant de quitter', { gfs: ['design'] }, async t => {
+    await fake(t);
+    await t.clear();
+    if (!(await t.page.locator('.bp-studio:visible').count())) { await t.tool('studio'); await t.page.waitForSelector('.bp-studio'); }
+    await t.page.click('[data-id="tab-frames"]');
+    await t.page.locator('.bp-studio').getByRole('button', { name: 'Ordinateur' }).click();
+    await t.page.waitForTimeout(400);
+    await paste(t, 'https://youtu.be/aB3-_xyz012');
+    await t.page.waitForSelector('.bp-poster');
+    await t.page.keyboard.press('Escape');
+    const title = await t.box('.bp-frame-title');
+    await t.page.mouse.click(title.x + 8, title.y + 6);
+    await t.page.locator('[data-id="play"]').first().click();
+    await t.page.waitForSelector('.bp-reader:visible');
+    await t.page.waitForTimeout(200);
+    await t.page.click('.bp-reader .bp-play');
+    // Dans la suite, c'est elle qui montre la vidéo : on lui dit où.
+    await t.page.waitForSelector('.bp-reader .bp-player-close');
+    const [a, told] = [await t.box('.bp-reader .bp-poster'), await t.page.evaluate(() => window.gfsPlay.told['lecteur.afficher'])];
+    assert.equal(told.video, 'aB3-_xyz012');
+    near(a.x, told.rect.x, 1.5, 'x'); near(a.y, told.rect.y, 1.5, 'y'); near(a.width, told.rect.largeur, 1.5, 'largeur');
+    await t.shot('maquette-video');
+    await t.page.keyboard.press('Escape');
+    assert.equal(await t.page.locator('.bp-player-close').count(), 0);
+    assert.equal(await t.page.locator('.bp-reader:visible').count(), 1);
+    await t.page.keyboard.press('Escape');
+    assert.equal(await t.page.locator('.bp-reader:visible').count(), 0);
+  });
   test('aperçu d\'une page : au clic, sans script, gardé quand la carte bouge, fermé, et chacun son clic', async t => {
     const asked = [];
     await t.context.route('https://example.org/**', r => { asked.push(r.request().headers().referer ?? ''); return r.fulfill({ contentType: 'text/html', body: '<title>x</title><body style="background:#cde"><h1>Une page</h1><script>document.body.textContent = "script exécuté"</script>' }); });
@@ -108,6 +136,31 @@ module.exports = test => {
     await t.page.mouse.click(b.cx, b.cy);
     await inside.locator('h1').waitFor();
     assert.equal(asked.length, 2);
+  });
+  test('aperçu d\'une page × maquette : il attend aussi un clic sur l\'écran lu', { gfs: ['design'] }, async t => {
+    const asked = [];
+    await t.context.route('https://example.org/**', r => { asked.push(r.request().url()); return r.fulfill({ contentType: 'text/html', body: '<h1>Une page</h1>' }); });
+    await t.clear();
+    if (!(await t.page.locator('.bp-studio:visible').count())) { await t.tool('studio'); await t.page.waitForSelector('.bp-studio'); }
+    await t.page.click('[data-id="tab-frames"]');
+    await t.page.locator('.bp-studio').getByRole('button', { name: 'Ordinateur' }).click();
+    await t.page.waitForTimeout(400);
+    await paste(t, 'https://example.org/b');
+    await t.page.click('[data-id="page"]');
+    await t.page.frameLocator('.bp-page iframe').locator('h1').waitFor();
+    await t.page.click('[data-id="page"]');
+    await t.page.keyboard.press('Control+z');
+    await t.page.locator('.bp-page-show').waitFor();
+    await t.page.keyboard.press('Escape');
+    const title = await t.box('.bp-frame-title');
+    await t.page.mouse.click(title.x + 8, title.y + 6);
+    const before = asked.length;
+    await t.page.locator('[data-id="play"]').first().click();
+    await t.page.waitForSelector('.bp-reader:visible');
+    assert.equal(asked.length, before);
+    await t.page.click('.bp-reader .bp-page-show');
+    await t.page.frameLocator('.bp-reader .bp-page iframe').locator('h1').waitFor();
+    await t.page.keyboard.press('Escape');
   });
   test('capture collée sur la carte d\'un lien : elle l\'illustre, puis se retire', async t => {
     await t.clear();

@@ -72,7 +72,7 @@ export function toElements(map, { measure, layout = 'tree', imageOf = () => null
 }
 
 // ---------- retrouver l'arbre ----------
-const isNode = el => !['line', 'frame', 'pen'].includes(el.type);
+const isNode = el => !['line', 'frame', 'pen', 'stack'].includes(el.type); // une pile range, elle ne dit rien
 // options : { textOf(el), linkOf(el), rootKey, loose: titre d'une branche pour les éléments isolés, ou null pour les laisser, title }. Rend la même carte que les lecteurs, plus `lost` et `tied` (les racines possibles).
 export function toMap(elements, { textOf = el => el.text, linkOf = el => el.link?.url ?? '', rootKey = null, loose = null, title = '' } = {}) {
   const nodes = new Map(elements.filter(isNode).map(el => [el.key, el]));

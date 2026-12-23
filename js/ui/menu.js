@@ -55,14 +55,14 @@ function keys(e, node) {
   e.preventDefault();
   list[(i + step + list.length) % list.length]?.focus();
 }
-// Les lignes d'un menu. items : [{ label, icon?, key?, checked?, danger?, reason?, hint?, run } | { title } | { label, sub: () => items } | { node, pick } (des pastilles) | null (séparateur)]
+// Les lignes d'un menu. items : [{ label, icon?, key?, checked?, danger?, reason?, explain? (le clic sur l'entrée grisée), hint?, run } | { title } | { label, sub: () => items } | { node, pick } (des pastilles) | null (séparateur)]
 function rowsOf(items) {
   return items.filter((it, i) => it !== undefined && !(it === null && (i === 0 || i === items.length - 1))).map(it => {
     if (it === null) return h('div', { class: 'bp-menu-sep', role: 'separator' });
     if (it.title) return h('div', { class: 'bp-menu-title' }, it.title);
     if (it.node) { const node = it.node(); node.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (it.reason) { say(it.reason); return; } closeFloating(); it.pick(b); }); return node; }
     const row = h('button', { type: 'button', class: `bp-menu-item${it.danger ? ' bp-danger' : ''}`, role: it.checked === undefined ? 'menuitem' : 'menuitemcheckbox', 'aria-checked': it.checked === undefined ? null : String(Boolean(it.checked)), 'aria-disabled': it.reason ? 'true' : null, title: it.reason ?? null, 'aria-haspopup': it.sub ? 'menu' : null, 'aria-expanded': it.sub ? 'false' : null,
-      on: { click: () => { if (it.reason) { say(it.reason); return; } if (it.sub) { openSub(row, it, true); return; } closeFloating(); it.run?.(); } } },
+      on: { click: () => { if (it.explain) { closeFloating(); it.explain(); return; } if (it.reason) { say(it.reason); return; } if (it.sub) { openSub(row, it, true); return; } closeFloating(); it.run?.(); } } },
     icon(it.checked ? 'check' : it.icon ?? 'blank', 16), h('span', { class: 'bp-menu-label' }, it.label, it.hint && h('small', null, it.hint)), it.key && h('kbd', null, it.key), it.sub && icon('right', 14));
     if (it.sub) row.openSub = focus => openSub(row, it, focus);
     // Au survol, le deuxième volet s'ouvre ; il attend un peu avant de se fermer, le temps d'y aller en biais.

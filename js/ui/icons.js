@@ -1,7 +1,7 @@
 // Icônes au trait (charte) : des tracés simples, de la couleur du texte. Construites par createElementNS, jamais par une chaîne HTML.
 const NS = 'http://www.w3.org/2000/svg';
 const PATHS = {
-  blank: 'M0 0',
+  blank: 'M0 0', studio: 'M4 4h11v16H4zM18 7l3 0v10h-3M7 8h5M7 12h5', widget: 'M3 5h18v14H3zM3 9h18M7 13h6v3H7z', component: 'M12 3l4 4-4 4-4-4zM12 13l4 4-4 4-4-4zM7 8l4 4-4 4-4-4zM17 8l4 4-4 4-4-4z', layers: 'M12 3l9 5-9 5-9-5zM3 12.500l9 5 9-5M3 16.500l9 5 9-5', stack: 'M5 4h14v4H5zM5 10h14v4H5zM5 16h14v4H5z', eye: 'M2.5 12C6 6 18 6 21.500 12C18 18 6 18 2.500 12zM12 9.500a2.5 2.5 0 1 0 0 5a2.5 2.5 0 0 0 0-5z', eyeOff: 'M2.5 12C6 6 18 6 21.500 12C18 18 6 18 2.500 12zM4 20L20 4', up: 'M6 15l6-6 6 6', star: 'M12 4l2.5 5.200 5.700.800-4.100 4 1 5.700-5.100-2.700-5.100 2.700 1-5.700-4.100-4 5.700-.800z',
   select: 'M5 3l14 8-6 1.6L10 19z', hand: 'M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11V4.5a1.5 1.5 0 0 1 3 0V12M14 6.5a1.5 1.5 0 0 1 3 0V13M17 8.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.6-2.2L4.6 15a1.6 1.6 0 0 1 2.4-2l1 1',
   note: 'M5 4h14v10l-6 6H5zM13 20v-6h6', text: 'M5 7V4h14v3M12 4v16M9 20h6', shape: 'M4 4h9v9H4zM15.5 10a5.5 5.5 0 1 1-5 7.8', line: 'M5 19L18 6M11 6h7v7', pen: 'M4 20l1-5L16 4l4 4L9 19zM13.5 6.5l4 4', marker: 'M9 14l-3 3v3h5l1.5-1.5M9 14l7-10 5 4-8.5 9.5zM3 21h4',
   eraser: 'M8 20l-5-5L13 5l7 7-8 8zM8.5 9.5l7 7M8 20h12', frame: 'M7 3v18M17 3v18M3 7h18M3 17h18', image: 'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15.5 9.5h.01', insert: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM16.5 13v7M13 16.5h7', comment: 'M4 5h16v11H10l-4 4v-4H4z',

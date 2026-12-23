@@ -18,7 +18,7 @@ function modules(dossier, sortie = []) {
 }
 
 export function importMap(v) {
-  const fichiers = [...modules(join(racine, 'js')), ...modules(join(racine, 'kit/js'))].sort();
+  const fichiers = [...modules(join(racine, 'js')), ...modules(join(racine, 'extensions')), ...modules(join(racine, 'kit/js'))].sort();
   const imports = Object.fromEntries(fichiers.map(f => [`./${f}`, `./${f}?v=${v}`]));
   return JSON.stringify({ imports }, null, 2);
 }

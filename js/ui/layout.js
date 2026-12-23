@@ -8,6 +8,7 @@ import { Pages } from './pages.js';
 import { VideoPlayer } from './video.js';
 import { Camera } from './camera.js';
 import { Commands } from './commands.js';
+import { DesignEntry } from './design-entry.js';
 import { Comments } from './comments.js';
 import { ContextBar } from './contextbar.js';
 import { Editor } from './editor.js';
@@ -52,6 +53,7 @@ export function buildLayout(app, root) {
   app.pages = new Pages(app);
   app.stage.append(layer, app.hint);
   app.commands = new Commands(app);
+  app.design = new DesignEntry(app);
   app.map = new Mapping(app);
   app.adding = new Adding(app);
   app.editor = new Editor(app);

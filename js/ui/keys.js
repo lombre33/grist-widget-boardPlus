@@ -21,6 +21,7 @@ export class Keys {
   down(e) {
     const { app } = this;
     if (this.blocked(e)) return;
+    if (app.mode === 'play') { app.player.key(e); return; }
     if (app.mode === 'present') { app.presenter.key(e); return; }
     if (e.key === 'Escape') { this.escape(); return; }
     const inside = app.stage.contains(e.target) || e.target === document.body;
@@ -68,6 +69,8 @@ export class Keys {
     if (k === ']' || k === '[') { c.stack(k === ']'); return true; }
     if (k === '?') { app.help(); return true; }
     if (k === 'i') { app.insert(); return true; }
+    if (k === 's' && !e.altKey) { app.openStudio(!app.studioOpen); return true; }
+    if (k === 'a' && e.shiftKey) { app.design.run('makeStack'); return true; }
     if (k === 'q' && !e.altKey) { app.activities.create(); return true; }
     if (!e.altKey && !e.shiftKey && app.adding.key(k)) return true;
     if (TOOL_KEYS[k] && !e.altKey) { app.setTool(TOOL_KEYS[k]); return true; }

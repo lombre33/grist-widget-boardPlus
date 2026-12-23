@@ -4,8 +4,8 @@
 import { colorOr } from './palette.js';
 import { mergeText } from './textmerge.js';
 
-export const TYPES = Object.freeze(['note', 'text', 'shape', 'frame', 'pen', 'line', 'image', 'card', 'activity']);
-export const SHAPES = Object.freeze(['rect', 'round', 'ellipse', 'diamond', 'triangle', 'parallelogram', 'hexagon', 'cylinder', 'arrow', 'star']);
+export const TYPES = Object.freeze(['note', 'text', 'shape', 'frame', 'pen', 'line', 'image', 'card', 'activity', 'icon', 'stack', 'ui']);
+export const SHAPES = Object.freeze(['rect', 'round', 'ellipse', 'diamond', 'triangle', 'parallelogram', 'hexagon', 'cylinder', 'arrow', 'star', 'bubble', 'heart', 'banner', 'burst', 'blob', 'arch', 'ring']);
 export const FIELDS = Object.freeze(['type', 'x', 'y', 'w', 'h', 'rot', 'z', 'group', 'text', 'color', 'style', 'from', 'to', 'link', 'by']);
 export const TEXT_MAX = 20000;
 
@@ -13,12 +13,13 @@ const DEFAULTS = {
   note: { w: 180, h: 180, color: 'yellow' }, text: { w: 280, h: 40, color: 'gray' }, shape: { w: 180, h: 110, color: 'gray' },
   frame: { w: 760, h: 500, color: 'gray' }, pen: { w: 1, h: 1, color: 'blue' }, line: { w: 0, h: 0, color: 'gray' },
   image: { w: 320, h: 240, color: 'gray' }, card: { w: 260, h: 124, color: 'gray' }, activity: { w: 360, h: 300, color: 'blue' },
+  icon: { w: 64, h: 64, color: 'blue' }, stack: { w: 240, h: 120, color: 'gray' }, ui: { w: 200, h: 40, color: 'blue' },
 };
 
 export const isKnown = el => TYPES.includes(el?.type);
 export const isBox = el => Boolean(el) && el.type !== 'line';
 export const isLocked = el => Boolean(el?.style?.locked) || !isKnown(el);
-export const canHoldText = el => ['note', 'text', 'shape', 'frame', 'line'].includes(el?.type);
+export const canHoldText = el => ['note', 'text', 'shape', 'frame', 'line', 'ui'].includes(el?.type);
 // Une carte a déjà son lien, un connecteur et un dessin n'ont pas de place pour une pastille.
 export const canHoldLink = el => ['note', 'text', 'shape', 'image'].includes(el?.type);
 
@@ -76,14 +77,35 @@ export function merge(base, local, remote) {
   return out;
 }
 
+// Les clés que `style` porte (pile, écran visé, composant) suivent la copie.
+function followers(list, keys, uses) {
+  const ids = new Map();
+  const fresh = id => { if (!ids.has(id)) ids.set(id, newKey()); return ids.get(id); };
+  const count = new Map();
+  for (const el of list) if (el.style.master) count.set(el.style.master, (count.get(el.style.master) ?? 0) + 1);
+  return style => {
+    const s = { ...style };
+    for (const k of ['in', 'pile']) if (s[k]) s[k] = keys.get(s[k]);
+    if (s.go?.to && keys.has(s.go.to)) s.go = { ...s.go, to: keys.get(s.go.to) };
+    if (s.unit) s.unit = fresh(`unit ${s.unit}`);
+    if (s.master) {
+      const there = uses(s.master);
+      if (!there) { s.master = fresh(s.master); s.part = keys.get(s.part) ?? s.part; } else if (there === count.get(s.master)) Object.assign(s, { use: s.master, unit: fresh(`copy ${s.master}`), master: undefined, compName: undefined });
+      else Object.assign(s, { master: undefined, part: undefined, compName: undefined });
+    } else if (s.use && count.has(s.use) && !uses(s.use)) { s.use = fresh(s.use); s.part = keys.get(s.part) ?? s.part; }
+    return canon(s);
+  };
+}
 // Des copies avec de nouvelles clés, décalées ; les groupes et les connecteurs internes suivent, un connecteur dont un bout n'est pas copié garde ce bout libre.
-export function cloneAll(list, { dx = 0, dy = 0, by = '', zFrom = 0, endpoint = null } = {}) {
+// `uses(id)` : le nombre de morceaux du modèle de composant `id` déjà sur ce tableau (0 : il n'y est pas) ; copier un modèle entier fait alors une copie du composant, pas un second modèle.
+export function cloneAll(list, { dx = 0, dy = 0, by = '', zFrom = 0, endpoint = null, uses = () => 0 } = {}) {
   const keys = new Map(list.map(el => [el.key, newKey()]));
   const groups = new Map();
+  const follow = followers(list, keys, uses);
   return [...list].sort((a, b) => a.z - b.z).map((el, i) => {
     const copy = normalize({ ...structuredClone(el), key: keys.get(el.key), x: el.x + dx, y: el.y + dy, z: zFrom + i + 1, by: by || el.by });
-    if (el.style.in) copy.style = canon({ ...copy.style, in: keys.get(el.style.in) });
     if (el.group) { if (!groups.has(el.group)) groups.set(el.group, newKey()); copy.group = groups.get(el.group); }
+    copy.style = follow(copy.style);
     if (el.type === 'line') {
       for (const [end, point] of [['from', 'p1'], ['to', 'p2']]) {
         const free = copy.style[point] ?? endpoint?.(el, end);

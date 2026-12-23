@@ -1,5 +1,6 @@
 // Les modèles de départ : des éléments prêts à poser. Les textes viennent de `t` (js/texts.js), dans la langue de la personne.
-import { newKey, normalize } from './model.js';
+import { cloneAll, newKey, normalize } from './model.js';
+import { DESIGNS } from './designs.js';
 import { defOf, heightFor, WIDTH } from './activity.js';
 import { estimate } from './textfit.js';
 
@@ -62,12 +63,12 @@ function meeting(t) {
 
 export const TEMPLATES = Object.freeze([
   { id: 'retro', make: retro }, { id: 'kanban', make: kanban }, { id: 'mindmap', make: mindmap }, { id: 'flow', make: flow }, { id: 'swot', make: swot }, { id: 'timeline', make: timeline },
-  { id: 'empathy', make: empathy }, { id: 'meeting', make: meeting },
+  { id: 'empathy', make: empathy }, { id: 'meeting', make: meeting }, ...DESIGNS,
 ]);
+// Les modèles d'une sorte : 'board' (un tableau), 'design' ou 'screen'.
+export const templatesOf = kind => TEMPLATES.filter(m => (m.kind ?? 'board') === kind);
 export function fromTemplate(id, t) {
   const found = TEMPLATES.find(x => x.id === id);
   if (!found) return null;
-  const list = found.make(t);
-  const keys = new Map(list.map(el => [el.key, newKey()]));
-  return list.map(el => ({ ...el, key: keys.get(el.key), from: keys.get(el.from) ?? '', to: keys.get(el.to) ?? '' }));
+  return cloneAll(found.make(t));
 }

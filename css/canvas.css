@@ -48,7 +48,6 @@
 .bp-cap-fill { fill: var(--c-line); }
 .bp-selected[data-type="line"] :is(.bp-line-path, .bp-cap) { stroke: var(--accent); } .bp-selected[data-type="line"] .bp-cap-fill { fill: var(--accent); }
 .bp-line-label { position: absolute; top: 0; left: 0; width: max-content; max-width: 200px; min-width: 24px; padding: 1px 6px; font-size: 12px; line-height: 1.4; text-align: center; background: var(--bp-canvas); color: var(--text); border-radius: var(--radius-xs, 5px); pointer-events: auto; }
-.bp-node[data-type="image"] img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: var(--radius-xs, 4px); pointer-events: none; }
 .bp-image-wait { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: var(--surface-sunken); color: var(--text-muted); border-radius: var(--radius-xs, 4px); }
 .bp-unknown-text { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px; text-align: center; border: 1px dashed var(--border-strong); color: var(--text-muted); border-radius: var(--radius-sm); }
 

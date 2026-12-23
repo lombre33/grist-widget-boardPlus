@@ -63,11 +63,19 @@ const SHAPE_PATHS = {
   cylinder: (w, h) => { const r = Math.min(h / 6, 18); return `M0 ${r}A${w / 2} ${r} 0 0 1 ${w} ${r}V${h - r}A${w / 2} ${r} 0 0 1 0 ${h - r}ZM0 ${r}A${w / 2} ${r} 0 0 0 ${w} ${r}`; },
   arrow: (w, h) => { const d = Math.min(w * 0.4, h * 0.6); return poly([[0, h * 0.25], [w - d, h * 0.25], [w - d, 0], [w, h / 2], [w - d, h], [w - d, h * 0.75], [0, h * 0.75]]); },
   star: (w, h) => poly(Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? 0.4 : 1; const a = (i * 36 - 90) * RAD; return [w / 2 + Math.cos(a) * r * w / 2, h / 2 + Math.sin(a) * r * h / 2]; })),
+  bubble: (w, h) => { const b = h * 0.8; const r = Math.min(w, b) / 5; return `M${r} 0H${w - r}Q${w} 0 ${w} ${r}V${b - r}Q${w} ${b} ${w - r} ${b}H${w * 0.42}L${w * 0.2} ${h}L${w * 0.24} ${b}H${r}Q0 ${b} 0 ${b - r}V${r}Q0 0 ${r} 0Z`; },
+  heart: (w, h) => `M${w / 2} ${h}C${w * 0.1} ${h * 0.7} 0 ${h * 0.5} 0 ${h * 0.3}C0 ${h * -0.02} ${w * 0.38} ${h * -0.1} ${w / 2} ${h * 0.22}C${w * 0.62} ${h * -0.1} ${w} ${h * -0.02} ${w} ${h * 0.3}C${w} ${h * 0.5} ${w * 0.9} ${h * 0.7} ${w / 2} ${h}Z`,
+  banner: (w, h) => { const d = Math.min(w * 0.12, h * 0.5); return poly([[0, 0], [w, 0], [w - d, h / 2], [w, h], [0, h], [d, h / 2]]); },
+  burst: (w, h) => poly(Array.from({ length: 32 }, (_, i) => { const r = i % 2 ? 0.84 : 1; const a = (i * 11.25 - 90) * RAD; return [w / 2 + Math.cos(a) * r * w / 2, h / 2 + Math.sin(a) * r * h / 2]; })),
+  blob: (w, h) => `M${w * 0.52} 0C${w * 0.8} ${h * -0.01} ${w} ${h * 0.2} ${w} ${h * 0.46}C${w} ${h * 0.76} ${w * 0.86} ${h * 0.98} ${w * 0.56} ${h}C${w * 0.26} ${h * 1.01} ${w * 0.02} ${h * 0.86} 0 ${h * 0.58}C${w * -0.01} ${h * 0.24} ${w * 0.22} ${h * 0.01} ${w * 0.52} 0Z`,
+  arch: (w, h) => { const r = Math.min(w / 2, h); return `M0 ${h}V${r}A${w / 2} ${r} 0 0 1 ${w} ${r}V${h}Z`; },
+  ring: (w, h) => { const [a, b] = [w * 0.34, h * 0.34]; return `M0 ${h / 2}A${w / 2} ${h / 2} 0 1 1 ${w} ${h / 2}A${w / 2} ${h / 2} 0 1 1 0 ${h / 2}ZM${w / 2 - a} ${h / 2}A${a} ${b} 0 1 0 ${w / 2 + a} ${h / 2}A${a} ${b} 0 1 0 ${w / 2 - a} ${h / 2}Z`; },
 };
 export const shapePath = (kind, w, h) => (SHAPE_PATHS[kind] ?? SHAPE_PATHS.rect)(w, h);
 // La marge intérieure du texte, en part de la largeur et de la hauteur, pour qu'il reste dans la forme.
-const INSETS = { ellipse: [0.14, 0.14], diamond: [0.24, 0.24], triangle: [0.24, 0.42], parallelogram: [0.16, 0.04], hexagon: [0.14, 0.04], cylinder: [0.03, 0.18], arrow: [0.05, 0.26], star: [0.28, 0.32] };
+const INSETS = { ellipse: [0.14, 0.14], diamond: [0.24, 0.24], triangle: [0.24, 0.42], parallelogram: [0.16, 0.04], hexagon: [0.14, 0.04], cylinder: [0.03, 0.18], arrow: [0.05, 0.26], star: [0.28, 0.32], bubble: [0.06, 0.12], heart: [0.2, 0.24], banner: [0.14, 0.04], burst: [0.18, 0.18], blob: [0.12, 0.14], arch: [0.08, 0.2], ring: [0.22, 0.22] };
 export function textBox(el) {
+  if (el.type === 'ui') return { x: 0, y: 0, w: el.w, h: el.h };
   if (el.type === 'text') return { x: 2, y: 2, w: el.w - 4, h: el.h - 4 };
   const [ix, iy] = (el.type === 'shape' && INSETS[el.style.shape]) || [0, 0];
   const pad = Math.min(el.type === 'note' ? 12 : 8, Math.min(el.w, el.h) * 0.2); // une toute petite forme garde de la place pour son texte

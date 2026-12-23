@@ -2,6 +2,7 @@
 import { boundsOfPoints, boxOf, center, contains, linePath, penFrom, resizeBox, rotate, snap, union } from '../core/geometry.js';
 import { linkName } from './commands.js';
 import { isLocked, normalize, round } from '../core/model.js';
+import { marginBox } from '../core/design.js';
 
 const SLOP = 4; // px d'écran avant qu'un appui devienne un glisser
 const point = p => [round(p.x), round(p.y)];
@@ -49,7 +50,7 @@ export class Pointer {
     this.gesture = this.begin(e);
     app.gesture = Boolean(this.gesture && !this.gesture.quiet);
   }
-  spot(e) { const top = document.elementsFromPoint(e.clientX, e.clientY).find(n => n.closest('.bp-node:not([data-type="line"]), .bp-float-bar')); return top?.closest('.bp-link, .bp-play, .bp-page-show, .bp-fold, .bp-tick') ?? null; }
+  spot(e) { const top = document.elementsFromPoint(e.clientX, e.clientY).find(n => n.closest('.bp-node:not([data-type="line"]), .bp-float-bar, .bp-studio, .bp-props')); return top?.closest('.bp-link, .bp-play, .bp-page-show, .bp-fold, .bp-tick') ?? null; }
   begin(e) {
     const { app } = this;
     // La pastille d'un lien et le bouton d'une vidéo répondent au premier clic, même sous la bordure de la sélection.
@@ -147,7 +148,7 @@ export class Pointer {
       const boxes = start.filter(el => el.type !== 'line').map(boxOf);
       whole = union(boxes);
       const view = app.camera.view();
-      others = app.options.snap && whole ? this.store.seen().filter(el => !keys.has(el.key) && el.type !== 'line' && el.type !== 'pen').map(boxOf).filter(b => b.x < view.x + view.w && b.x + b.w > view.x && b.y < view.y + view.h && b.y + b.h > view.y).slice(0, 300) : [];
+      others = app.options.snap && whole ? this.store.seen().filter(el => !keys.has(el.key) && el.type !== 'line' && el.type !== 'pen').flatMap(el => [boxOf(el), marginBox(el)]).filter(b => b && b.x < view.x + view.w && b.x + b.w > view.x && b.y < view.y + view.h && b.y + b.h > view.y).slice(0, 300) : [];
       return true;
     };
     const g = { writes: false, move: ev => {
@@ -173,7 +174,7 @@ export class Pointer {
   resize(handle) {
     const el = this.app.selected()[0];
     this.store.begin();
-    const keep = ['image', 'pen'].includes(el.type);
+    const keep = ['image', 'pen', 'icon'].includes(el.type);
     const whole = el.type === 'activity'; // une activité s'agrandit d'un bloc, sans se déformer
     return { writes: true, move: ev => {
       const box = resizeBox(el, handle, this.at(ev), { ratio: whole || (keep !== ev.shiftKey && handle.length === 2), min: whole ? 90 : (el.type === 'pen' ? 4 : 24) * Math.min(1, this.app.scale) });

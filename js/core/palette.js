@@ -20,3 +20,7 @@ export function colorFor(text) {
   const names = COLORS.filter(c => c !== 'gray' && c !== 'yellow');
   return names[h % names.length];
 }
+// Les jetons clairs de la charte (kit/css/tokens.css) pour les éléments d'interface des maquettes : une maquette garde la même allure à l'écran, en sombre et dans un export. Un essai vérifie l'accord avec le kit.
+export const UI = Object.freeze({
+  surface: '#ffffff', sunken: '#eef1f6', border: '#dde2ea', borderStrong: '#c3cad6', text: '#1b2430', muted: '#5f6b7e', accent: '#2f6fed', accentInk: '#2558c4', accentSoft: '#e8f0fe', onAccent: '#ffffff',
+});

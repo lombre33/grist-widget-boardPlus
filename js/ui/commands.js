@@ -1,10 +1,13 @@
 // Ce que la personne fait à la sélection : un geste = une étape d'annulation. Chaque commande vérifie elle-même qu'elle peut écrire.
-import { align, boxOf, distribute, frameOf, lineEnds, tidy } from '../core/geometry.js';
+import { align, boxOf, distribute, frameOf, intersects, lineEnds, tidy } from '../core/geometry.js';
 import { below } from '../core/branch.js';
 import { canon, cloneAll, isLocked, newKey, normalize } from '../core/model.js';
 import { extentOf } from '../core/svg.js';
+import { descendants } from '../core/stack.js';
+import { masterParts } from '../core/components.js';
 import { isMermaid, isOutline, readMap } from '../core/mindread.js';
 import { isImageUrl } from '../core/video.js';
+import { fromTemplate } from '../core/templates.js';
 import { fromText, pack, unpack } from '../core/clipboard.js';
 
 // Un lien copié ou glissé depuis une page porte son titre : `<a href>titre</a>`. Lu dans un document à part, où rien ne s'exécute ni ne se charge.
@@ -30,13 +33,14 @@ export class Commands {
       const el = this.store.get(key);
       if (!el || isLocked(el)) continue;
       out.add(key);
+      if (el.type === 'stack') for (const k of descendants(key, all)) out.add(k);
       if (this.store.folded(el)) for (const k of this.#tucked(el)) out.add(k); // ce que l'élément replié cache le suit
       if (el.type === 'frame') for (const o of all) if (!isLocked(o) && o.type !== 'line' && frameOf(o, frames)?.key === key) out.add(o.key);
     }
     return out;
   }
+  endpoint = (line, end) => { const [a, b] = lineEnds(line, k => this.store.get(k)); const p = (end === 'from' ? a : b).p; return [p.x, p.y]; };
   #tucked(el) { const { hidden, kin } = this.store; return el.type === 'frame' ? this.store.list().filter(o => o.style.in === el.key).map(o => o.key) : [...below(kin, el.key)].filter(k => hidden.has(k)); }
-  #endpoint = (line, end) => { const [a, b] = lineEnds(line, k => this.store.get(k)); const p = (end === 'from' ? a : b).p; return [p.x, p.y]; };
   #withContents(list) {
     const keys = new Set(list.map(el => el.key));
     for (const k of this.moving(keys)) keys.add(k);
@@ -44,6 +48,7 @@ export class Commands {
     return [...keys].map(k => this.store.get(k)).filter(Boolean);
   }
 
+  uses = id => masterParts(id, this.store.list()).length;
   moveBy(dx, dy) {
     const keys = this.moving();
     if (!this.#can() || !keys.size) return;
@@ -57,15 +62,16 @@ export class Commands {
     if (!el.to && el.style.p2) style.p2 = [el.style.p2[0] + dx, el.style.p2[1] + dy];
     return { key: el.key, style };
   }
+  // Retirer une pile retire ce qu'elle range.
   remove() {
-    const keys = this.free.flatMap(el => [el.key, ...(this.store.folded(el) ? this.#tucked(el) : [])]);
+    const keys = [...new Set(this.free.flatMap(el => [el.key, ...(el.type === 'stack' ? descendants(el.key, this.store.list()) : []), ...(this.store.folded(el) ? this.#tucked(el) : [])]))];
     if (!this.#can() || !keys.length) return;
     this.store.remove(keys);
     this.app.select([]);
   }
   duplicate() {
     if (!this.#can() || !this.free.length) return;
-    const copies = cloneAll(this.#withContents(this.free), { dx: 24, dy: 24, zFrom: this.store.topZ(), endpoint: this.#endpoint });
+    const copies = cloneAll(this.#withContents(this.free), { dx: 24, dy: 24, zFrom: this.store.topZ(), endpoint: this.endpoint, uses: this.uses });
     this.store.addAll(copies);
     this.app.select(copies.map(el => el.key));
   }
@@ -97,11 +103,30 @@ export class Commands {
   redo() { this.#travel(this.store.redo()); }
   #travel(keys) { if (!keys || !this.app.canEdit()) return; this.app.select(keys.filter(k => this.store.has(k))); }
 
+  // ---------- modèles ----------
+  // Le centre d'une place libre pour une page : le milieu de l'écran, ou à droite de tout quand quelque chose y est déjà.
+  room(w, h) {
+    const c = this.app.middle;
+    const all = extentOf(this.store.list(), k => this.store.get(k));
+    if (!all || !this.store.list().some(el => intersects({ x: c.x - w / 2, y: c.y - h / 2 - 28, w, h: h + 28 }, boxOf(el)))) return c;
+    return { x: all.x + all.w + 120 + w / 2, y: all.y + h / 2 };
+  }
+  addTemplate(id, at = null) {
+    const { app } = this;
+    if (!this.#can()) return;
+    const list = fromTemplate(id, app.t);
+    const map = new Map(list.map(el => [el.key, el]));
+    const u = extentOf(list, k => map.get(k));
+    this.drop(list, at ?? this.room(u.w, u.h));
+    app.fit(app.selected());
+    app.stage.focus({ preventScroll: true });
+  }
+
   // ---------- presse-papiers ----------
   copy(event) {
     const list = this.#withContents(this.list);
     if (!list.length) return false;
-    const plain = list.map(el => { const c = { ...el }; if (el.type === 'line') { c.style = { ...el.style, p1: this.#endpoint(el, 'from'), p2: this.#endpoint(el, 'to') }; } return c; });
+    const plain = list.map(el => { const c = { ...el }; if (el.type === 'line') { c.style = { ...el.style, p1: this.endpoint(el, 'from'), p2: this.endpoint(el, 'to') }; } return c; });
     this.shelf = pack(plain);
     event?.clipboardData?.setData('text/plain', list.map(el => el.text).filter(Boolean).join('\n') || ' ');
     event?.clipboardData?.setData('application/x-boardplus', this.shelf);
@@ -113,7 +138,7 @@ export class Commands {
     const files = [...(data.files ?? [])].filter(f => f.type.startsWith('image/'));
     if (files.length) { await this.app.files.addImages(files); return; }
     const own = unpack(data.getData('application/x-boardplus')) ?? null;
-    if (own) { this.drop(cloneAll(own, { endpoint: this.#endpoint })); return; }
+    if (own) { this.drop(cloneAll(own, { endpoint: this.endpoint, uses: this.uses })); return; }
     const text = data.getData('text/plain');
     if (isMermaid(text) || isOutline(text)) { const map = await readMap(new TextEncoder().encode(text), '.md'); if (map) { await this.app.files.placeMap(map, this.app.t('mind.pasted')); return; } }
     this.dropText(text, null, linkName(data.getData('text/html'), text));
@@ -141,7 +166,10 @@ export class Commands {
     if (!list.length || !this.#can()) return [];
     const map = new Map(list.map(el => [el.key, el]));
     const u = extentOf(list, k => map.get(k));
-    const c = at ?? this.app.camera.center;
+    const mid = this.app.middle;
+    // Dans une page ou un écran assez grand, ce qui arrive se pose dedans plutôt qu'à cheval sur son bord.
+    const sheet = at ? null : this.app.design.current();
+    const c = at ?? (sheet && u.w <= sheet.w && u.h <= sheet.h ? { x: sheet.x + sheet.w / 2, y: Math.min(sheet.y + sheet.h - u.h / 2, Math.max(sheet.y + u.h / 2, mid.y)) } : mid);
     const dx = Math.round(c.x - u.x - u.w / 2);
     const dy = Math.round(c.y - u.y - u.h / 2);
     const top = this.store.topZ();
@@ -160,7 +188,7 @@ export class Commands {
     const [dx, dy] = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] }[side];
     const { scale } = this.app;
     const gap = 80 * scale;
-    const card = el.type === 'card' || el.type === 'image' || el.type === 'frame' || el.type === 'text' || el.type === 'activity';
+    const card = ['card', 'image', 'frame', 'text', 'activity', 'ui', 'icon', 'stack'].includes(el.type);
     const base = card ? { type: 'note', w: 180 * scale, h: 180 * scale, color: this.app.options.noteColor, style: {} } : { type: el.type, w: el.w, h: el.h, color: el.color, style: { ...el.style, locked: undefined } };
     const box = { ...base, x: el.x + el.w / 2 - base.w / 2 + dx * (el.w / 2 + base.w / 2 + gap), y: el.y + el.h / 2 - base.h / 2 + dy * (el.h / 2 + base.h / 2 + gap) };
     const busy = b => this.store.seen().some(o => o.type !== 'frame' && o.type !== 'line' && Math.abs(boxOf(o).x - b.x) < b.w * 0.6 && Math.abs(boxOf(o).y - b.y) < b.h * 0.6);

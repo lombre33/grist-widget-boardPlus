@@ -1,0 +1,25 @@
+/* Les cadres à format et ce que l'extension « Design et maquettes » pose sur un tableau : ils se dessinent sans elle, comme le reste. Ses volets ont leur feuille (extensions/design/design.css). */
+.bp-picture { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.bp-picture img { position: absolute; display: block; max-width: none; pointer-events: none; }
+.bp-node[data-type="frame"].bp-sheet { background: var(--bp-sheet); border: 0; border-radius: 0; box-shadow: 0 0 0 1px var(--border-strong), var(--bp-lift); }
+/* Une feuille reste claire en thème sombre : ce qui est posé dessus garde ses couleurs d'impression. */
+.bp-app .bp-world .bp-node.bp-on-sheet[data-color] { --c-line: var(--c-strong); }
+.bp-app .bp-world .bp-node.bp-on-sheet:not([data-type="frame"]) { --text: var(--u-text); --text-muted: var(--u-muted); --surface: var(--u-surface); --surface-sunken: var(--u-sunken); --border: var(--u-border); --border-strong: var(--u-borderStrong); --bp-paper: var(--bp-sheet); --bp-canvas: var(--bp-sheet); }
+.bp-shade-soft { filter: drop-shadow(var(--bp-shade-soft)); } .bp-shade-strong { filter: drop-shadow(var(--bp-shade-strong)); }
+.bp-node.bp-hidden-el { visibility: hidden; }
+.bp-glyph path { fill: none; stroke: var(--c-line); stroke-linecap: round; stroke-linejoin: round; }
+.bp-ui-mark { stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.bp-node[data-type="stack"].bp-bare { outline: 1px dashed var(--border-strong); outline-offset: -1px; }
+.bp-node[data-type="stack"].bp-bare.bp-selected { outline-color: transparent; }
+.bp-node[data-type="ui"] .bp-textbox { display: none; }
+.bp-node[data-type="ui"].bp-editing .bp-textbox { display: block; height: auto !important; min-height: 100%; padding: 8px 10px; background: var(--surface); color: var(--text); outline: 2px solid var(--accent); }
+.bp-gradient-tile { background: linear-gradient(135deg, var(--c-strong), var(--c-soft)); }
+
+/* ---------- repères ---------- */
+.bp-margin { position: absolute; top: 0; left: 0; border: 1px dashed var(--accent); opacity: .55; }
+.bp-wires { position: absolute; top: 0; left: 0; overflow: visible; }
+.bp-wires path { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .bp-wires circle { fill: var(--accent); }
+
+[data-mode="present"] .bp-node[data-type="stack"].bp-bare { outline: 0; }
+.bp-btn-primary[aria-disabled="true"] { color: var(--on-accent); }
+.bp-groups { display: flex; flex-direction: column; gap: 18px; } .bp-groups h2 { margin: 0; font-size: 14px; } .bp-groups p { margin: 4px 0 0; }

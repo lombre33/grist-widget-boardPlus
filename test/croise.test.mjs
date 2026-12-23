@@ -20,6 +20,8 @@ const KINDS = {
   text: { text: 'Titre', style: { size: 32, bold: true } }, shape: { text: 'Forme', style: { shape: 'diamond', fill: 'soft' }, link: url }, 'forme sans texte': { type: 'shape', style: { shape: 'star' } }, frame: { text: 'Cadre', w: 900, h: 700, x: -50, y: -50 },
   pen: { style: { pts: [[0, 0], [30, 20], [60, 5]], pw: 60, ph: 20, width: 4 }, w: 60, h: 20 }, image: { text: 'Un plan', style: { image: 'img1' }, link: url }, card: { text: 'Un lien', link: url }, 'carte de ligne': { type: 'card', link: { kind: 'row', table: 'Tasks', row: 3, as: 'task', name: 'Une tâche' } },
   sondage: { type: 'activity', w: 360, h: 220, text: 'On y va ?', style: { act: 'poll', options: [{ id: 'a', text: 'Oui' }, { id: 'b', text: 'Non' }] } }, 'nuage de mots': { type: 'activity', w: 360, h: 260, text: 'Un mot ?', style: { act: 'words' } },
+  icône: { type: 'icon', style: { icon: 'star' } }, 'composant d’interface': { type: 'ui', text: 'Valider', w: 160, h: 40, style: { ui: 'button', go: { to: 'k2', fx: 'fade' } } }, 'pile en colonne': { type: 'stack', w: 240, h: 200, style: { dir: 'col', gap: 12, pad: 16 } },
+  'feuille de design': { type: 'frame', text: 'Affiche', w: 900, h: 700, x: -50, y: -50, style: { kind: 'design', paint: '#112233' } }, 'texte stylé': { type: 'text', text: 'Grand titre', style: { size: 48, font: 'serif', leading: 1.1, shadow: 'soft', opacity: 0.6 } },
   'vidéo': { type: 'card', w: 400, h: 288, text: 'La visite', link: { kind: 'url', url: 'https://www.youtube.com/watch?v=abcdefghijk&t=90s' } },
   'lien illustré': { type: 'card', w: 320, h: 268, text: 'Une page', style: { image: 'img1' }, link: { kind: 'url', url: 'https://example.org/page' } },
   'lien avec aperçu': { type: 'card', w: 480, h: 400, text: 'Une page', link: { kind: 'url', url: 'https://example.org/page', page: true } },
@@ -78,7 +80,7 @@ const OPERATIONS = {
   },
   async 'la carte mentale, dans chaque format'(list) {
     const map = toMap(list, { textOf: el => el.text || el.link?.name || el.type, loose: 'Hors carte', title: 'Tableau' });
-    const drawn = ['frame', 'pen'].includes(list[0].type);
+    const drawn = ['frame', 'pen', 'stack'].includes(list[0].type);
     assert.equal(map.count, drawn ? 1 : 2);
     for (const [name, f] of Object.entries(FORMATS)) {
       const out = f.write(map);

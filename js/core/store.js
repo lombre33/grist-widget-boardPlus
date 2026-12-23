@@ -13,6 +13,7 @@ export class Store {
   #redo = [];
   #open = null; // la transaction en cours : Map clé -> élément d'avant (null : il n'existait pas)
   #sorted = null;
+  settle = null; // (before, els) -> Map clé -> élément : ce qui suit un geste (js/core/settle.js), dans la même étape
   #kin = null;
   #hidden = null;
   #peeks = new Map(); // plié ou déplié pour cet écran seulement (lecture seule, présentation)
@@ -99,8 +100,16 @@ export class Store {
     });
   }
 
+  #settle() {
+    if (!this.#open?.size || !this.settle) return;
+    const after = this.settle(this.#open, this.#els);
+    if (!after.size) return;
+    for (const [key, el] of after) { this.#remember(key); if (el) this.#els.set(key, el); else this.#els.delete(key); }
+    this.#emit([...after.keys()]);
+  }
   // Ferme la transaction : elle devient une entrée d'annulation si quelque chose a changé. Rend vrai dans ce cas.
   end() {
+    this.#settle();
     const open = this.#open;
     this.#open = null;
     if (!open) return false;

@@ -48,10 +48,18 @@ Au premier tableau, Board+ demande votre accord avant de créer ses tables (`Boa
 | L | un connecteur | C | un commentaire |
 
 La touche `?` montre tous les raccourcis.
+### Avec l'extension « Design et maquettes »
+
+Elle s'active dans Grist Factory Suite et n'est **pas disponible quand Board+ est utilisé seul** : ses boutons restent visibles, grisés, avec la raison. Un tableau qui en contient s'ouvre, se modifie et s'exporte partout.
+
+- **Composer une page** : douze modèles à changer, ou une page vide ; affiche, invitation, publication, badge, au vrai format (A4, A5, diapositive, réseaux…), avec titres prêts à l'emploi, formes, icônes, dégradés, ombres, images recadrées. Une page s'exporte seule, à ses bords, en PDF, PNG ou JPG.
+- **Une page par ligne** : `#Table.Colonne` dans un texte prend la valeur de chaque ligne ; un badge par personne, en PDF ou en cadres.
+- **Faire une maquette cliquable** : des écrans, des éléments d'interface (boutons, champs, listes remplies par de vraies lignes), des liens d'un écran à l'autre ; en lecture, les cases se cochent et les sondages se remplissent.
+- **Réutiliser** : une pile range ses éléments toute seule ; un composant se modifie une fois et ses copies suivent ; la marque (couleurs, polices) se propose partout.
 
 ## Ce qui est gardé, et où
 
-Tout est dans votre document Grist, dans sept tables : `Board_Boards`, `Board_Elements` (une ligne par élément), `Board_Images`, `Board_Comments`, `Board_Votes`, `Board_Live` (les présences, effacées au départ), `Board_Answers` (les réponses aux sondages et aux quiz, une ligne par personne et par manche). Board+ n'envoie rien ailleurs. Les tables des autres apps sont lues, pas copiées, sauf ce que vous posez vous-même sur le tableau.
+Tout est dans votre document Grist, dans sept tables : `Board_Boards`, `Board_Elements` (une ligne par élément), `Board_Images`, `Board_Comments`, `Board_Votes`, `Board_Live` (les présences, effacées au départ), `Board_Answers` (les réponses aux sondages et aux quiz, une ligne par personne et par manche). Une huitième, `Board_Brand` (vos couleurs et vos polices), n'est créée, avec votre accord, que si vous enregistrez une marque. Board+ n'envoie rien ailleurs. Les tables des autres apps sont lues, pas copiées, sauf ce que vous posez vous-même sur le tableau.
 
 Dans le navigateur (`localStorage`), seulement des choix d'affichage, jamais le contenu d'un document : `boardplus_theme`, `boardplus_lang`, `boardplus_options` (couleurs et outils choisis en dernier, aimant, carte).
 
@@ -62,6 +70,8 @@ Dans le navigateur (`localStorage`), seulement des choix d'affichage, jamais le 
 - Le direct passe par la table `Board_Live`, relue plusieurs fois par seconde quand quelqu'un d'autre est là : un geste arrive chez l'autre en un tiers de seconde environ (mesuré dans Grist sur une même machine), pas instantanément. À trois ou plus au même instant dans la même note, un mot peut très rarement apparaître deux fois.
 - Une image est réduite à 1 600 px de côté et gardée dans une cellule.
 - Une carte mentale importée laisse de côté les icônes, les étiquettes et les accolades de résumé ; l'aperçu les compte avant de poser quoi que ce soit.
+- Les polices sont celles du poste : aucune n'est téléchargée, un même texte peut donc varier un peu d'un ordinateur à l'autre.
+- Une maquette se lit dans Board+ ; elle ne s'exporte pas en page web.
 - Les cartes d'une autre table montrent ce que vos droits laissent lire.
 
 ## Développer
@@ -81,4 +91,4 @@ Règles du dépôt : [CLAUDE.md](CLAUDE.md). Choix et raisons : [docs/decisions.
 
 ## English
 
-A whiteboard for several people, stored in your Grist document: sticky notes, shapes, connectors, frames, drawing, polls, scored quizzes, word clouds, voting, timer, comments, presenting, and cards linked to your tables (tasks, events, people, any row). Add a custom widget with the URL `https://lombre33.github.io/grist-widget-boardPlus/` and full document access. Board+ asks before creating its `Board_…` tables. Opened outside Grist, the same address shows a demo that keeps nothing. Only display choices are kept in the browser's `localStorage`; no document data leaves Grist.
+A whiteboard for several people, stored in your Grist document: sticky notes, shapes, connectors, frames, drawing, polls, scored quizzes, word clouds, voting, timer, comments, presenting, and cards linked to your tables (tasks, events, people, any row). Add a custom widget with the URL `https://lombre33.github.io/grist-widget-boardPlus/` and full document access. Board+ asks before creating its `Board_…` tables. Opened outside Grist, the same address shows a demo that keeps nothing. The “Design and mockups” extension (posters, badges, one page per row, clickable mockups, components) is turned on from the Grist Factory suite and is not available when Board+ runs on its own; boards that use it still open everywhere. Only display choices are kept in the browser's `localStorage`; no document data leaves Grist.

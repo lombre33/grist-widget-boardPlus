@@ -25,7 +25,7 @@ export class VideoPlayer {
     // Un lecteur ne tourne pas, et une petite carte n'a pas de vignette où le poser : la vidéo s'ouvre alors sur son site.
     if (!this.can(video) || el.rot || !app.renderer.node(el.key)?.querySelector('.bp-poster')) { window.open(watchUrl(video), '_blank', 'noopener,noreferrer'); return; }
     app.select([]); // la barre de l'élément passerait sous le lecteur de GFS
-    if (el.w * app.camera.z < SMALL && app.mode !== 'present') app.fit([el], false);
+    if (el.w * app.camera.z < SMALL && !['present', 'play'].includes(app.mode)) app.fit([el], false);
     this.key = el.key;
     this.mode = app.mode;
     const { rect, zone } = this.place();
@@ -34,19 +34,22 @@ export class VideoPlayer {
       const frame = h('iframe', { title: app.t('video.title', { site: SITES[video.site] }), allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', referrerpolicy: 'strict-origin-when-cross-origin', sandbox: 'allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox' });
       frame.src = playerUrl(video);
       this.box = h('div', { class: 'bp-player' }, frame);
-      this.layer.append(this.box);
+      (this.reader?.node ?? this.layer).append(this.box);
     }
     this.closer = h('button', { type: 'button', class: 'bp-player-close bp-ui', on: { pointerdown: e => { e.stopPropagation(); }, click: () => this.stop() } }, icon('close', 12), app.t('video.stop'));
-    this.layer.append(this.closer);
+    (this.reader?.node ?? this.layer).append(this.closer);
     this.watch = setInterval(() => this.cover(), 250);
     this.follow();
   }
+  // Pendant la lecture d'une maquette, la vignette est celle de l'écran lu et le lecteur se pose par-dessus lui.
+  get reader() { return this.app.mode === 'play' ? this.app.player : null; }
+  get poster() { return (this.reader ? this.reader.nodeOf(this.key) : this.app.renderer.node(this.key))?.querySelector('.bp-poster') ?? null; }
   // Où est la vignette, en pixels de la page, et où elle peut se voir.
   place() {
-    const poster = this.app.renderer.node(this.key)?.querySelector('.bp-poster');
+    const { poster } = this;
     if (!poster) return null;
     const box = n => { const r = n.getBoundingClientRect(); return { x: r.x, y: r.y, largeur: r.width, hauteur: r.height }; };
-    return { rect: box(poster), zone: box(this.app.stage) };
+    return { rect: box(poster), zone: box(this.reader?.node ?? this.app.stage) };
   }
   follow() {
     if (!this.key) return;
@@ -64,7 +67,7 @@ export class VideoPlayer {
     if (!at) { this.stop(); return; }
     if (this.box) return;
     const { rect: r } = at;
-    const over = [[0.5, 0.5], [0.1, 0.1], [0.9, 0.1], [0.1, 0.9], [0.9, 0.9]].some(([a, b]) => { const top = document.elementFromPoint(r.x + r.largeur * a, r.y + r.hauteur * b); return Boolean(top?.closest('.bp-float, .pp-modal, .bp-float-bar')); });
+    const over = [[0.5, 0.5], [0.1, 0.1], [0.9, 0.1], [0.1, 0.9], [0.9, 0.9]].some(([a, b]) => { const top = document.elementFromPoint(r.x + r.largeur * a, r.y + r.hauteur * b); return Boolean(top?.closest('.bp-float, .pp-modal, .bp-float-bar, .bp-studio, .bp-props')); });
     if (over !== this.hidden) { this.hidden = over; GfsLink.tell('lecteur.masquer', { id: ID, masque: over }); }
   }
   stop() {

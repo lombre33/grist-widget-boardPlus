@@ -35,12 +35,20 @@ export function fitSize(text, box, measure, { bold = false, max = 28, scale = 1 
 }
 // La hauteur qu'un texte libre garde en plus de ses lignes.
 export const textPad = size => Math.min(8, size);
+// La hauteur d'un texte libre : ses lignes, à sa taille et à son interligne.
+export function textHeight(el, measure) {
+  const size = sizeOf(el, null, measure);
+  return Math.round((Math.max(1, wrap(el.text, el.w - 4, size, inFont(measure, el), el.style.bold).length) * size * leadOf(el) + textPad(size)) * 100) / 100;
+}
+const leadOf = el => (typeof el.style.leading === 'number' && el.style.leading >= 0.8 && el.style.leading <= 3 ? el.style.leading : LINE);
+// La même mesure, dans la police de l'élément.
+export const inFont = (measure, el) => (el.style.font ? (text, size, bold) => measure(text, size, bold, el.style.font) : measure);
 const FIXED = { text: 20, shape: 14, frame: 14, line: 12 };
 // Une note bien plus grande ou plus petite que les autres (posée de loin ou de près) écrit à son échelle.
 const noteScale = el => { const side = Math.min(el.w, el.h); return side >= 60 && side <= 480 ? 1 : 2 ** Math.round(Math.log2(side / 180)); };
 export function sizeOf(el, box, measure) {
   if (typeof el.style.size === 'number') return el.style.size;
-  if (el.type === 'note') return fitSize(el.text, box, measure, { bold: el.style.bold, scale: noteScale(el) });
+  if (el.type === 'note') return fitSize(el.text, box, inFont(measure, el), { bold: el.style.bold, scale: noteScale(el) });
   return FIXED[el.type] ?? 14;
 }
 export const estimate = (text, size, bold) => text.length * size * (bold ? 0.6 : 0.54);
