@@ -1,12 +1,12 @@
 # GFS-ETAT : Board+
 
-Mis à jour le 2026-12-23, au commit `e3289a8` (0.2.0, kit 0.51.0).
+Mis à jour le 2026-12-23, au commit `99e0743` (0.3.0, kit 0.51.0).
 
 ## Consignes
 - aucune reçue : `consignes/board/` n'existe pas encore. Suivies d'elles-mêmes, comme règles de la suite : barre, `fermer`, « toujours enregistré », marque blanche, « jamais d'impasse », pages rangées par GFS, nom et adresse dits dans la raison d'identité.
 
 ## Changements qui touchent GFS
-- 2026-12-23 · `COMMIT` · 0.3.0 · `actions.importer` : cartes mentales, une entrée par format (`.opml`, `.xmind`, `.mm`, `.mmd`, `.md`) ; un aperçu demande la disposition avant de créer le tableau, y renoncer ne crée rien
+- 2026-12-23 · `99e0743` · 0.3.0 · `actions.importer` : cartes mentales, une entrée par format (`.opml`, `.xmind`, `.mm`, `.mmd`, `.md`) ; un aperçu demande la disposition avant de créer le tableau, y renoncer ne crée rien
 - 2026-12-23 · `e3289a8` · `gfs.json` : `texte`, `icone`, `modeles`, `ouverture.importer`, `ouverture.rechargement`, `actions.importer` (`.json`), raison d'identité avec le nom
 - 2026-12-23 · `e3289a8` · `modeles/modeles.json` et sept vignettes (`node tools/templates.cjs`)
 - 2026-12-23 · `8cbe420` · première version : app `board`, type `tableau`, six tables `Board_`, une ligne de `Board_Boards` par fichier
