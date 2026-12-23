@@ -7,6 +7,8 @@ import { hiddenHeads, hideMoves, showMoves } from '../js/core/hide.js';
 import { pack, unpack } from '../js/core/clipboard.js';
 import { fromExcalidraw, toExcalidraw } from '../js/core/excalidraw.js';
 import { isCalendar, monthView } from '../js/core/calendar.js';
+import { freeTable, isFree, isLive, liveView } from '../js/core/table.js';
+import { isKanban, kanbanView } from '../js/core/kanban.js';
 import { align, boxOf, resizeBox, scaleAt, tidy } from '../js/core/geometry.js';
 import { readMap } from '../js/core/mindread.js';
 import { FORMATS } from '../js/core/mindwrite.js';
@@ -41,9 +43,13 @@ const KINDS = {
   'rapport entier': { type: 'card', w: 960, h: 640, link: { kind: 'report', app: 'bi', id: '1', type: 'rapport', name: 'Suivi', page: 'p2' } },
   'page de Publipostage+': { type: 'image', w: 300, h: 420, text: 'Lettre', style: { image: 'img1', page: { app: 'publipostage', id: '1', type: 'document', name: 'Lettre', table: 'Tasks', row: 2, sig: 'abc' } } },
   'cadre calendrier': { type: 'card', w: 700, h: 560, link: { kind: 'calendar', table: 'Calendrier_Events', month: '2026-12', cols: { title: 'Title', start: 'Start' } } },
+  'table de Grist': { type: 'card', w: 700, h: 376, link: { kind: 'table', table: 'Tasks', cols: ['Title', 'Status'], sort: { id: 'Title', down: true }, filter: { id: 'Status', value: 'À faire' } } }, 'table libre': { ...freeTable([['Nom', 'Rôle & <suite>'], ['Zoé', ''], ['Léo\net Ana', 'Accueil']]), key: 'k1', x: 40, y: 60 },
+  'kanban': { type: 'card', w: 928, h: 520, link: { kind: 'kanban', table: 'Tasks', by: 'Status', cols: { title: 'Title', status: 'Status' } } },
   'note confiée, triée': { type: 'note', text: '• un\n• deux', style: { who: { name: 'Zoé Durand', email: 'z@exemple.fr' }, align: 'left' } }, 'titre de tri': { type: 'text', text: 'Rouge', style: { sorted: true, bold: true } },
   'page de PDF': { type: 'image', w: 480, h: 679, text: 'Plan (3)', style: { image: 'img1' } },   'élément à venir': { type: 'hologram', text: 'futur', style: { beam: 3 } }, 'tourné, verrouillé, groupé': { type: 'shape', text: 'x', rot: 30, group: 'g1', style: { shape: 'rect', locked: true } },
 };
+const TASKS = { id: 'Tasks', columns: [{ id: 'Title', label: 'Titre', base: 'Text', type: 'Text', choices: [], choiceOptions: {} }, { id: 'Status', label: 'Statut', base: 'Choice', type: 'Choice', choices: ['À faire', 'Terminé'], choiceOptions: { 'À faire': { fillColor: '#FECBCC', textColor: '#000000' } } }] };
+const TASK_ROWS = [{ id: 1, Title: 'Livret & <plan>', Status: 'À faire' }, { id: 2, Title: 'Badges', Status: 'À faire' }, { id: 3, Title: 'Fin', Status: '' }];
 const REPORT_VIEW = { title: 'Suivi & <suite>', note: 'Sorte : Badge', tiles: [{ x: 12, y: 12, w: 300, h: 104, title: 'Total', model: { kind: 'figure', value: '96', goal: null, scale: null }, sub: '' }, { x: 12, y: 130, w: 400, h: 200, title: 'Table', model: { kind: 'grid', cols: [{ name: 'A' }, { name: 'B', number: true }], rows: [['<x>', '1']] } }, { x: 430, y: 130, w: 400, h: 200, title: 'Barres', src: 'data:image/png;base64,AAAA' }, { x: 12, y: 340, w: 400, h: 200, title: 'Refus', why: 'Pas ici' }] };
 const make = name => normalize({ key: 'k1', type: name, x: 40, y: 60, by: 'Camille', ...KINDS[name] });
 const other = () => normalize({ key: 'k2', type: 'shape', x: 700, y: 60, w: 160, h: 60, text: 'Voisin' });
@@ -51,7 +57,7 @@ const line = () => normalize({ key: 'l1', type: 'line', from: 'k2', to: 'k1', te
 const scene = name => [make(name), other(), ...(make(name).type === 'frame' ? [] : [line()])];
 const getter = list => k => list.find(el => el.key === k);
 const finite = el => { for (const v of [el.x, el.y, el.w, el.h]) assert.ok(Number.isFinite(v)); };
-const sinks = { imageOf: () => 'data:image/png;base64,AAAA', cardOf: el => ({ ...(isCalendar(el) ? { month: monthView(el.link, null, [], new Map(), 'fr') } : isReport(el.link) ? { report: REPORT_VIEW } : {}), kind: 'Carte', title: el.text || el.link?.name || '', face: el.link?.as === 'person' ? { photo: null } : undefined, lines: [], picture: el.link?.kind === 'chart' ? 'data:image/png;base64,AAAA' : null }) };
+const sinks = { imageOf: () => 'data:image/png;base64,AAAA', cardOf: el => ({ ...(isFree(el) ? { free: true } : isLive(el) ? { grid: { ...liveView(el, TASKS, TASK_ROWS, new Map()), count: '1 à 2 sur 2' } } : isKanban(el) ? { kanban: { ...kanbanView(el.link, TASKS, TASK_ROWS, new Map()), title: 'Tasks', none: 'Sans valeur', untitled: 'Sans titre' } } : isCalendar(el) ? { month: monthView(el.link, null, [], new Map(), 'fr') } : isReport(el.link) ? { report: REPORT_VIEW } : {}), kind: 'Carte', title: el.text || el.link?.name || '', face: el.link?.as === 'person' ? { photo: null } : undefined, lines: [], picture: el.link?.kind === 'chart' ? 'data:image/png;base64,AAAA' : null }) };
 
 const OPERATIONS = {
   'cacher et remontrer'(list) {

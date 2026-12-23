@@ -2,6 +2,7 @@
 import { DESIGN_ROWS } from './texts-design.js';
 import { IDEA_ROWS } from './texts-ideas.js';
 import { REPORT_ROWS } from './texts-report.js';
+import { TABLE_ROWS } from './texts-tables.js';
 
 const MAC = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? '');
 const C = MAC ? '⌘' : 'Ctrl+';
@@ -196,7 +197,7 @@ const ROWS = [
 ];
 // En français, un signe double ne passe pas seul à la ligne : son espace est insécable.
 const tight = s => s.replace(/ (?=[»?!:;%])/g, '\u00a0').replace(/« /g, '«\u00a0');
-export const TEXTS = Object.freeze(Object.fromEntries([...ROWS, ...DESIGN_ROWS, ...IDEA_ROWS, ...REPORT_ROWS].map(([key, fr, en]) => [key, { fr: tight(fr), en }])));
+export const TEXTS = Object.freeze(Object.fromEntries([...ROWS, ...DESIGN_ROWS, ...IDEA_ROWS, ...REPORT_ROWS, ...TABLE_ROWS].map(([key, fr, en]) => [key, { fr: tight(fr), en }])));
 
 // Les textes de la démonstration (js/demo.js).
 export const DEMO = Object.freeze({

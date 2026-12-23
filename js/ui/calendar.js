@@ -4,16 +4,16 @@ import { Dialogs } from '../../kit/js/dialogs.js';
 import { libelleJour } from '../../kit/js/calendrier/noyau/format.js';
 import { dateInput } from '../core/record.js';
 import { fitting, gridOf, isCalendar, monthView, movedTo, rowsOnDay, SIZE, today, turned } from '../core/calendar.js';
-import { guessAll, noteToCard } from '../core/cards.js';
-import { isLocked, normalize } from '../core/model.js';
+import { guessAll } from '../core/cards.js';
+import { normalize } from '../core/model.js';
 import { agendasOf, asksFor, datedTables } from './events.js';
+import { carry, fits, Light, pour, under, whyNot, writeRow } from './land.js';
 import { button, empty, field, grey, say, select } from './widgets.js';
 import { icon } from './icons.js';
 import { openMenu } from './menu.js';
 
-const SLOP = 4;
 export class Calendars {
-  constructor(app) { this.app = app; }
+  constructor(app) { this.app = app; this.lamp = new Light(); }
   view(el) { const { cards, lang } = this.app; return monthView(el.link, cards.tables.get(el.link.table), [...(cards.rows.get(el.link.table)?.values() ?? [])], cards.refs, lang); }
 
   // ---------- montrer ----------
@@ -50,31 +50,14 @@ export class Calendars {
     this.app.store.set(el.key, { link: act === 'month-now' ? link : turned(el.link, act === 'month-next' ? 1 : -1) });
   }
   // Le jour d'un calendrier sous le pointeur, en ignorant ce que l'on tient.
-  dayAt(e, held = new Set()) {
-    for (const top of document.elementsFromPoint(e.clientX, e.clientY)) {
-      const n = top.closest?.('.bp-node');
-      if (!n || held.has(n.dataset.key)) continue;
-      const node = top.closest('.bp-cal-day');
-      return node ? { node, day: node.dataset.day, el: this.app.store.get(n.dataset.key) } : null; // un autre élément est posé devant
-    }
-    return null;
-  }
-  light(spot, why = el => this.why(el)) {
-    if (this.lit === spot?.node) return;
-    this.lit?.classList.remove('bp-cal-over', 'bp-cal-no');
-    this.lit = spot?.node ?? null;
-    this.lit?.classList.add(why(spot.el) ? 'bp-cal-no' : 'bp-cal-over');
-  }
+  dayAt(e, held) { const spot = under(this.app, e, '.bp-cal-day', held); return spot && { ...spot, day: spot.node.dataset.day }; }
+  light(spot, why = el => this.why(el)) { if (spot) this.lamp.on(spot.node, Boolean(why(spot.el))); else this.lamp.off(); }
   // Pourquoi rien ne s'écrit dans la table de ce calendrier ; null : on peut.
-  why(el) { const { app } = this; return app.readOnly ? app.t('state.readOnlyWhy') : !app.cards.tables.has(el.link.table) ? app.t('card.goneWhy') : app.lockOf(el.link.table); }
+  why(el) { return whyNot(this.app, el.link.table); }
   // Pourquoi aucun événement ne s'y ajoute : dans la suite, Calendar+ les crée à la demande de Board+ ; changer un jour, lui, reste à faire chez Calendar+.
   whyAdd(el) { const { app } = this; return !app.readOnly && app.cards.tables.has(el.link.table) && asksFor(app, el.link.table) ? null : this.why(el); }
-  // Ce qui, dans un déplacement, peut entrer dans un calendrier : des notes écrites, ou les cartes d'événements de sa table.
-  #fits(list, cal) {
-    const free = list.filter(el => el && !isLocked(el));
-    if (free.length && free.every(el => ['note', 'text', 'shape'].includes(el.type) && el.text.trim())) return 'notes';
-    return free.length === 1 && free[0].link?.kind === 'row' && free[0].link.table === cal.link.table ? 'card' : null;
-  }
+  // Ce qui, dans un déplacement, peut entrer dans un calendrier : des notes écrites, ou la carte d'un événement de sa table.
+  #fits(list, cal) { const kind = fits(list, cal.link.table); return kind === 'cards' && list.length > 1 ? null : kind; }
   over(e, list) { const spot = this.dayAt(e, new Set(list.map(el => el.key))); const good = spot && this.#fits(list, spot.el); this.light(good ? spot : null, good === 'notes' ? el => this.whyAdd(el) : undefined); return good ? spot : null; }
   // Le geste se termine sur un jour : les éléments reprennent leur place, et l'événement s'écrit. Vrai : c'est fait, le déplacement n'a pas lieu.
   drop(e, list) {
@@ -83,7 +66,7 @@ export class Calendars {
     if (!spot) return false;
     const { app } = this;
     app.store.cancel();
-    const card = this.#fits(list, spot.el) === 'card';
+    const card = this.#fits(list, spot.el) === 'cards';
     const why = card ? this.why(spot.el) : this.whyAdd(spot.el);
     if (why) say(why, { bad: true });
     else if (card) this.move(spot.el, list[0].link.row, null, spot.day);
@@ -93,7 +76,7 @@ export class Calendars {
   // Des notes deviennent des événements. Une note reliée, commentée, votée ou confiée garde sa place en carte d'événement : ce qui y tient n'est pas perdu. Les autres sont dans le calendrier, elles quittent le tableau.
   async create(cal, day, notes) {
     const { app } = this;
-    const { t, store, cards, sync } = app;
+    const { t, cards } = app;
     const table = cards.tables.get(cal.link.table);
     if (this.busy || !table) return;
     if (asksFor(app, table.id)) { await app.makeEvents(notes, { table: table.id, when: `${day}T09:00`, minutes: 60, agenda: cal.link.agenda?.name }); return; }
@@ -102,19 +85,7 @@ export class Calendars {
       const [column, list] = cal.link.agenda ? [null, []] : await agendasOf(app, table);
       const action = rowsOnDay(notes, cal.link, table, day, column && list[0] ? { [column.id]: list[0].id } : {});
       if (!action || (column && !list.length)) { say(t(action ? 'events.noAgenda' : 'calendar.cannot'), { bad: true }); return; }
-      const [ids] = await app.port.apply([action]);
-      const here = notes.map((n, i) => ({ el: store.get(n.key), row: ids[i] })).filter(x => x.el);
-      const lines = store.list().filter(el => el.type === 'line');
-      const tied = ({ el }) => el.style.who || el.group || lines.some(l => l.from === el.key || l.to === el.key) || sync.votes.some(v => v.Element === el.key) || sync.comments.some(c => c.Element === el.key);
-      const gone = here.filter(x => !tied(x)).map(x => x.el);
-      store.run(s => {
-        s.update(here.filter(tied).map(({ el, row }) => noteToCard(el, { kind: 'row', table: table.id, row, as: 'event', cols: cal.link.cols, name: el.text.replace(/\s+/g, ' ').trim() })));
-        if (gone.length) s.remove(gone.map(el => el.key));
-      });
-      app.select([cal.key]);
-      await cards.refresh(true);
-      const undo = async () => { try { await app.port.apply([['BulkRemoveRecord', table.id, ids]]); store.run(s => { s.addAll(gone.filter(el => !s.has(el.key)), { back: true }); s.update(here.filter(tied).map(({ el }) => el).filter(el => s.has(el.key))); }); await cards.refresh(true); } catch (error) { app.failed(error, false); } };
-      say(t('calendar.done', { n: notes.length, day: libelleJour(day, app.lang) }), { action: { label: t('tool.undo'), run: undo } });
+      await pour(app, { host: cal, notes, table, action, as: 'event', cols: cal.link.cols, done: t('calendar.done', { n: notes.length, day: libelleJour(day, app.lang) }) });
     } catch (error) { app.failed(error, false); } finally { this.busy = false; }
   }
   // Un événement change de jour. `from` : le jour saisi, null pour le premier jour de l'événement.
@@ -129,9 +100,7 @@ export class Calendars {
     const plan = movedTo(row, table, cal.link.cols, first, to);
     if (!plan) return;
     if (plan.fixed) { say(t(plan.fixed === 'repeat' ? 'calendar.repeats' : 'card.formula'), { bad: true }); return; }
-    const before = Object.fromEntries(Object.keys(plan.values).map(id => [id, row[id]]));
-    const write = async values => { try { await cards.write(table.id, rowId, values); return true; } catch (error) { app.failed(error, false); return false; } };
-    if (await write(plan.values)) say(t('calendar.moved', { day: libelleJour(to, app.lang) }), { action: { label: t('tool.undo'), run: () => write(before) } });
+    await writeRow(app, table.id, rowId, plan.values, t('calendar.moved', { day: libelleJour(to, app.lang) }));
   }
   record(cal, rowId) { return this.app.openCard({ type: 'card', style: {}, text: '', link: { kind: 'row', table: cal.link.table, row: rowId, as: 'event', cols: cal.link.cols } }); }
   // Tenir un événement : un clic ouvre sa fiche ; lâché sur un autre jour il s'y déplace ; lâché hors du calendrier il se pose en carte.
@@ -139,25 +108,10 @@ export class Calendars {
     const { app } = this;
     const rowId = Number(node.dataset.row);
     const from = node.closest('.bp-cal-day').dataset.day;
-    const start = { x: e.clientX, y: e.clientY };
-    let ghost = null;
-    const end = () => { ghost?.remove(); ghost = null; this.light(null); };
-    return { quiet: true, stop: end, move: ev => {
-      if (!ghost && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < SLOP) return;
-      if (!ghost) { if (!app.canEdit()) return; ghost = node.cloneNode(true); ghost.classList.add('bp-cal-ghost'); app.root.append(ghost); }
-      ghost.style.transform = `translate(${ev.clientX + 8}px, ${ev.clientY + 6}px)`;
-      const spot = this.dayAt(ev);
-      this.light(spot?.el.link.table === cal.link.table ? spot : null);
-    }, up: ev => {
-      const moved = Boolean(ghost);
-      end();
-      if (!moved) { this.record(cal, rowId); return; }
-      const spot = this.dayAt(ev);
-      if (spot?.el.link.table === cal.link.table) { const why = this.why(cal); if (why) say(why, { bad: true }); else this.move(cal, rowId, from, spot.day); return; }
-      if (document.elementsFromPoint(ev.clientX, ev.clientY).some(n => n.closest?.('.bp-ui, .bp-float-bar') || n.closest?.('.bp-node')?.dataset.key === cal.key)) return;
-      app.commands.drop([normalize({ type: 'card', w: 260, h: 124, by: app.me.name, link: { kind: 'row', table: cal.link.table, row: rowId, as: 'event', cols: cal.link.cols, name: node.title } })], app.camera.toWorld(ev.clientX, ev.clientY));
-      app.cards.refresh(true);
-    } };
+    const spotOf = ev => { const spot = this.dayAt(ev); return spot?.el.link.table === cal.link.table ? spot : null; };
+    return carry(app, e, node, { host: cal, end: () => this.light(null), over: ev => this.light(spotOf(ev)), click: () => this.record(cal, rowId),
+      link: { kind: 'row', table: cal.link.table, row: rowId, as: 'event', cols: cal.link.cols, name: node.title },
+      drop: ev => { const spot = spotOf(ev); if (!spot) return false; const why = this.why(cal); if (why) say(why, { bad: true }); else this.move(cal, rowId, from, spot.day); return true; } });
   }
   // « +3 » : tous les événements de ce jour.
   rest(el, node) {

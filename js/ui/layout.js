@@ -7,6 +7,8 @@ import { Mapping } from './mapping.js';
 import { Pages } from './pages.js';
 import { VideoPlayer } from './video.js';
 import { Calendars } from './calendar.js';
+import { Tables } from './tables.js';
+import { Kanbans } from './kanban.js';
 import { Camera } from './camera.js';
 import { Commands } from './commands.js';
 import { DesignEntry } from './design-entry.js';
@@ -22,7 +24,7 @@ import { ZoomBar } from './minimap.js';
 import { Overlay } from './overlay.js';
 import { Pointer } from './pointer.js';
 import { Presenter } from './present.js';
-import { Renderer } from './render.js';
+import { measure, Renderer } from './render.js';
 import { Toolbar } from './toolbar.js';
 import { TopBar } from './topbar.js';
 import { Workshop } from './workshop.js';
@@ -51,6 +53,9 @@ export function buildLayout(app, root) {
   app.activities = new Activities(app);
   app.comments = new Comments(app);
   app.calendars = new Calendars(app);
+  app.tables = new Tables(app, measure);
+  app.kanbans = new Kanbans(app);
+  app.lands = [app.calendars, app.tables, app.kanbans]; // où des éléments déplacés peuvent se lâcher
   app.renderer = new Renderer(app, app.world);
   const layer = h('div', { class: 'bp-overlay' });
   app.overlay = new Overlay(app, layer);

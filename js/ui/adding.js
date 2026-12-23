@@ -2,6 +2,7 @@
 import { normalize, round, SHAPES } from '../core/model.js';
 import { shapeIcon } from './styles.js';
 import { h } from '../../kit/js/dom.js';
+import { placeFree } from './live-tabs.js';
 import { reasonOf } from './extensions.js';
 import { openMenu } from './menu.js';
 
@@ -26,9 +27,9 @@ export class Adding {
     return [
       ...(el ? [one(t('map.child'), 'child', 'Tab', () => app.map.child(el)), ...(app.store.kin.parents.has(el.key) ? [one(t('map.sibling'), 'sibling', app.map.isTopic(el) ? t('key.enter') : '', () => app.map.sibling(el))] : []), null] : []),
       one(t('tool.note'), 'note', 'N', () => app.addNote(p)), one(t('tool.text'), 'text', 'T', () => app.addText(p)), { node: tiles, pick: b => this.shape(p, b.dataset.shape), reason },
-      one(t('tool.frame'), 'frame', 'F', () => this.frame(p)), one(t('map.new'), 'map', 'D', () => app.map.root(p)), one(t('tool.line'), 'line', 'L', () => app.setTool('line')), null,
+      one(t('tool.frame'), 'frame', 'F', () => this.frame(p)), one(t('map.new'), 'map', 'D', () => app.map.root(p)), one(t('tool.line'), 'line', 'L', () => app.setTool('line')), one(t('add.table'), 'table', 'G', () => placeFree(app, p)), null,
       one(t('insert.image'), 'image', 'U', () => app.files.pick('image', p)), { ...one(t('insert.pdf'), 'document', '', () => app.files.pick('pdf', p)), ...(!reason && reasonOf('pdf', t) ? { reason: reasonOf('pdf', t), explain: () => app.files.addPdf(null, p) } : {}) }, one(t('add.link'), 'link', 'K', () => app.insert('link', p)), one(t('board.templates'), 'grid', 'W', () => app.pickTemplate(p)), one(t('activity.add'), 'words', 'Q', () => { app.commands.next = p; app.activities.create(); }), null,
-      insert('task', 'task', 'J'), insert('event', 'event'), insert('calendar', 'month'), insert('person', 'person'), insert('row', 'row'), insert('file', 'document', 'I'), insert('chart', 'rapport'), null,
+      insert('task', 'task', 'J'), insert('event', 'event'), insert('calendar', 'month'), insert('kanban', 'kanban'), insert('grid', 'table'), insert('person', 'person'), insert('row', 'row'), insert('file', 'document', 'I'), insert('chart', 'rapport'), null,
       one(t('tool.comment'), 'comment', 'C', () => app.comments.compose(p, el?.key ?? null)),
     ];
   }
@@ -38,7 +39,7 @@ export class Adding {
   // Une touche = un ajout. Rend vrai si la touche en est un.
   key(k) {
     const { app } = this;
-    const run = { a: () => this.open(), d: () => app.map.root(this.spot), k: () => app.insert('link', this.spot), u: () => app.files.pick('image', this.spot), j: () => app.insert('task', this.spot), w: () => app.pickTemplate(this.spot) }[k];
+    const run = { a: () => this.open(), d: () => app.map.root(this.spot), k: () => app.insert('link', this.spot), g: () => placeFree(app, this.spot), u: () => app.files.pick('image', this.spot), j: () => app.insert('task', this.spot), w: () => app.pickTemplate(this.spot) }[k];
     if (!run) return false;
     if (app.readOnly) app.say(app.t('state.readOnlyWhy')); else run();
     return true;

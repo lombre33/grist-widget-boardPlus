@@ -67,6 +67,16 @@ const BORN = {
     await t.page.locator('.bp-calendar').waitFor();
     await clip(t, 300);
   },
+  'table de Grist': async t => {
+    await t.page.keyboard.press('i'); await t.page.getByRole('tab', { name: 'Table', exact: true }).click(); await clip(t);
+    await t.page.locator('.bp-insert-main .gf-btn-primary').click(); await t.page.locator('.bp-live .bp-tab-cell').first().waitFor(); await clip(t, 300);
+  },
+  'table libre': async t => { await t.page.mouse.move(600, 380); await t.page.keyboard.press('g'); await t.page.keyboard.type('Nom'); await t.page.keyboard.press('Tab'); await t.page.keyboard.type('Rôle'); await esc(t, 2); },
+  'tableau collé': async t => { await paste(t, 'Nom\tVille\nZoé\tBordeaux'); await clip(t, 200); },
+  'kanban': async t => {
+    await t.page.keyboard.press('i'); await t.page.getByRole('tab', { name: 'Kanban', exact: true }).click(); await clip(t);
+    await t.page.locator('.bp-insert-main .gf-btn-primary').click(); await t.page.locator('.bp-kan-card').first().waitFor(); await clip(t, 300);
+  },
   'organigramme fléché': async t => {
     for (const [x, y] of [[400, 200], [300, 420], [560, 420]]) { await t.page.keyboard.press('r'); await t.page.mouse.click(x, y); await t.page.keyboard.type('Case'); await esc(t, 2); }
     for (const to of [[300, 420], [560, 420]]) { await t.page.keyboard.press('l'); await t.drag([400, 230], to); await esc(t, 2); }
@@ -147,7 +157,7 @@ function monkeys(test) {
     const pick = dice(seed);
     const told = [];
     await t.clear();
-    const births = Object.entries(BORN).filter(([n]) => !/calendrier|rapport|tâches|sondage/.test(n) && !BORN[n].options);
+    const births = Object.entries(BORN).filter(([n]) => !/calendrier|rapport|tâches|sondage|Grist|kanban$/.test(n) && !BORN[n].options);
     try {
       const first = births[pick(births.length)];
       told.push(first[0]);

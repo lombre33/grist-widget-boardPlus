@@ -1,5 +1,7 @@
 // La barre de la sélection : ce qu'on peut faire de ce qui est choisi, au-dessus de lui. Elle ne montre que ce qui a un sens pour ces éléments.
 import { isCalendar } from '../core/calendar.js';
+import { isTable } from '../core/table.js';
+import { isKanban } from '../core/kanban.js';
 import { h } from '../../kit/js/dom.js';
 import { below, rootOf } from '../core/branch.js';
 import { extentOf } from '../core/svg.js';
@@ -146,6 +148,8 @@ export class ContextBar {
     const video = videoOf(el);
     if (video) return [button({ id: 'open', icon: 'play', text: app.t('video.play'), run: () => app.video.play(el) }), button({ id: 'site', icon: 'open', label: app.t('video.site', { site: SITES[video.site] }), run: () => window.open(watchUrl(video), '_blank', 'noopener,noreferrer') }), button({ id: 'edit', icon: 'edit', label: app.t('do.nameLink'), run: () => app.editor.start(el.key) })];
     if (isCalendar(el)) return app.calendars.buttons(el);
+    if (isTable(el)) return app.tables.buttons(el);
+    if (isKanban(el)) return app.kanbans.buttons(el);
     if (el.link?.kind === 'url') return [open, el.link.page ? button({ id: 'page', icon: 'close', text: app.t('page.hide'), run: () => app.pages.toggle(el, false) }) : button({ id: 'page', icon: 'image', text: app.t('page.show'), reason: canPreview(el) ? null : app.t('page.https'), run: () => app.pages.toggle(el, true) }), el.style.image && button({ id: 'unpicture', icon: 'image', label: app.t('page.noPicture'), run: () => { app.store.update([{ key: el.key, style: { image: undefined }, ...(el.link.page ? {} : { w: 260, h: 84 }) }]); app.emit('selection'); } }), button({ id: 'edit', icon: 'edit', label: app.t('do.nameLink'), run: () => app.editor.start(el.key) })];
     return [el.link?.kind === 'row' ? recordButton(app, el) : open, ...(['file', 'chart', 'report'].includes(el.link?.kind) ? fileButtons(app, el) : []), el.link?.kind === 'row' && el.link.cols?.status && button({ id: 'status', icon: 'task', label: app.t('card.status'), menu: true, run: () => app.statusMenu(el.key) })].filter(Boolean);
   }

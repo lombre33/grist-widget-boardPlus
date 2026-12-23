@@ -10,6 +10,8 @@ import { canHoldLink, isKnown } from '../core/model.js';
 import { boxLines, hasBoxes, heldBy, isShutOn, sidesOf, tucked, unitOf } from '../core/branch.js';
 import { canPicture, pageOf, SITES, videoOf } from '../core/video.js';
 import { isCalendar } from '../core/calendar.js';
+import { isTable } from '../core/table.js';
+import { isKanban } from '../core/kanban.js';
 import { cardLines } from '../core/cards.js';
 import { colorFor, initials } from '../core/palette.js';
 import { canAssign, whoBadge } from './who.js';
@@ -269,6 +271,8 @@ export class Renderer {
   card(n, el) {
     if (isCalendar(el)) { this.app.calendars.paint(n, el); return; }
     if (isReport(el.link)) { this.app.reports.paint(n, el); return; }
+    if (isTable(el)) { this.app.tables.paint(n, el); return; }
+    if (isKanban(el)) { this.app.kanbans.paint(n, el); return; }
     const c = this.cardContent(el);
     const page = this.app.pages.poster(n, el); // déjà chargé, il ne bouge pas : un cadre déplacé dans la page se recharge
     for (const x of [...n.childNodes]) if (x !== page) x.remove();
@@ -290,6 +294,8 @@ export class Renderer {
     if (video) return { picture, icon: 'play', kind: t('video.kind', { site: SITES[video.site] }), title: el.text || t('video.untitled'), lines: [link.url], poster: el.h >= 140, body: el.h >= 140 ? null : h('div', { class: 'bp-card-sub' }, link.url) };
     if (link.kind === 'url') { let host = ''; try { host = new URL(link.url).hostname || link.url; } catch (error) { host = String(link.url ?? ''); } return { icon: 'link', kind: t('card.url'), title: el.text || host, lines: [link.url], page: Boolean(pageOf(el)), picture, body: h('div', { class: 'bp-card-sub' }, link.url) }; }
     if (isCalendar(el)) return this.app.calendars.content(el);
+    if (isTable(el)) return this.app.tables.content(el);
+    if (isKanban(el)) return this.app.kanbans.content(el);
     if (link.kind === 'file') return fileContent(this.app, el);
     if (isReport(link)) return this.app.reports.card(el);
     if (link.kind === 'chart') return chartContent(this.app, el);

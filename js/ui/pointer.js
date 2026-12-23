@@ -1,5 +1,6 @@
 // Les gestes de la souris, du stylet et des doigts sur le tableau. Un geste est un objet { move, up, cancel } créé à l'appui ; l'outil choisi dit lequel.
 import { isCalendar } from '../core/calendar.js';
+import { isTable } from '../core/table.js';
 import { boundsOfPoints, boxOf, center, contains, linePath, penFrom, resizeBox, rotate, snap, union } from '../core/geometry.js';
 import { linkName } from './commands.js';
 import { isLocked, normalize, round } from '../core/model.js';
@@ -56,14 +57,14 @@ export class Pointer {
   }
   // Sur un rapport vivant, le tableau garde la main pour le clic droit, la molette, l'espace, un autre outil que la flèche et le vote : on annote un rapport comme le reste.
   over(e) { const { app } = this; return Boolean(e.button || this.space || (app.mode !== 'present' && (app.tool !== 'select' || app.workshop.voting))); }
-  spot(e) { const top = document.elementsFromPoint(e.clientX, e.clientY).find(n => n.closest('.bp-node:not([data-type="line"]), .bp-float-bar, .bp-studio, .bp-props')); return top?.closest('.bp-link, .bp-play, .bp-page-show, .bp-fold, .bp-tick') ?? null; }
+  spot(e) { const top = document.elementsFromPoint(e.clientX, e.clientY).find(n => n.closest('.bp-node:not([data-type="line"]), .bp-float-bar, .bp-studio, .bp-props')); return top?.closest('.bp-link, .bp-play, .bp-page-show, .bp-fold, .bp-tick, .bp-tab-turn') ?? null; }
   begin(e) {
     const { app } = this;
     // La pastille d'un lien et le bouton d'une vidéo répondent au premier clic, même sous la bordure de la sélection.
     app.video.stop();
     app.commands.next = null;
     const link = e.button === 0 && ['select', 'hand'].includes(app.tool) && this.spot(e);
-    if (link) { const el = this.store.get(link.closest('.bp-node').dataset.key); if (el && link.matches('.bp-fold')) app.map.toggle(el, null, el.type === 'frame' ? null : link.dataset.side); else if (el && link.matches('.bp-tick')) app.map.check(el, Number(link.dataset.line)); else if (el && link.matches('.bp-page-show')) app.pages.show(el); else if (el) app.openCard(el); return null; }
+    if (link) { const el = this.store.get(link.closest('.bp-node').dataset.key); if (el && link.matches('.bp-tab-turn')) app.tables.turn(el, link.dataset.act); else if (el && link.matches('.bp-fold')) app.map.toggle(el, null, el.type === 'frame' ? null : link.dataset.side); else if (el && link.matches('.bp-tick')) app.map.check(el, Number(link.dataset.line)); else if (el && link.matches('.bp-page-show')) app.pages.show(el); else if (el) app.openCard(el); return null; }
     if (e.button === 1 || e.button === 2 || this.space || app.tool === 'hand' || app.mode === 'present') return e.button === 2 ? this.menu(e) : this.pan(e);
     if (e.button !== 0) return null;
     const act = e.target.closest('[data-act]')?.dataset.act;
@@ -73,6 +74,9 @@ export class Pointer {
     if (month && act.startsWith('month-')) { app.calendars.turn(month, act); return null; }
     if (month && act === 'rest') { app.calendars.rest(month, e.target); return null; }
     if (month && act === 'event') return app.calendars.hold(e, month, e.target.closest('.bp-cal-event'));
+    const live = act && key && app.tool === 'select' && this.store.get(key);
+    const taken = live && (app.tables.press(e, live, act, e.target.closest('[data-act]')) ?? app.kanbans.press(e, live, act, e.target.closest('[data-act]')));
+    if (taken) return taken === true ? null : taken;
     if (act === 'vote' && key) { app.workshop.toggle(key); return null; }
     if (app.workshop.voting && key && app.tool === 'select' && ['note', 'card', 'image', 'shape'].includes(this.store.get(key)?.type)) { app.workshop.toggle(key); return null; }
     if (app.tool !== 'select' && !app.canEdit()) return this.pan(e);
@@ -114,7 +118,7 @@ export class Pointer {
     this.pressed = { ...at, timer: setTimeout(() => { this.long = true; const key = this.keyAt(at); this.abort(); if (key && !this.app.sel.has(key)) this.app.pick(key); this.app.contextMenu(at, key); }, PRESS) };
   }
   release() { clearTimeout(this.pressed?.timer); this.pressed = null; }
-  abort() { this.release(); const g = this.gesture; this.gesture = null; this.app.gesture = false; if (g?.writes) this.store.cancel(); g?.stop?.(); this.app.calendars.light(null); this.app.overlay.setGuides([]); this.app.overlay.setLasso(null); this.app.overlay.setTarget(null); this.app.emit('selection'); return Boolean(g); }
+  abort() { this.release(); const g = this.gesture; this.gesture = null; this.app.gesture = false; if (g?.writes) this.store.cancel(); g?.stop?.(); for (const land of this.app.lands) land.lamp.off(); this.app.overlay.setGuides([]); this.app.overlay.setLasso(null); this.app.overlay.setTarget(null); this.app.emit('selection'); return Boolean(g); }
 
   // ---------- se déplacer ----------
   pan(e, tap = false) {
@@ -152,6 +156,7 @@ export class Pointer {
   drag(e, key, act) {
     const { app } = this;
     const was = app.sel.has(key);
+    const cell = act === 'cell' ? e.target.closest('.bp-tab-cell') : null;
     if (e.shiftKey) { app.toggle(key); return null; }
     if (!was) app.pick(key);
     const click = { x: e.clientX, y: e.clientY };
@@ -185,11 +190,12 @@ export class Pointer {
         app.overlay.setGuides(s.guides);
       }
       this.store.update(start.map(el => app.commands.shifted(el, dx, dy)));
-      app.calendars.over(ev, start);
+      for (const land of app.lands) land.over(ev, start);
     }, up: ev => {
-      if (keys) { if (!app.calendars.drop(ev, start)) this.store.end(); return; }
+      if (keys) { if (!app.lands.some(land => land.drop(ev, start))) this.store.end(); return; }
       if (act === 'status') { app.statusMenu(key); return; }
       if (was && app.sel.size > 1) app.pick(key);
+      else if (was && act === 'cell') app.tables.mark(app.tables.spot(cell, key));
     } };
     return g;
   }
@@ -320,6 +326,7 @@ export class Pointer {
     if (!el || (el.type === 'frame' && !document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-part="title"]'))) { if (app.canEdit()) app.addNote(this.at(e)); return; }
     if (app.workshop.veils(el)) { app.say(app.t('private.going')); return; }
     if (isCalendar(el)) { const day = e.target.closest('[data-act]') ? null : app.calendars.dayAt(e)?.day; if (day) app.calendars.add(el, day); return; }
+    if (isTable(el)) { app.tables.double(e, el); return; }
     if (el.type === 'card') { app.openCard(el); return; }
     if (el.type === 'activity') { app.activities.edit(el); return; }
     app.pick(key, true);

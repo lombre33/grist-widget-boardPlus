@@ -5,6 +5,8 @@ import { GfsLink } from '../../kit/js/gfs-link.js';
 import { readMap } from '../core/mindread.js';
 import { cloneAll, newKey, normalize } from '../core/model.js';
 import { MARK, unpack } from '../core/clipboard.js';
+import { isTable } from '../core/table.js';
+import { isKanban } from '../core/kanban.js';
 import { fromExcalidraw, toExcalidraw } from '../core/excalidraw.js';
 import { inFrame, readingOrder } from '../core/geometry.js';
 import { canPicture, pictured } from '../core/video.js';
@@ -226,7 +228,7 @@ export class Files {
       else if (format === 'jpg') download(await this.bitmap(seen, sheet, 'image/jpeg'), `${name}.jpg`);
       else if (format === 'pdf') download(await this.pdf(seen), `${name}.pdf`);
       else if (format === 'svg') { await this.ready(seen); download(new Blob([app.fonts.dress(this.svg(seen, sheet).svg)], { type: 'image/svg+xml' }), `${name}.svg`); }
-      else if (format === 'excalidraw') download(json(toExcalidraw(seen, { get: k => app.store.get(k), imageOf: el => app.sync.images.get(el.style.image), textOf: el => (el.type === 'activity' ? app.activities.asText(el) : app.titleOf(el)) })), `${name}.excalidraw`);
+      else if (format === 'excalidraw') download(json(toExcalidraw(seen, { get: k => app.store.get(k), imageOf: el => app.sync.images.get(el.style.image), textOf: el => (el.type === 'activity' ? app.activities.asText(el) : isTable(el) || isKanban(el) ? app.renderer.cardContent(el).lines.join('\n') : app.titleOf(el)) })), `${name}.excalidraw`);
       else download(this.boardFile(list), `${name}.board.json`);
     } catch (error) { say(t('export.failed'), { bad: true }); }
   }

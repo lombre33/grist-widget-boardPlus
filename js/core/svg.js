@@ -8,6 +8,8 @@ import { SHADOWS, boxPath, clips, filtersOf, fontStack, gradientLine, gradientOf
 import { glyph } from './glyphs.js';
 import { uiHex, uiParts } from './uikit.js';
 import { drawMonth } from './calendar.js';
+import { drawFree, drawLive } from './table.js';
+import { drawKanban } from './kanban.js';
 import { viewOf } from './activity.js';
 import { drawActivity } from './activity-draw.js';
 
@@ -81,6 +83,9 @@ const DRAW = {
   card(el, c) {
     const card = c.cardOf(el);
     if (card.month) return drawMonth(el, card.month, { esc, ink: INK, palette: PALETTE });
+    if (card.grid) return drawLive(el, card.grid, { esc, ink: INK, measure: c.measure });
+    if (card.free) return drawFree(el, { esc, ink: INK, wrap, line: LINE, measure: c.measure, textLines: (text, box, style) => textLines(text, box, style, c.measure) });
+    if (card.kanban) return drawKanban(el, card.kanban, { esc, ink: INK, measure: c.measure });
     if (card.report) return drawReport(el, card.report, { esc, ink: INK, measure: c.measure });
     const tall = card.poster || card.picture ? Math.max(0, el.h - 38 - 14 * LINE - 14) : 0; // la vignette d'une vidéo ou la capture d'une page, au-dessus de son titre
     const [cx, cy] = [el.w / 2, 30 + tall / 2];

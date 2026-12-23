@@ -12,6 +12,7 @@ import { hideMoves, showMoves } from '../core/hide.js';
 import { canSort, sortLayout } from '../core/sorting.js';
 import { fromTemplate } from '../core/templates.js';
 import { fromText, pack, unpack } from '../core/clipboard.js';
+import { isFree, linesOf } from '../core/table.js';
 import { say } from './widgets.js';
 
 // Un lien copié ou glissé depuis une page porte son titre : `<a href>titre</a>`. Lu dans un document à part, où rien ne s'exécute ni ne se charge.
@@ -180,7 +181,7 @@ export class Commands {
     if (!list.length) return false;
     const plain = list.map(el => { const c = { ...el }; if (el.type === 'line') { c.style = { ...el.style, p1: this.endpoint(el, 'from'), p2: this.endpoint(el, 'to') }; } return c; });
     this.shelf = pack(plain);
-    event?.clipboardData?.setData('text/plain', list.map(el => el.text).filter(Boolean).join('\n') || ' ');
+    event?.clipboardData?.setData('text/plain', list.map(el => (isFree(el) ? linesOf(el).map(r => r.join('\t')).join('\n') : el.text)).filter(Boolean).join('\n') || ' ');
     event?.clipboardData?.setData('application/x-boardplus', this.shelf);
     event?.clipboardData?.setData('text/html', '');
     return true;
@@ -201,7 +202,18 @@ export class Commands {
     const list = fromText(text, { color: this.app.options.noteColor, by: this.app.me.name });
     if (name && list.length === 1 && list[0].type === 'card') list[0].text = name;
     this.drop(list, at);
+    if (list.length === 1 && isFree(list[0])) say(this.app.t('table.pasted'), { action: { label: this.app.t('table.asNotes'), run: () => this.tableToNotes(this.store.list().filter(isFree).at(-1)) } });
     if (isImageUrl(text.trim())) this.app.say(this.app.t('image.byLink'), { sticky: true });
+  }
+  // Une table libre redevient des notes, une par case écrite, à la même place dans la grille.
+  tableToNotes(el) {
+    if (!el || !this.#can()) return;
+    const color = this.app.options.noteColor;
+    const notes = linesOf(el).flatMap((r, j) => r.map((text, i) => (text.trim() ? normalize({ type: 'note', x: el.x + i * 200, y: el.y + j * 200, z: el.z + 1 + j * r.length + i, text: text.trim(), color, by: this.app.me.name }) : null))).filter(Boolean);
+    if (!notes.length) { say(this.app.t('list.empty')); return; }
+    this.store.run(s => { s.addAll(notes); s.remove([el.key]); });
+    this.app.select(notes.map(n => n.key));
+    this.app.fit(notes);
   }
   // Le milieu de la place libre à droite de ce qui est déjà là : un fichier ou un modèle ne se pose pas par-dessus le travail en cours.
   beside(list) {

@@ -109,7 +109,7 @@ test('texte : coupe et taille', () => {
 });
 test('collages', () => {
   assert.equal(fromText('- un\n- deux\n- trois').length, 3); assert.equal(fromText('- un\n- deux')[0].text, 'un');
-  assert.equal(fromText('a\tb\nc\td').length, 4); assert.equal(fromText('https://exemple.fr/x')[0].link.kind, 'url'); assert.deepEqual(fromText('  \n '), []);
+  assert.equal(fromText('a\tb\nc\td')[0].link.kind, 'grid'); assert.equal(fromText('https://exemple.fr/x')[0].link.kind, 'url'); assert.deepEqual(fromText('  \n '), []);
   assert.equal(safeUrl('javascript:alert(1)'), null); assert.equal(unpack('rien'), null); assert.equal(unpack(pack([note('a')]))[0].key, 'a');
 });
 test('dupliquer : clés neuves, connecteurs et groupes internes suivis', () => {

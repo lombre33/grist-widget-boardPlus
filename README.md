@@ -19,7 +19,7 @@ Au premier tableau, Board+ demande votre accord avant de créer ses tables (`Boa
 - **Cacher avec l'œil** : dans la barre de la sélection, au clic droit ou Ctrl+Maj+H. C'est caché pour tout le monde, et absent de la présentation, des images et des PDF. Un bouton œil avec le nombre d'éléments cachés reste alors près du zoom : en réafficher un, tous, ou les voir en transparence sur son écran
 - **Replier et déplier** : un bouton − ou + sur chaque sujet qui a des branches et sur chaque cadre, avec le nombre d'éléments cachés ; la carte se resserre et se rouvre à l'identique.
 - **Cocher** : une ligne qui commence par `[ ]` devient une case, à cocher d'un clic.
-- **Coller** : une liste donne une note par ligne, un tableau une grille de notes, une adresse une carte de lien, une image une image.
+- **Coller** : une liste donne une note par ligne, un tableau de tableur une table (ou, d'un clic, des notes), une adresse une carte de lien, une image une image.
 - **Organiser** : grouper, aligner, répartir, ranger en grille, verrouiller, aimanter, annuler et rétablir.
 - **Trier et confier** : confier une note à une personne (sa pastille s'affiche, et la tâche créée depuis la note la reprend), trier la sélection en colonnes par couleur, auteur, personne ou votes.
 - **Garder des versions** : donner un nom à l'état du tableau, le revoir, le restaurer. L'état d'avant est gardé, et la restauration s'annule d'un geste.
@@ -28,6 +28,9 @@ Au premier tableau, Board+ demande votre accord avant de créer ses tables (`Boa
 - **Faire participer** : sondage, quiz chronométré avec points et classement, nuage de mots, échelle, question ouverte. Tout le monde répond en direct, y compris pendant une présentation ; les réponses écrites deviennent des notes.
 - **Animer** : tirage au sort d'une personne, vote à nombre de voix limité et résultats, minuteur commun, commentaires avec réponses, écriture privée (chacun ne voit que ses notes jusqu'à ce qu'on les révèle) et notes sans nom.
 - **Relier à vos données** : tâches, événements, personnes et lignes de n'importe quelle table deviennent des cartes à jour ; le statut d'une tâche se change depuis sa carte ; des notes deviennent des tâches en deux clics.
+- **Une table sur le tableau** : une vraie table de Grist, à jour, avec les colonnes, le tri et le filtre que vous choisissez. Un double clic corrige une case ; une note lâchée dessus devient une ligne ; une ligne tirée dehors devient une carte.
+- **Une table libre** (touche G) : des cases à remplir au clavier, sans rien créer dans Grist. Un tableau copié d'un tableur s'y colle tel quel.
+- **Un kanban vivant** : les lignes d'une table rangées par statut, par personne ou par toute colonne de choix. Glisser une carte change sa valeur dans Grist.
 - **Un calendrier sur le tableau** : un mois de n'importe quelle table datée ou d'un agenda. Une note glissée sur un jour devient un événement ; un événement se glisse d'un jour à l'autre, ou se pose en carte.
 - **Un organigramme en deux clics** : des personnes (ou toute table dont une colonne désigne la ligne au-dessus) posées en cartes reliées.
 - **La photo des personnes** sur leur carte, leurs pastilles et leurs présences, quand la table des personnes a une colonne de pièces jointes. Sans photo, les initiales.
@@ -58,6 +61,7 @@ Au premier tableau, Board+ demande votre accord avant de créer ses tables (`Boa
 | F | un cadre | J | des tâches |
 | D | une carte mentale | I | un fichier de la suite |
 | L | un connecteur | C | un commentaire |
+| G | une table libre | | |
 
 La touche `?` montre tous les raccourcis.
 ### Avec l'extension « Design et maquettes »

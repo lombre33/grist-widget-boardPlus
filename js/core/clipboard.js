@@ -1,5 +1,6 @@
 // Ce qu'un collage devient. Pur : le DOM donne des textes, ces fonctions rendent des éléments à poser autour de l'origine (0, 0).
 import { cloneAll, normalize } from './model.js';
+import { freeTable, readTabs } from './table.js';
 import { linkCard, parseVideo, watchUrl } from './video.js';
 
 export const MARK = 'boardplus/1';
@@ -14,7 +15,7 @@ export function safeUrl(text) {
   if (!/^(https?:\/\/|mailto:)\S+$/i.test(value)) return null;
   try { return new URL(value).href; } catch (error) { return null; }
 }
-// Un texte collé : une adresse seule → une carte de lien ; un tableau (tabulations) → une note par cellule, en grille ; plusieurs lignes → une note par ligne ; sinon une note.
+// Un texte collé : une adresse seule → une carte de lien ; un tableau (tabulations) → une table libre ; plusieurs lignes → une note par ligne ; sinon une note.
 export function fromText(text, { color = 'yellow', by = '' } = {}) {
   const clean = String(text).replace(/\r\n?/g, '\n').replace(/\n+$/, '');
   if (!clean.trim()) return [];
@@ -23,7 +24,8 @@ export function fromText(text, { color = 'yellow', by = '' } = {}) {
   if (url) return [normalize(linkCard(url, { by }))];
   const lines = clean.split('\n').filter(l => l.trim());
   const note = (value, col, row) => normalize({ type: 'note', x: col * 200, y: row * 200, text: value.trim(), color, by });
-  if (lines.some(l => l.includes('\t'))) return lines.flatMap((l, row) => l.split('\t').map((cell, col) => (cell.trim() ? note(cell, col, row) : null))).filter(Boolean).slice(0, MAX);
+  const table = readTabs(clean);
+  if (table) return [freeTable(table, { by })];
   if (lines.length === 1) return [note(lines[0], 0, 0)];
   const cols = Math.ceil(Math.sqrt(lines.length));
   return lines.slice(0, MAX).map((l, i) => note(l.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, ''), i % cols, Math.floor(i / cols)));
