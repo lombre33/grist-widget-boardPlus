@@ -1,6 +1,6 @@
 # GFS-ETAT : Board+
 
-Mis à jour le 2026-12-23, pour la 0.19.0 (kit 0.52.0).
+Mis à jour le 2026-12-23, pour la 0.19.1 (kit 0.52.0).
 
 ## Consignes
 - 001 · faite · 0.15.0 · « Télécharger » joué dans une copie jetable de GFS (`8c5ca67`, vrai Grist, 700 × 400) : le ZIP porte le `.json` et le PDF, rien n'est écrit dans le document pendant la fabrication (ni élément, ni date, ni présence)
@@ -45,6 +45,8 @@ Mis à jour le 2026-12-23, pour la 0.19.0 (kit 0.52.0).
 - 2026-12-23 · `e3289a8` · `gfs.json` : `texte`, `icone`, `modeles`, `ouverture.importer`, `ouverture.rechargement`, `actions.importer` (`.json`), raison d'identité avec le nom
 - 2026-12-23 · `e3289a8` · `modeles/modeles.json` et sept vignettes (`node tools/templates.cjs`)
 - 2026-12-23 · `8cbe420` · première version : app `board`, type `tableau`, six tables `Board_`, une ligne de `Board_Boards` par fichier
+
+Pour la 0.19.1, sur la 0.17.0, dans une copie jetable de GFS (700 × 400, français clair) : l'extension « Lecture de PDF » ajoutée depuis la fenêtre des apps, le fichier qui attendait s'ouvre seul, trois pages posées avec le `pdfjs` de GFS ; un sondage créé ; modèles, imports, personne de l'annuaire, corbeille, rechargement, vidéo et aperçu d'une page rejoués. Avec un vrai serveur Grist 1.7.19 : le PDF du tableau joint deux fois à la même ligne par `joindre` (mode `ajouter`), rien ailleurs.
 
 Pour la 0.9.0, dans une copie jetable (grist-static, français clair) : les cartes des cinq apps lues par le courtier, l'extension « Graphique » ajoutée depuis la fenêtre des apps puis un graphique dessiné, l'écriture dans un agenda annoncée comme impossible. **Pas rejoué** : l'image d'une page faite par le vrai Publipostage+ (une fausse suite l'a remplacé).
 
