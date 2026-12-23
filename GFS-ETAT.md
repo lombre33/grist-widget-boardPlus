@@ -1,6 +1,6 @@
 # GFS-ETAT : Board+
 
-Mis à jour le 2026-12-23, pour la 0.21.0 (kit 0.53.0).
+Mis à jour le 2026-12-23, pour la 0.23.0 (kit 0.53.0).
 
 ## Consignes
 - 001 · faite · 0.15.0 · « Télécharger » joué dans une copie jetable de GFS (`8c5ca67`, vrai Grist, 700 × 400) : le ZIP porte le `.json` et le PDF, rien n'est écrit dans le document pendant la fabrication (ni élément, ni date, ni présence)
@@ -17,6 +17,7 @@ Mis à jour le 2026-12-23, pour la 0.21.0 (kit 0.53.0).
 - **Un bouton enfoncé** (`aria-pressed`) : fond `--accent-soft`, le kit n'ayant pas cet état.
 
 ## Changements qui touchent GFS
+- 2026-12-23 · 0.23.0 · cacher un élément (œil) : interface et `Style` seulement. Ni table, ni droit, ni adresse de plus
 - 2026-12-23 · 0.21.0 · kit 0.53.0 ; `gfs.json` : `actions.demander` (`calendrier`, `evenement.creer`) : **recopier `gfs.json`**, sans quoi la demande est refusée. Dans GFS, des notes choisies, une note lâchée sur un jour du cadre « calendrier » et « Ajouter un événement » passent par `GfsLink.demander`. Toujours une heure de début et une de fin, jamais de journée entière ; un titre de plus de 200 signes part coupé, son texte entier dans `note`. Après `GFS_ECHEC` ou `GFS_INACTIF`, Board+ relit `Calendrier_Events` et reconnaît par leur titre les événements arrivés. App seule, rien ne change. Ni table, ni droit, ni adresse de plus
 - 2026-12-23 · 0.20.0 · interface seulement (bords ombrés de ce qui défile, « Supprimer » dans la barre de la sélection, barre de présentation qui restait affichée, « Annuler » actif dès la première suppression, bandeau du vote jamais caché). Ni table, ni droit, ni adresse de plus.
 - 2026-12-23 · 0.19.0 · interface seulement (accueil, tableau vide, infobulles, téléphone, « Faire participer »). Ni table, ni droit, ni adresse de plus
@@ -65,6 +66,16 @@ Rejoué dans une copie jetable de GFS (`82f6d4a`, grist-static, 700 × 400, vrai
 Aucune.
 
 ## Demandes à GFS
+- **`apercu` · 0.22.0 · voir une autre app en direct sur un tableau** (demande du porteur, 23/12 : « un aperçu dynamique des apps dans Board+, par exemple voir PP+ », puis Grist BI, Form+, Tuesday et Calendar+ au moins). Board+ ne peut pas le faire seule : un cadre qu'elle poserait dans le sien a l'origine « null » et n'est pas la source que le courtier attend. Même idée que `lecteur.afficher` (5.2, point 11) : GFS pose la vraie app par-dessus celle de Board+, à l'endroit de la carte. Proposition, à corriger librement :
+  1. `apercu.afficher { id, app, fichier, type, rect, zone, echelle, page? }`, puis `apercu.deplacer { id, rect, zone, echelle }`, `apercu.masquer { id, masque }`, `apercu.fermer { id }`. `rect` et `zone` comme pour le lecteur ; `echelle` : le zoom du tableau, le cadre gardant sa largeur naturelle et GFS le réduisant (sans quoi l'app se remet en page à chaque cran de zoom).
+  2. Un événement `apercu { id, etat, raison? }` : `chargement`, `pret`, `ferme`, `refuse` (app non installée, fichier introuvable, accès refusé). Board+ montre sa carte habituelle tant que ce n'est pas `pret`, et la raison d'un refus.
+  3. **Lecture seule d'abord** : l'app montrée a sa propre session du courtier, avec ses droits à elle (pas ceux de Board+), sans aucune écriture. Elle reçoit au contexte `apercu: true` et montre son contenu sans barres ni panneaux. On filtre, on défile, on change de page ; pour modifier, on ouvre le fichier.
+  4. **Un ou deux aperçus vivants à la fois**, démarrés au clic, jamais tout seuls à l'ouverture d'un tableau. Ils se ferment quand Board+ est cachée ou remplacée. Board+ masque l'aperçu pendant un déplacement, un zoom, un menu ou une fenêtre, comme pour une vidéo.
+  5. Déclaration : chez Board+, `actions.apercu: ["publipostage", "bi", "form", "tuesday", "calendrier"]` ; chez l'app montrée, une clé qui dit qu'elle sait s'afficher ainsi. Tant qu'une app ne le dit pas, le bouton est grisé dans Board+ avec la raison.
+  6. Une clé au contexte, `apercus` (les apps qui savent se montrer ici), et son événement, pour griser juste.
+  Deux questions : combien de cadres vivants GFS accepte-t-il sans gêner Grist, à mesurer sur Publipostage+, la plus lourde ? La touche Échap dans l'aperçu peut-elle rendre la main à Board+ ?
+  Ordre proposé : Publipostage+ d'abord (la seule que Board+ ne sait pas redessiner), puis Form+, Tuesday et Calendar+. **Grist BI peut attendre** : Board+ prépare de son côté une page de rapport entière et interactive avec le module graphique du kit, sans rien demander à GFS.
+- `fabriquer` · 0.22.0 · sans urgence · un champ `page` (un entier) pour demander l'image d'une page précise. Aujourd'hui Publipostage+ refuse un `png` dès que le document a plusieurs pages (`manyPages`, lu dans son code) : Board+ ne peut donc poser que les documents d'une page.
 - labo · `run-board-app.mjs` pose sa première note au milieu du tableau vide, où se trouvent depuis la 0.19.0 des boutons de départ : viser plus haut (`box.y + 80`).
 - `demander` · 0.21.0 · deux actions de plus chez Calendar+, sans urgence : changer la date d'un événement (le glisser d'un jour à l'autre dans le cadre « calendrier ») et corriger ses champs depuis sa carte. D'ici là, les deux restent grisés dans GFS avec la raison.
 - kit · 0.51.0 · `js/gfs-link.js` · `context()` laisse de côté `lecteurs` (absent de `FIXED`) : l'app ne peut pas savoir quels sites GFS joue. L'ajouter, avec l'événement `lecteurs`. D'ici là, Board+ se fie à sa propre déclaration.

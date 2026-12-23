@@ -29,6 +29,8 @@ function partFor(now, old, mine, { unit, dx, dy, keyOf, reset = false }) {
     for (const k of STYLES) if (!same(mine.style[k], (old ?? now).style[k])) { if (mine.style[k] === undefined) delete style[k]; else style[k] = mine.style[k]; }
     if (mine.style.locked) style.locked = true;
   }
+  // Un morceau caché dans le modèle l'est dans la copie, sauf si la copie en a décidé autrement ; la tête qui l'emporte est alors celle de la copie.
+  if (mine && !reset && Boolean(mine.style.hidden) !== Boolean((old ?? now).style.hidden)) { if (mine.style.hidden) style.hidden = mine.style.hidden; else delete style.hidden; } else if (typeof style.hidden === 'string') style.hidden = keyOf(style.hidden) ?? true;
   const inside = now.style.pile ? keyOf(now.style.pile) : null;
   Object.assign(style, { use: now.style.master, unit, part: now.style.part }, inside ? { pile: inside } : mine?.style.pile ? { pile: mine.style.pile } : {});
   const out = { ...now, key: mine?.key ?? newKey(), x: round(now.x + dx), y: round(now.y + dy), z: mine?.z ?? now.z, group: mine?.group ?? '', by: mine?.by ?? now.by };

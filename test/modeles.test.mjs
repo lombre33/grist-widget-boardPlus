@@ -7,6 +7,7 @@ import { pack, unpack } from '../js/core/clipboard.js';
 import { isSheet } from '../js/core/design.js';
 import { fromExcalidraw, toExcalidraw } from '../js/core/excalidraw.js';
 import { align, boxOf, distribute, inFrame, linePath, readingOrder, resizeBox, tidy } from '../js/core/geometry.js';
+import { hiddenHeads, hideMoves, showMoves } from '../js/core/hide.js';
 import { readMap } from '../js/core/mindread.js';
 import { FORMATS } from '../js/core/mindwrite.js';
 import { Pdf } from '../js/core/pdf.js';
@@ -105,6 +106,20 @@ const OPERATIONS = {
     }
     const store = open(list);
     for (const el of list.filter(o => store.kin.kids.has(o.key))) { gesture(store, 'plier une tête', s => s.set(el.key, { style: { fold: true } })); store.set(el.key, { style: { fold: true } }); if (store.kin.kids.get(el.key).every(k => store.kin.parents.get(k).length === 1)) assert.ok(hiddenOf(store.list()).size, `« ${el.text} » plié ne cache rien`); store.undo(); }
+  },
+  'cacher et réafficher chaque élément, puis tout'(list) {
+    for (const el of list) {
+      const store = open(list);
+      gesture(store, 'cacher', s => s.update(hideMoves([el.key], s.list(), s.kin)));
+      store.update(hideMoves([el.key], store.list(), store.kin));
+      assert.ok(store.hidden.has(el.key) && hiddenHeads(store.list()).some(o => o.key === el.key), `« ${el.text} » caché et dans la liste`);
+      for (const o of store.seen()) if (o.type === 'line') assert.ok(!store.hidden.has(o.from) && !store.hidden.has(o.to), 'aucun trait ne pend');
+      store.update(showMoves([el.key], store.list()));
+      if (!el.style.master) assert.deepEqual(byKey(store.list()), byKey(list), `« ${el.text} » revient tel quel`);
+    }
+    const store = open(list);
+    store.update(hideMoves(list.map(el => el.key), store.list(), store.kin));
+    assert.equal(store.seen().length, 0); store.update(showMoves(null, store.list())); assert.deepEqual(byKey(store.list()), byKey(list));
   },
   'la ligne de Grist, le presse-papiers, une version'(list) {
     for (const el of list) assert.deepEqual(fromRow({ id: 1, ...toRow(el) }), el);

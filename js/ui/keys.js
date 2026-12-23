@@ -48,7 +48,7 @@ export class Keys {
     const k = e.key.toLowerCase();
     if (ARROWS[e.key]) { const el = app.selected()[0]; if (app.sel.size !== 1 || el.type === 'line') return false; c.sprout(el, { ArrowLeft: 'w', ArrowRight: 'e', ArrowUp: 'n', ArrowDown: 's' }[e.key]); return true; }
     const map = { z: () => (e.shiftKey ? c.redo() : c.undo()), y: () => c.redo(), d: () => c.duplicate(), a: () => { app.select(app.store.seen().filter(el => !isLocked(el)).map(el => el.key)); app.stage.focus({ preventScroll: true }); }, g: () => (e.shiftKey ? c.ungroup() : c.group()),
-      '=': () => app.camera.zoomAt(app.camera.z * 1.25), '+': () => app.camera.zoomAt(app.camera.z * 1.25), '-': () => app.camera.zoomAt(app.camera.z / 1.25), 0: () => app.camera.zoomAt(1), b: () => app.toggleText('bold'), i: () => app.toggleText('italic'), l: () => (e.shiftKey ? c.lock(!app.selected().every(isLocked)) : null), f: () => app.search(), k: () => app.search() };
+      '=': () => app.camera.zoomAt(app.camera.z * 1.25), '+': () => app.camera.zoomAt(app.camera.z * 1.25), '-': () => app.camera.zoomAt(app.camera.z / 1.25), 0: () => app.camera.zoomAt(1), b: () => app.toggleText('bold'), i: () => app.toggleText('italic'), l: () => (e.shiftKey ? c.lock(!app.selected().every(isLocked)) : null), h: () => (e.shiftKey ? (app.selected().length && app.selected().every(el => el.style.hidden) ? c.show(app.selected().map(el => el.key)) : c.hide()) : null), f: () => app.search(), k: () => app.search() };
     if (!map[k]) return false;
     map[k]();
     return true;
