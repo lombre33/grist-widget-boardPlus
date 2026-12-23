@@ -20,7 +20,8 @@ const KINDS = {
   pen: { style: { pts: [[0, 0], [30, 20], [60, 5]], pw: 60, ph: 20, width: 4 }, w: 60, h: 20 }, image: { text: 'Un plan', style: { image: 'img1' }, link: url }, card: { text: 'Un lien', link: url }, 'carte de ligne': { type: 'card', link: { kind: 'row', table: 'Tasks', row: 3, as: 'task', name: 'Une tâche' } },
   sondage: { type: 'activity', w: 360, h: 220, text: 'On y va ?', style: { act: 'poll', options: [{ id: 'a', text: 'Oui' }, { id: 'b', text: 'Non' }] } }, 'nuage de mots': { type: 'activity', w: 360, h: 260, text: 'Un mot ?', style: { act: 'words' } },
   icône: { type: 'icon', style: { icon: 'star' } }, 'composant d’interface': { type: 'ui', text: 'Valider', w: 160, h: 40, style: { ui: 'button', go: { to: 'k2', fx: 'fade' } } }, 'pile en colonne': { type: 'stack', w: 240, h: 200, style: { dir: 'col', gap: 12, pad: 16 } },
-  'feuille de design': { type: 'frame', text: 'Affiche', w: 900, h: 700, x: -50, y: -50, style: { sheet: 'custom', paint: '#112233' } }, 'texte stylé': { type: 'text', text: 'Grand titre', style: { size: 48, font: 'serif', leading: 1.1, shadow: 'soft', opacity: 0.6 } },
+  'feuille de design': { type: 'frame', text: 'Affiche', w: 900, h: 700, x: -50, y: -50, style: { kind: 'design', paint: '#112233' } }, 'texte stylé': { type: 'text', text: 'Grand titre', style: { size: 48, font: 'serif', leading: 1.1, shadow: 'soft', opacity: 0.6 } },
+  'vidéo': { type: 'card', w: 400, h: 288, text: 'La visite', link: { kind: 'url', url: 'https://www.youtube.com/watch?v=abcdefghijk&t=90s' } },
   'élément à venir': { type: 'hologram', text: 'futur', style: { beam: 3 } }, 'tourné, verrouillé, groupé': { type: 'shape', text: 'x', rot: 30, group: 'g1', style: { shape: 'rect', locked: true } },
 };
 const make = name => normalize({ key: 'k1', type: name, x: 40, y: 60, by: 'Camille', ...KINDS[name] });
@@ -54,7 +55,7 @@ const OPERATIONS = {
   'le fichier Excalidraw'(list) {
     const back = fromExcalidraw(JSON.parse(JSON.stringify(toExcalidraw(list, { get: getter(list), imageOf: sinks.imageOf, textOf: el => el.text }))));
     assert.ok(back.elements.length >= list.length); back.elements.forEach(finite);
-    if (list[0].link?.kind === 'url') assert.ok(back.elements.some(el => el.link?.url === url.url), 'le lien suit');
+    if (list[0].link?.kind === 'url') assert.ok(back.elements.some(el => el.link?.url === list[0].link.url), 'le lien suit');
   },
   async 'la carte mentale, dans chaque format'(list) {
     const map = toMap(list, { textOf: el => el.text || el.link?.name || el.type, loose: 'Hors carte', title: 'Tableau' });
@@ -65,7 +66,7 @@ const OPERATIONS = {
       const back = await readMap(typeof out === 'string' ? new TextEncoder().encode(out) : out, `x.${f.ext}`);
       assert.equal(back.count, map.count, name);
       if (!drawn && list[0].text) assert.equal(back.roots[0].children[0].text, name === 'markdown' ? list[0].text.replace(/\n/g, ' ') : list[0].text, name);
-      if (!drawn && list[0].link?.kind === 'url' && name !== 'mermaid') assert.equal(back.roots[0].children[0].link, url.url, name);
+      if (!drawn && list[0].link?.kind === 'url' && name !== 'mermaid') assert.equal(back.roots[0].children[0].link, list[0].link.url, name);
       const again = toElements(back, { measure: estimate }); again.forEach(finite);
       const s = new Store(); s.load(list); s.addAll(again); s.undo(); assert.equal(s.size, list.length);
     }

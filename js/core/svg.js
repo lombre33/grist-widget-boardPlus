@@ -77,10 +77,14 @@ const DRAW = {
   activity(el, c) { const a = c.activityOf ? c.activityOf(el) : { view: viewOf(el), labels: { kind: '', status: '' } }; return a?.view ? drawActivity(el, a, c.measure, { esc, ink: INK, soft: soft(el), strong: strong(el), textLines: (text, box, style) => textLines(text, box, style, c.measure) }) : ''; },
   card(el, c) {
     const card = c.cardOf(el);
-    const box = { x: 12, y: 30, w: el.w - 24, h: el.h - 38 };
+    const tall = card.poster ? Math.max(0, el.h - 38 - 14 * LINE - 14) : 0; // la vignette d'une vidéo, au-dessus de son titre
+    const [cx, cy] = [el.w / 2, 30 + tall / 2];
+    const poster = tall > 40 ? `<rect x="12" y="30" width="${n(el.w - 24)}" height="${n(tall)}" rx="6" fill="${INK}"/><circle cx="${n(cx)}" cy="${n(cy)}" r="24" fill="#ffffff"/><path d="M${n(cx - 7)} ${n(cy - 11)}L${n(cx + 12)} ${n(cy)}L${n(cx - 7)} ${n(cy + 11)}Z" fill="${INK}"/>` : '';
+    const down = poster ? tall + 8 : 0;
+    const box = { x: 12, y: 30 + down, w: el.w - 24, h: el.h - 38 - down };
     const title = wrap(card.title, box.w, 14, c.measure, true).slice(0, 2).join('\n');
     const used = title.split('\n').length * 14 * LINE;
-    return `<rect width="${el.w}" height="${el.h}" rx="8" fill="#ffffff" stroke="#c3cad6"/><text x="12" y="20" font-size="11" fill="#5f6b7e">${esc(card.kind)}</text>${textLines(title, box, { size: 14, bold: true, color: INK }, c.measure)}${textLines(card.lines.join(' · '), { ...box, y: box.y + used + 4 }, { size: 12, color: '#5f6b7e' }, c.measure)}`;
+    return `<rect width="${el.w}" height="${el.h}" rx="8" fill="#ffffff" stroke="#c3cad6"/><text x="12" y="20" font-size="11" fill="#5f6b7e">${esc(card.kind)}</text>${poster}${textLines(title, box, { size: 14, bold: true, color: INK }, c.measure)}${poster ? '' : textLines(card.lines.join(' · '), { ...box, y: box.y + used + 4 }, { size: 12, color: '#5f6b7e' }, c.measure)}`;
   },
 };
 function drawLine(el, c) {

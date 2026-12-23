@@ -31,6 +31,7 @@ export class Keys {
   }
   escape() {
     const { app } = this;
+    if (app.video.stop()) return;
     if (app.pointer.gesture) { app.pointer.abort(); return; }
     if (app.closeMenus()) return;
     if (app.tool !== 'select') { app.setTool('select'); return; }

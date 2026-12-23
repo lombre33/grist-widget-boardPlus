@@ -5,7 +5,7 @@
     "fr": "Board+",
     "en": "Board+"
   },
-  "version": "0.4.0",
+  "version": "0.5.0",
   "entree": "index.html",
   "tables": {
     "prefixe": "Board_"
@@ -122,7 +122,17 @@
           "en": "Outside the suite only: nest the pages of new tables under the widget's page."
         }
       }
-    ]
+    ],
+    "lecteurs": {
+      "fournisseurs": [
+        "youtube",
+        "vimeo"
+      ],
+      "pourquoi": {
+        "fr": "Lire sur le tableau une vidéo YouTube ou Vimeo dont une personne a posé le lien, seulement quand on clique dessus.",
+        "en": "Play on the board a YouTube or Vimeo video whose link someone added, only when you click it."
+      }
+    }
   },
   "extensions": [],
   "dependances": "package.json",

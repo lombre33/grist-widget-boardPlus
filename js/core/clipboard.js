@@ -1,5 +1,6 @@
 // Ce qu'un collage devient. Pur : le DOM donne des textes, ces fonctions rendent des éléments à poser autour de l'origine (0, 0).
 import { cloneAll, normalize } from './model.js';
+import { linkCard, parseVideo, watchUrl } from './video.js';
 
 export const MARK = 'boardplus/1';
 const MAX = 300;
@@ -17,8 +18,9 @@ export function safeUrl(text) {
 export function fromText(text, { color = 'yellow', by = '' } = {}) {
   const clean = String(text).replace(/\r\n?/g, '\n').replace(/\n+$/, '');
   if (!clean.trim()) return [];
-  const url = safeUrl(clean);
-  if (url) return [normalize({ type: 'card', w: 260, h: 84, link: { kind: 'url', url }, text: '', by })];
+  const video = parseVideo(clean); // une adresse, ou le code « intégrer » du site
+  const url = video ? watchUrl(video) : safeUrl(clean);
+  if (url) return [normalize(linkCard(url, { by }))];
   const lines = clean.split('\n').filter(l => l.trim());
   const note = (value, col, row) => normalize({ type: 'note', x: col * 200, y: row * 200, text: value.trim(), color, by });
   if (lines.some(l => l.includes('\t'))) return lines.flatMap((l, row) => l.split('\t').map((cell, col) => (cell.trim() ? note(cell, col, row) : null))).filter(Boolean).slice(0, MAX);

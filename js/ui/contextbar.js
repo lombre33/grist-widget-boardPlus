@@ -4,6 +4,7 @@ import { extentOf } from '../core/svg.js';
 import { canHoldLink, canHoldText, isLocked } from '../core/model.js';
 import { defOf, isWritten } from '../core/activity.js';
 import { hexOr, isScreen, isSheet } from '../core/design.js';
+import { SITES, videoOf, watchUrl } from '../core/video.js';
 import { button, divider, refill } from './widgets.js';
 import { closeFloating, openPanel, openMenu } from './menu.js';
 import { caps, dashes, fills, group, routes, shapeIcon, shapes, sizes, swatches, widths } from './styles.js';
@@ -103,6 +104,8 @@ export class ContextBar {
   card(el) {
     const { app } = this;
     const open = button({ id: 'open', icon: 'open', text: app.t('do.open'), run: () => app.openCard(el) });
+    const video = videoOf(el);
+    if (video) return [button({ id: 'open', icon: 'play', text: app.t('video.play'), run: () => app.video.play(el) }), button({ id: 'site', icon: 'open', label: app.t('video.site', { site: SITES[video.site] }), run: () => window.open(watchUrl(video), '_blank', 'noopener,noreferrer') }), button({ id: 'edit', icon: 'edit', label: app.t('do.nameLink'), run: () => app.editor.start(el.key) })];
     if (el.link?.kind === 'url') return [open, button({ id: 'edit', icon: 'edit', label: app.t('do.nameLink'), run: () => app.editor.start(el.key) })];
     return [open, el.link?.kind === 'row' && el.link.cols?.status && button({ id: 'status', icon: 'task', label: app.t('card.status'), menu: true, run: () => app.statusMenu(el.key) })].filter(Boolean);
   }

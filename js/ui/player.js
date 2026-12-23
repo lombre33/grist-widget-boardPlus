@@ -11,12 +11,12 @@ export class Player {
     this.app = app;
     this.view = h('div', { class: 'bp-play-view' });
     this.bar = h('div', { class: 'bp-present bp-float-bar' });
-    this.node = h('div', { class: 'bp-player', role: 'region', hidden: true }, this.view, this.bar);
+    this.node = h('div', { class: 'bp-reader', role: 'region', hidden: true }, this.view, this.bar);
     this.live = new Map(); // les activités de l'écran lu : on y répond pour de vrai
     this.states = new Map(); // les cases cochées pendant la lecture, jamais enregistrées
     app.on('elements', () => { if (this.playing) this.show('none'); });
     app.on('language', () => { if (this.playing) this.show('none'); });
-    new ResizeObserver(() => { if (this.playing) this.size(); }).observe(this.node);
+    new ResizeObserver(() => { if (this.playing) { this.size(); app.video.follow(); } }).observe(this.node);
   }
   get playing() { return this.app.mode === 'play'; }
   get screens() { return screensOf(this.app.store.list()); }
@@ -47,14 +47,18 @@ export class Player {
     this.node.hidden = true;
     this.view.replaceChildren();
     this.live.clear();
+    this.app.video.stop();
     this.app.setMode('edit');
     if (this.back?.isConnected) this.back.focus({ preventScroll: true }); else this.app.stage.focus({ preventScroll: true });
   }
+  // La copie d'un élément sur l'écran lu.
+  nodeOf(key) { return this.view.lastChild?.querySelector(`[data-key="${CSS.escape(key ?? '')}"]`) ?? null; }
   // Ce que les autres voient suivre : l'écran lu.
   frameBox() { const s = this.screen; return s ? [s.x, s.y, s.w, s.h].map(Math.round) : null; }
 
   follow(link) {
     const from = this.walk.now;
+    this.app.video.stop();
     const to = this.walk.go(link, this.screens);
     if (to === 'gone') { say(this.app.t('play.gone'), { bad: true }); return; }
     if (to) this.show(link.to === 'back' && link.fx === 'slide' ? 'slide-back' : link.fx, from);
@@ -95,6 +99,7 @@ export class Player {
       const box = el.type === 'ui' && ['check', 'toggle'].includes(el.style.ui);
       if (box && this.states.has(el.key)) app.renderer.ui(n, { ...el, style: { ...el.style, on: this.states.get(el.key) } });
       if (link || box) this.hot(n, el, link);
+      n.querySelector('.bp-play')?.addEventListener('click', e => { e.stopPropagation(); app.video.play(el); });
       n.querySelector(':scope > .bp-link')?.addEventListener('click', e => { e.stopPropagation(); app.openCard(el); });
       world.append(n);
     }
@@ -133,11 +138,11 @@ export class Player {
     const { t } = this.app;
     this.node.setAttribute('aria-label', t('play.label'));
     const first = this.walk.canBack ? null : t('play.first');
-    refill(this.bar, button({ id: 'play-back', icon: 'left', label: t('play.back'), key: '←', reason: first, run: () => this.goBack() }), button({ id: 'play-restart', icon: 'refresh', label: t('play.restart'), reason: first, run: () => { this.walk.restart(); this.show('fade'); } }),
+    refill(this.bar, button({ id: 'play-back', icon: 'left', label: t('play.back'), key: '←', reason: first, run: () => this.goBack() }), button({ id: 'play-restart', icon: 'refresh', label: t('play.restart'), reason: first, run: () => { this.app.video.stop(); this.walk.restart(); this.show('fade'); } }),
       h('span', { class: 'bp-present-name' }, this.screen.text), button({ id: 'play-stop', icon: 'close', text: t('play.stop'), run: () => this.stop() }));
   }
   goBack() { this.follow({ to: 'back', fx: 'slide' }); }
   key(e) {
-    if (e.key === 'Escape') { e.preventDefault(); this.stop(); } else if (e.key === 'ArrowLeft' || e.key === 'Backspace') { e.preventDefault(); this.goBack(); }
+    if (e.key === 'Escape') { e.preventDefault(); if (!this.app.video.stop()) this.stop(); } else if (e.key === 'ArrowLeft' || e.key === 'Backspace') { e.preventDefault(); this.goBack(); }
   }
 }

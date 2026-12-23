@@ -42,7 +42,7 @@ export class Presenter {
   only(frame) {
     for (const [key, n] of this.app.renderer.nodes) { const o = this.app.store.get(key); n.classList.toggle('bp-aside', Boolean(frame && o && !inFrame(frame, o, k => this.app.store.get(k)))); }
   }
-  go(step) { const next = this.index + step; if (next < 0 || next >= this.slides.length) return; this.index = next; this.show(); }
+  go(step) { const next = this.index + step; if (next < 0 || next >= this.slides.length) return; this.index = next; this.app.video.stop(); this.show(); }
   show(smooth = true) {
     const { app } = this;
     if (app.mode !== 'present') return;
@@ -65,6 +65,7 @@ export class Presenter {
   }
   key(e) {
     const step = { ArrowRight: 1, ArrowDown: 1, PageDown: 1, ' ': 1, Enter: 1, ArrowLeft: -1, ArrowUp: -1, PageUp: -1 }[e.key];
+    if (e.key === 'Escape' && this.app.video.stop()) { e.preventDefault(); return; }
     if (e.key === 'Escape') { e.preventDefault(); this.stop(); } else if (step && !(e.target.closest?.('button') && [' ', 'Enter'].includes(e.key))) { e.preventDefault(); this.go(step); }
   }
 }

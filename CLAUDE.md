@@ -2,7 +2,7 @@
 
 App de Grist Factory Suite (guide des apps : dépôt de la suite, `docs/guide-des-apps.md`). Répondre et commenter en français ; code, tables et colonnes en anglais.
 
-- Modules ES, aucun framework, aucune bibliothèque, aucune construction. Le kit commun est le sous-module `kit/` : on ne le modifie pas ici, on n'importe jamais une autre app.
+- Modules ES, aucun framework, aucune bibliothèque, aucune construction. Règle d'Antoine : limiter au maximum les dépendances ; si une fonction en exige une, en faire une extension gérée par GFS, indisponible (grisée, avec sa raison) quand l'app est seule, à la même version que dans les autres apps de la suite. Le kit commun est le sous-module `kit/` : on ne le modifie pas ici, on n'importe jamais une autre app.
 - `js/core/` : pur (ni DOM ni Grist), testé par `node --test`. `js/grist/` : seul endroit qui nomme l'API de Grist. `js/ui/` : le DOM. `js/app.js` relie.
 - Un changement d'élément passe par `store` (`run`, ou `begin` … `end` pour un geste) : l'annulation et l'enregistrement suivent.
 - Textes : `js/texts.js`, français et anglais ensemble, vouvoiement ; « modèle », jamais « template » ; le nom de la suite par `{nom.gfs}`.

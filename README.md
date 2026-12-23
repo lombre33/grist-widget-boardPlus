@@ -22,6 +22,7 @@ Au premier tableau, Board+ demande votre accord avant de créer ses tables (`Boa
 - **Animer** : tirage au sort d'une personne, vote à nombre de voix limité et résultats, minuteur commun, commentaires avec réponses.
 - **Relier à vos données** : tâches, événements, personnes et lignes de n'importe quelle table deviennent des cartes à jour ; le statut d'une tâche se change depuis sa carte ; des notes deviennent des tâches en deux clics.
 - **Présenter** : chaque cadre est un écran.
+- **Voir une vidéo** : collez un lien YouTube ou Vimeo (ou son code « intégrer ») ; elle se lit sur le tableau, et rien n'est demandé à ces sites avant votre clic.
 - **Relier au web** : une adresse sur une note, une forme, un texte ou une image ; sa pastille l'ouvre.
 - **Exporter et importer** : PNG, PDF, SVG, fichier Board+, format Excalidraw.
 - **Cartes mentales** : importer et exporter OPML, Markdown, FreeMind et Freeplane, XMind (récent, et 8 en lecture), Mermaid. Un plan collé devient une carte ; à l'export, l'arbre se retrouve dans les connecteurs.

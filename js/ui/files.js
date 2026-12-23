@@ -55,7 +55,9 @@ export class Files {
     const { app } = this;
     if (app.readOnly) { say(app.t('state.readOnlyWhy')); return; }
     const images = files.filter(f => f.type.startsWith('image/'));
-    const others = files.filter(f => !images.includes(f));
+    if (files.some(f => /^(video|audio)\//.test(f.type))) say(app.t('video.file'), { bad: true, sticky: true });
+    const others = files.filter(f => !images.includes(f) && !/^(video|audio)\//.test(f.type));
+    if (!images.length && !others.length) return;
     if (app.mode === 'home') { if (!images.length && others.length) { await this.importBoard(others.shift()); } else if (!(await app.newBoard(null))) return; }
     if (!app.board) return;
     if (images.length) await this.addImages(images, at);

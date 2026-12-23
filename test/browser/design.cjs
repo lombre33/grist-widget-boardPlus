@@ -144,22 +144,22 @@ module.exports = test => {
     assert.ok(await t.page.locator('.bp-wires path').count() > 0);
     await t.shot('maquette');
     await t.page.click('.bp-props [data-id="play"]');
-    await t.page.waitForSelector('.bp-player:visible');
-    const name = () => t.page.locator('.bp-player .bp-present-name').innerText();
+    await t.page.waitForSelector('.bp-reader:visible');
+    const name = () => t.page.locator('.bp-reader .bp-present-name').innerText();
     assert.equal(await name(), 'Demandes');
-    await t.page.locator('.bp-player .bp-hot').last().click();
+    await t.page.locator('.bp-reader .bp-hot').last().click();
     assert.equal(await name(), 'Nouvelle demande');
     await t.page.waitForTimeout(600);
     assert.equal(await t.page.locator('.bp-play-screen').count(), 1);
-    const box = t.page.locator('.bp-player [role="checkbox"]');
+    const box = t.page.locator('.bp-reader [role="checkbox"]');
     const on = await box.getAttribute('aria-checked');
     await box.click();
-    assert.notEqual(await t.page.locator('.bp-player [role="checkbox"]').getAttribute('aria-checked'), on);
+    assert.notEqual(await t.page.locator('.bp-reader [role="checkbox"]').getAttribute('aria-checked'), on);
     await t.shot('maquette-lecture');
     await t.page.keyboard.press('ArrowLeft');
     assert.equal(await name(), 'Demandes');
     await t.page.keyboard.press('Escape');
-    assert.equal(await t.page.locator('.bp-player:visible').count(), 0);
+    assert.equal(await t.page.locator('.bp-reader:visible').count(), 0);
     assert.equal(await t.page.locator('.bp-toolbar:visible').count(), 1);
   });
   test('maquette et V1 : un sondage se remplit pendant la lecture, une adresse s\'ouvre', async t => {
@@ -187,15 +187,15 @@ module.exports = test => {
     const title = await t.box('.bp-frame-title');
     await t.page.mouse.click(title.x + 8, title.y + 6);
     await t.page.locator('[data-id="play"]').first().click();
-    await t.page.waitForSelector('.bp-player:visible');
-    await t.page.click('.bp-player [data-id="launch"]');
+    await t.page.waitForSelector('.bp-reader:visible');
+    await t.page.click('.bp-reader [data-id="launch"]');
 
-    await t.page.locator('.bp-player button.bp-act-row').first().click();
-    assert.match(await t.page.locator('.bp-player .bp-act-num').first().innerText(), /1 · 100 %/);
+    await t.page.locator('.bp-reader button.bp-act-row').first().click();
+    assert.match(await t.page.locator('.bp-reader .bp-act-num').first().innerText(), /1 · 100 %/);
     assert.match(await t.page.locator('.bp-stage .bp-act-num').first().textContent(), /1 · 100 %/);
     await t.shot('maquette-sondage');
     await t.page.evaluate(() => { window.opened = null; window.open = u => { window.opened = String(u); return null; }; });
-    await t.page.click('.bp-player .bp-link');
+    await t.page.click('.bp-reader .bp-link');
     assert.equal(await t.page.evaluate(() => window.opened), 'https://example.org/');
     await t.page.keyboard.press('Escape');
   });
@@ -271,9 +271,9 @@ module.exports = test => {
       assert.equal(await t.page.locator('.bp-props .bp-drawer-body').evaluate(n => n.scrollWidth > n.clientWidth + 1), false);
       await t.shot(`reglages-${slug}`);
       await t.page.locator('.bp-props [data-id="play"]').click();
-      await t.page.waitForSelector('.bp-player:visible');
+      await t.page.waitForSelector('.bp-reader:visible');
       await t.page.waitForTimeout(100);
-      await fits('.bp-play-view'); await fits('.bp-player .bp-present');
+      await fits('.bp-play-view'); await fits('.bp-reader .bp-present');
       await t.shot(`lecture-${slug}`);
     });
   }

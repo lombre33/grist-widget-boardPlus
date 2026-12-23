@@ -4,6 +4,7 @@ import { ModalBase } from '../../kit/js/modal-base.js';
 import { GfsLink } from '../../kit/js/gfs-link.js';
 import { cellText, dateText } from '../core/cards.js';
 import { safeUrl } from '../core/clipboard.js';
+import { videoOf } from '../core/video.js';
 import { button, say } from './widgets.js';
 import { closeFloating, openMenu, openPanel } from './menu.js';
 import { templateGroups } from './home.js';
@@ -68,6 +69,7 @@ export function statusMenu(app, key) {
 export async function openCard(app, el) {
   const { t } = app;
   const link = el.link ?? {};
+  if (videoOf(el)) { app.video.play(el); return; }
   if (link.kind === 'url') { const url = safeUrl(link.url); if (url) window.open(url, '_blank', 'noopener,noreferrer'); else say(t('card.badUrl'), { bad: true }); return; }
   if (link.kind === 'file') {
     if (!GfsLink.hosted) { say(t('card.fileAlone')); return; }

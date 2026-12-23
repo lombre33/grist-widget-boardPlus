@@ -74,7 +74,8 @@ test('textes : français et anglais ensemble, toutes les clés demandées existe
 
 const policy = new Map(read('index.html').match(/Content-Security-Policy" content="([^"]*)"/)[1].split(';').map(d => { const [k, ...v] = d.trim().split(/\s+/); return [k, v]; }));
 test('politique de sécurité : tout fermé par défaut, aucune adresse ouverte sauf l\'API de Grist', () => {
-  for (const d of ['default-src', 'object-src', 'base-uri', 'frame-src', 'form-action']) assert.deepEqual(policy.get(d), ["'none'"], d);
+  for (const d of ['default-src', 'object-src', 'base-uri', 'form-action']) assert.deepEqual(policy.get(d), ["'none'"], d);
+  assert.deepEqual(policy.get('frame-src'), ['https://www.youtube-nocookie.com', 'https://player.vimeo.com'], 'les deux lecteurs de vidéo, rien d\'autre');
   assert.deepEqual(policy.get('connect-src'), ["'self'"]);
   assert.deepEqual(policy.get('style-src'), ["'self'"]);
   assert.deepEqual(policy.get('img-src'), ["'self'", 'data:', 'blob:']);
