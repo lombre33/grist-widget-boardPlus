@@ -34,6 +34,7 @@ import { EventWindow } from './ui/events.js';
 import { TaskWindow } from './ui/tasks.js';
 import { InsertWindow } from './ui/insert.js';
 import { VersionWindow } from './ui/versions.js';
+import { RightsWindow } from './ui/rights.js';
 import { assign, canAssign } from './ui/who.js';
 import { MindWindow } from './ui/mindmap.js';
 import { safeUrl } from './core/clipboard.js';
@@ -406,6 +407,7 @@ export class App {
   play(key = null) { return this.design.run('play', key); }
   playButton(key = null) { return this.design.button({ id: 'play', icon: 'play', text: this.t('proto.play'), kind: 'wide', reason: this.store.frames().some(isScreen) ? null : this.t('proto.noScreens'), run: () => this.play(key) }); }
   versions() { this.versionWindow ??= new VersionWindow(this); return this.versionWindow.open(); }
+  boardRights() { this.rightsWindow ??= new RightsWindow(this); return this.rightsWindow.open(); }
   assign(anchor) { assign(this, anchor); }
   help() { windows.help(this); }
   pickTemplate(at) { windows.pickTemplate(this, at); }
