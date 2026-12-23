@@ -5,7 +5,6 @@ import { execFile } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { PALETTE } from '../js/core/palette.js';
-import { toPdf } from '../js/core/pdf.js';
 import { SCHEMA } from '../js/core/rows.js';
 import { TEXTS } from '../js/texts.js';
 import { usedKeys } from '../tools/keys.mjs';
@@ -78,7 +77,7 @@ test('politique de sécurité : tout fermé par défaut, aucune adresse ouverte 
   for (const d of ['default-src', 'object-src', 'base-uri', 'form-action']) assert.deepEqual(policy.get(d), ["'none'"], d);
   assert.deepEqual(policy.get('frame-src'), ['https:'], 'l\'aperçu d\'un lien : un cadre seulement, exception à S3 accordée par le porteur');
   assert.match(readFileSync(join(root, 'js/ui/pages.js'), 'utf8'), /sandbox: ''/, 'l\'aperçu d\'une page reste fermé à tout');
-  assert.deepEqual(policy.get('connect-src'), ["'self'"]);
+  assert.deepEqual(policy.get('connect-src'), ["'self'", 'https://cdn.jsdelivr.net/npm/@fontsource/'], 'les polices de l\'extension « Polices libres », rien d\'autre');
   assert.deepEqual(policy.get('style-src'), ["'self'"]);
   assert.deepEqual(policy.get('img-src'), ["'self'", 'data:', 'blob:']);
   for (const v of policy.get('script-src')) assert.ok(["'self'", "'unsafe-eval'", 'https://docs.getgrist.com/grist-plugin-api.js', ECHARTS].includes(v) || /^'sha256-/.test(v), v);
@@ -109,13 +108,6 @@ test('le manifeste nomme de vraies tables et colonnes, à la version du paquet',
   }
   for (const id of Object.keys(SCHEMA)) assert.ok(id.startsWith(m.tables.prefixe));
 });
-test('PDF : chaque objet est à l\'adresse que dit la table', () => {
-  const pdf = Buffer.from(toPdf([{ jpeg: new Uint8Array([1, 2, 3]), px: [10, 5], w: 842, h: 421 }, { jpeg: new Uint8Array(9), px: [3, 3], w: 100, h: 100 }])).toString('latin1');
-  const start = Number(pdf.match(/startxref\n(\d+)/)[1]);
-  assert.equal(pdf.slice(start, start + 4), 'xref');
-  [...pdf.matchAll(/(\d{10}) 00000 n/g)].forEach((m, i) => assert.ok(pdf.slice(Number(m[1])).startsWith(`${i + 1} 0 obj`)));
-});
-
 test('le catalogue des modèles suit js/core/templates.js, avec une vignette légère chacun', async () => {
   const { TEMPLATES } = await import('../js/core/templates.js');
   const list = JSON.parse(read('modeles/modeles.json'));

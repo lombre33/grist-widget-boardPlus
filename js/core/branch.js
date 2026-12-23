@@ -167,8 +167,8 @@ export const heldBy = (frame, list) => (frame.style.fold ? list.filter(el => el.
 
 // ---------- listes à cocher ----------
 // Une ligne qui commence par « [ ] » ou « [x] » (avec ou sans tiret) est une case.
-const BOX = /^(\s*(?:[-*]\s+)?)\[([ xX]?)\](?=\s|$)/;
+const BOX = /^(\s*(?:[-*•]\s+)?)\[([ xX]?)\](?=\s|$)/;
 export const hasBoxes = text => text.split('\n').some(l => BOX.test(l));
-export const boxLines = text => text.split('\n').map(line => { const m = BOX.exec(line); return m ? { box: true, on: m[2].trim() !== '', lead: m[1].replace(/[-*]\s+$/, ''), text: line.slice(m[0].length).replace(/^\s/, '') } : { box: false, text: line }; });
+export const boxLines = text => text.split('\n').map(line => { const m = BOX.exec(line); return m ? { box: true, on: m[2].trim() !== '', lead: m[1].replace(/[-*•]\s+$/, ''), text: line.slice(m[0].length).replace(/^\s/, '') } : { box: false, text: line }; });
 export const tick = (text, index) => text.split('\n').map((line, i) => (i === index ? line.replace(BOX, (all, lead, x) => `${lead}[${x.trim() ? ' ' : 'x'}]`) : line)).join('\n');
 export const shownText = text => (hasBoxes(text) ? boxLines(text).map(l => (l.box ? `${l.lead}${l.on ? '☑' : '☐'} ${l.text}` : l.text)).join('\n') : text);

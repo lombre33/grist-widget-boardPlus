@@ -6,7 +6,6 @@ import { ownedBy, TABLES } from '../core/rows.js';
 import { normalize } from '../core/model.js';
 import { boxOf, intersects } from '../core/geometry.js';
 import { answerText, cleanValue, defOf, isChoice, isWritten, latest, nextRun, phaseOf, rankingOf, runKey, runOf, viewOf } from '../core/activity.js';
-import { missingTables } from '../grist/port.js';
 import { ActivityForm } from './activity-form.js';
 import { ActivityView } from './activity-view.js';
 import { say } from './widgets.js';
@@ -75,17 +74,8 @@ export class Activities {
   async ensureTable() {
     const { app } = this;
     if (app.sync.answering) return true;
-    try {
-      await app.readModel();
-      const missing = missingTables(app.model).map(a => a[1]);
-      if (missing.length) {
-        if (!(await Dialogs.confirm({ title: app.t('tables.title'), message: app.t('activity.tableWhy', { names: missing.join(', ') }), confirmLabel: app.t('tables.ok') }))) return false;
-        await app.port.createTables(app.model);
-        await app.readModel();
-      }
-      app.sync.answering = true;
-      return true;
-    } catch (error) { app.failed(error, false); return false; }
+    app.sync.answering = await app.ensureTable(TABLES.answers, 'activity.tableWhy');
+    return app.sync.answering;
   }
   async launch(key) {
     const { app } = this;

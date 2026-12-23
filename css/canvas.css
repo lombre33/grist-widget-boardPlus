@@ -51,6 +51,9 @@
 .bp-image-wait { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: var(--surface-sunken); color: var(--text-muted); border-radius: var(--radius-xs, 4px); }
 .bp-unknown-text { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px; text-align: center; border: 1px dashed var(--border-strong); color: var(--text-muted); border-radius: var(--radius-sm); }
 
+/* La personne chargée d'un élément : en haut à gauche, à l'opposé des votes. */
+.bp-who { position: absolute; left: -8px; top: -10px; pointer-events: auto; }
+
 /* ---------- cartes ---------- */
 .bp-node[data-type="card"] { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: var(--radius-panel, 10px); box-shadow: var(--shadow-card); overflow: hidden; }
 .bp-card-head { display: flex; align-items: center; gap: 5px; color: var(--text-muted); font-size: 11px; }

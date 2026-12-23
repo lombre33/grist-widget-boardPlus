@@ -6,6 +6,8 @@ import { canHoldLink, canHoldText, isLocked } from '../core/model.js';
 import { defOf, isWritten } from '../core/activity.js';
 import { hexOr, isScreen, isSheet } from '../core/design.js';
 import { canPreview, SITES, videoOf, watchUrl } from '../core/video.js';
+import { KINDS, listOf } from '../core/listing.js';
+import { canSort, SORTS } from '../core/sorting.js';
 import { recordButton } from './record.js';
 import { fileButtons } from './apps.js';
 import { button, divider, refill } from './widgets.js';
@@ -113,7 +115,8 @@ export class ContextBar {
     const alignNow = all(list, el => el.style.align) ?? (list[0].type === 'text' ? 'left' : 'center');
     return [divider(), this.pop('size', 'text', t('style.size'), () => [sizes(t, size ?? undefined, s => commands.style({ size: s }, kind), list.every(el => el.type !== 'text')),
       group(t('style.align'), ['left', 'center', 'right'].map(a => button({ icon: `text${a[0].toUpperCase()}${a.slice(1)}`, label: t(`align.${a}`), active: alignNow === a, run: () => { commands.style({ align: a }, kind); closeFloating(); this.render(); } }))),
-      group(t('style.look'), ['italic', 'strike'].map(n => button({ icon: n, label: t(`style.${n}`), active: all(list, el => Boolean(el.style[n])), run: () => { flip(n)(); closeFloating(); } })))]),
+      group(t('style.look'), ['italic', 'strike'].map(n => button({ icon: n, label: t(`style.${n}`), active: all(list, el => Boolean(el.style[n])), run: () => { flip(n)(); closeFloating(); } }))),
+      group(t('style.list'), KINDS.map(k => { const on = all(list, el => listOf(el.text)) === k; return button({ icon: `list${k[0].toUpperCase()}${k.slice(1)}`, label: t(`list.${k}`), active: on, reason: list.some(el => el.text.trim()) ? null : t('list.empty'), run: () => { closeFloating(); commands.makeList(on ? null : k); this.render(); } }); }))]),
     button({ id: 'bold', icon: 'bold', label: t('style.bold'), key: t('key.bold'), active: all(list, el => Boolean(el.style.bold)), run: flip('bold') })];
   }
   special(el) {
@@ -141,10 +144,18 @@ export class ContextBar {
     return [button({ id: 'child', icon: 'child', text: t('map.childShort'), label: t('map.child'), key: 'Tab', run: () => map.child(store.get(el.key)) }),
       store.kin.parents.has(el.key) && button({ id: 'sibling', icon: 'sibling', text: t('map.siblingShort'), label: t('map.sibling'), key: t('key.enter'), run: () => map.sibling(store.get(el.key)) }), divider()].filter(Boolean);
   }
+  // Trier par une valeur que personne n'a remplie ne servirait à rien : on dit laquelle manque.
+  noSort(by) {
+    const { app } = this;
+    const list = app.selected().filter(canSort);
+    if (by === 'who' && !list.some(el => el.style.who)) return app.t('sort.noWho');
+    return by === 'votes' && !list.some(el => app.workshop.countOf(el.key)) ? app.t('sort.noVote') : null;
+  }
   arrange() {
     const { t, commands } = this.app;
     const can = this.app.selected().filter(el => el.type !== 'line').length;
     const row = (label, list) => group(label, list.map(([how, name]) => button({ icon: name, label: t(`arrange.${how}`), reason: /^spread/.test(how) && can < 3 ? t('why.spread') : null, run: () => { commands.arrange(how); closeFloating(); } })));
-    return button({ id: 'arrange', icon: 'tidy', label: t('do.arrange'), menu: true, run: n => openPanel(n, t('do.arrange'), [row(t('arrange.align'), [['left', 'alignLeft'], ['centerX', 'alignCenter'], ['right', 'alignRight'], ['top', 'alignTop'], ['centerY', 'alignMiddle'], ['bottom', 'alignBottom']]), row(t('arrange.spread'), [['spreadX', 'spreadX'], ['spreadY', 'spreadY'], ['tidy', 'tidy']])]) });
+    return button({ id: 'arrange', icon: 'tidy', label: t('do.arrange'), menu: true, run: n => openPanel(n, t('do.arrange'), [row(t('arrange.align'), [['left', 'alignLeft'], ['centerX', 'alignCenter'], ['right', 'alignRight'], ['top', 'alignTop'], ['centerY', 'alignMiddle'], ['bottom', 'alignBottom']]), row(t('arrange.spread'), [['spreadX', 'spreadX'], ['spreadY', 'spreadY'], ['tidy', 'tidy']]),
+      group(t('sort.title'), SORTS.map(by => button({ text: t(`sort.${by}`), reason: this.app.selected().filter(canSort).length < 2 ? t('sort.need') : this.noSort(by), run: () => { closeFloating(); commands.sort(by); } })))]) });
   }
 }

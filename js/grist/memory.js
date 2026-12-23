@@ -20,7 +20,7 @@ export function createMemoryPort(tables = [], { hosted = false } = {}) {
     async model() { return [...data].map(([id, t], i) => ({ ref: i + 1, id, columns: t.columns })).filter(t => !t.id.startsWith('_grist')); },
     async rows(id) { await wait(); return [...table(id).rows.values()].map(r => structuredClone(r)); },
     async apply(actions) { await wait(); return structuredClone(actions).map(([name, ...args]) => act[name](...args)); },
-    async createTables(model) { await port.apply(missingTables(model, { hosted: true })); },
+    async createTables(model, only = null) { await port.apply(missingTables(model, { hosted: true, only })); },
     async documentName() { return null; }, onAccess: () => () => {}, setting: () => null, async saveSetting() {},
   };
   return port;

@@ -7,6 +7,8 @@ import { descendants } from '../core/stack.js';
 import { masterParts } from '../core/components.js';
 import { isMermaid, isOutline, readMap } from '../core/mindread.js';
 import { isImageUrl } from '../core/video.js';
+import { toList } from '../core/listing.js';
+import { canSort, sortLayout } from '../core/sorting.js';
 import { fromTemplate } from '../core/templates.js';
 import { fromText, pack, unpack } from '../core/clipboard.js';
 
@@ -97,14 +99,36 @@ export class Commands {
     const base = front ? this.store.topZ() + 1 : this.store.bottomZ() - list.length;
     this.store.update(list.map((el, i) => ({ key: el.key, z: base + i })));
   }
+  // Une tête repliée emmène ce qu'elle cache.
+  #together(moves) {
+    const done = new Set(moves.map(m => m.key));
+    return [...moves, ...moves.flatMap(m => {
+      const el = this.store.get(m.key);
+      if (!this.store.folded(el)) return [];
+      const [dx, dy] = [(m.x ?? el.x) - el.x, (m.y ?? el.y) - el.y];
+      return this.#tucked(el).filter(k => !done.has(k)).map(k => { done.add(k); return this.shifted(this.store.get(k), dx, dy); });
+    })];
+  }
   arrange(how) {
     const list = this.free.filter(el => el.type !== 'line');
     if (!this.#can() || list.length < 2) return;
     const moves = how === 'tidy' ? tidy(list) : how === 'spreadX' ? distribute(list, 'x') : how === 'spreadY' ? distribute(list, 'y') : align(list, how);
-    // Une tête repliée emmène ce qu'elle cache.
-    const done = new Set(moves.map(m => m.key));
-    const follow = moves.flatMap(m => { const el = this.store.get(m.key); if (!this.store.folded(el)) return []; const [dx, dy] = [(m.x ?? el.x) - el.x, (m.y ?? el.y) - el.y]; return this.#tucked(el).filter(k => !done.has(k)).map(k => { done.add(k); return this.shifted(this.store.get(k), dx, dy); }); });
-    this.store.update([...moves, ...follow]);
+    this.store.update(this.#together(moves));
+  }
+  // Des listes : chaque ligne écrite prend sa puce, son numéro ou sa case, à gauche ; une seconde fois les retire.
+  makeList(kind) {
+    if (this.app.editing) this.app.editor.stop();
+    this.patch(el => ({ text: toList(el.text, kind), ...(kind && !el.style.align ? { style: { align: 'left' } } : {}) }), el => ['note', 'text', 'shape'].includes(el.type) && el.text.trim());
+  }
+  // Trier : une colonne titrée par valeur ; les titres d'un tri d'avant laissent la place aux nouveaux.
+  sort(by) {
+    const list = this.free.filter(canSort);
+    if (!this.#can() || list.length < 2) return;
+    const { t, workshop, me } = this.app;
+    const { moves, titles, old } = sortLayout(list, by, { none: t(by === 'who' ? 'who.nobody' : 'sort.none'), author: me.name, all: this.store.list(), votesOf: key => workshop.countOf(key), nameOf: c => t(`color.${c}`) });
+    this.store.run(s => { if (old.length) s.remove(old); s.update(this.#together(moves)); const z = s.topZ() + 1; s.addAll(titles.map((el, i) => ({ ...el, z: z + i }))); });
+    this.app.select(list.map(el => el.key));
+    this.app.fit([...list.map(el => this.store.get(el.key)), ...titles]);
   }
   undo() { if (this.app.editing) this.app.editor.stop(); this.#travel(this.store.undo()); }
   redo() { this.#travel(this.store.redo()); }

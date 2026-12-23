@@ -21,10 +21,10 @@ export function documentModel(tables, columns) {
 export const isDenied = error => /access|denied|blocked|permission|not allowed|read.?only|GFS_LECTURE_SEULE|GFS_ACCES/i.test(`${error?.code ?? ''} ${error?.message ?? error}`);
 
 // Les actions qui créent les tables manquantes. Hors de GFS, deux colonnes de présence se remplissent seules avec le nom et l'adresse de la personne (formule déclenchée à la création
-// de la ligne) ; dans GFS, l'identité vient de GFS et aucune formule n'est posée. `needed` : seulement celles sans lesquelles l'app ne s'ouvre pas.
-export function missingTables(model, { hosted = false, needed = false } = {}) {
+// de la ligne) ; dans GFS, l'identité vient de GFS et aucune formule n'est posée. `needed` : seulement celles sans lesquelles l'app ne s'ouvre pas ; `only` : une seule table.
+export function missingTables(model, { hosted = false, needed = false, only = null } = {}) {
   const has = new Set(model.map(t => t.id));
-  return Object.entries(SCHEMA).filter(([id]) => !has.has(id) && !(needed && OPTIONAL.includes(id))).map(([id, cols]) => ['AddTable', id, cols.map(c => {
+  return Object.entries(SCHEMA).filter(([id]) => !has.has(id) && (!only || id === only) && !(needed && OPTIONAL.includes(id))).map(([id, cols]) => ['AddTable', id, cols.map(c => {
     const auto = !hosted && id === TABLES.live && { Name: 'user.Name', Email: 'user.Email' }[c.id];
     return { ...c, label: c.id, isFormula: false, ...(auto ? { formula: auto, recalcWhen: 0 } : {}) };
   })]);
@@ -56,8 +56,8 @@ export function createGristPort(grist, { hosted = false } = {}) {
     async model() { const [t, c] = await Promise.all([api.fetchTable('_grist_Tables'), api.fetchTable('_grist_Tables_column')]); return documentModel(t, c); },
     async rows(table) { return rowsOf(await api.fetchTable(table)); },
     async apply(actions) { return (await api.applyUserActions(actions))?.retValues ?? []; },
-    async createTables(model) {
-      const actions = missingTables(model, { hosted });
+    async createTables(model, only = null) {
+      const actions = missingTables(model, { hosted, only });
       if (!actions.length) return;
       const made = await this.apply(actions);
       if (hosted) return;

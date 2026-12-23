@@ -35,7 +35,7 @@ export class Boards {
   // Supprime le tableau et tout ce qui en dépend, en un seul lot (Grist sait l'annuler d'un geste dans l'historique du document).
   async remove(id) {
     const actions = [];
-    for (const table of [TABLES.elements, TABLES.images, TABLES.comments, TABLES.votes, TABLES.live, TABLES.answers]) {
+    for (const table of [TABLES.elements, TABLES.images, TABLES.comments, TABLES.votes, TABLES.live, TABLES.answers, TABLES.versions]) {
       const ids = (await this.port.rows(table).catch(error => { if (OPTIONAL.includes(table)) return []; throw error; })).filter(r => r.Board === id).map(r => r.id);
       if (ids.length) actions.push(['BulkRemoveRecord', table, ids]);
     }
