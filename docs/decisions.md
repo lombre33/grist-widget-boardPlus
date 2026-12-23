@@ -32,5 +32,10 @@ Les choix pris en autonomie le 23/12/2026, avec leur raison. Chacun peut être r
 | Un cadre replié marque son contenu (`in`) au lieu de le recalculer | Son contenu dépasse du bandeau : la géométrie ne suffit plus | Rien |
 | L'arbre se range seul s'il l'était déjà ; un sujet déplacé à la main arrête le rangement (menu « Ranger la carte » pour le reprendre) | On ne défait jamais une disposition choisie | Une carte arrangée à la main peut laisser un vide en se repliant |
 | Une case à cocher est du texte, `[ ]` ou `[x]` en début de ligne | S'exporte et se copie partout, sans changement de schéma | Une seule ligne par case |
+| Graphiques de Grist BI : une extension de GFS (`graphique`, ECharts 6.1.0) | Règle d'Antoine : une dépendance passe par une extension, à la version des autres apps | Indisponible quand Board+ est seule |
+| Un graphique est redessiné ici avec le module du kit, en image, toujours sur fond clair | Même rendu que Grist BI, et l'export PNG, PDF ou SVG le garde | Ni survol ni filtre : pour cela, « Ouvrir » le rapport |
+| Les cartes des apps sont relues chaque minute, sauf la table de Publipostage+ | Cette table contient des documents entiers, lourds à relire | Un document renommé se voit à la réouverture du tableau |
+| Une réponse de Form+ posée en note n'est pas signée | La note porterait le nom de qui la pose, pas de qui a répondu | Aucun |
+| Board+ n'écrit jamais dans les tables d'une autre app de la suite, dans GFS | Le courtier le refuse | Changer un événement demande d'ouvrir Calendar+ |
 
 Le format Excalidraw est lu et écrit ; son moteur n'est pas utilisé. tldraw est écarté (licence).

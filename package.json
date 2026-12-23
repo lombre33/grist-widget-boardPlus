@@ -9,6 +9,6 @@
     "version-assets": "node tools/version.mjs",
     "test": "node --test \"test/*.test.mjs\"",
     "test:browser": "node test/browser/run.cjs",
-    "test:grist": "node test/grist/run.cjs && node test/grist/activity.cjs && node test/grist/ensemble.cjs"
+    "test:grist": "node test/grist/run.cjs && node test/grist/apps.cjs && node test/grist/activity.cjs && node test/grist/ensemble.cjs"
   }
 }

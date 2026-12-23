@@ -1,11 +1,15 @@
 # GFS-ETAT : Board+
 
-Mis à jour le 2026-12-23, pour la 0.8.0 (kit 0.51.0).
+Mis à jour le 2026-12-23, pour la 0.9.0 (kit 0.51.0).
 
 ## Consignes
 - aucune reçue : `consignes/board/` n'existe pas encore. Suivies d'elles-mêmes, comme règles de la suite : barre, `fermer`, « toujours enregistré », marque blanche, « jamais d'impasse », pages rangées par GFS, nom et adresse dits dans la raison d'identité.
 
 ## Changements qui touchent GFS
+- 2026-12-23 · 0.9.0 · `gfs.json` : `lit` nomme `Publipostage_*`, `Tuesday_*`, `Calendrier_*`, `FormPlus_*`, `BI_*` (lecture seule) ; `lit: ["*"]` ne couvre que les tables de la personne
+- 2026-12-23 · 0.9.0 · `gfs.json` : première extension, `graphique` (ECharts 6.1.0, la version de Grist BI et du kit) ; app seule, la fonction est grisée avec sa raison
+- 2026-12-23 · 0.9.0 · `gfs.json` : `actions.fabriquer` de `publipostage` (`png`), pour poser l'image d'une page remplie
+- 2026-12-23 · 0.9.0 · **corrigé** : depuis la 0.6.0, Board+ proposait d'écrire dans `Calendrier_Events`, ce que le courtier refuse. C'est maintenant grisé dans GFS, avec la raison et « Ouvrir Calendar+ » ; app seule, l'écriture marche toujours
 - 2026-12-23 · 0.8.0 · sujets et cadres qui se replient, cases à cocher, « Ajouter » au clic droit, raccourcis ; tout tient dans `Style` (`fold`, `in`, `tall`, `mind`) et `Text` : ni table, ni colonne, ni droit, ni adresse de plus
 - 2026-12-23 · 0.7.0 · à plusieurs : `Board_Live` relue toutes les 0,25 s environ (0,4 s avant) et une écriture au plus toutes les 0,25 s pendant un geste ; seul, rien ne change. `Style` d'un élément porte `_t`, la suite des dernières écritures ; aucune colonne ni table nouvelle
 - 2026-12-23 · 0.6.0 · politique de sécurité : `frame-src https:` pour l'aperçu d'un lien, **exception à S3 accordée par le porteur** le 23/12 (carte « Le site lui-même, sans script »)
@@ -18,6 +22,8 @@ Mis à jour le 2026-12-23, pour la 0.8.0 (kit 0.51.0).
 - 2026-12-23 · `e3289a8` · `modeles/modeles.json` et sept vignettes (`node tools/templates.cjs`)
 - 2026-12-23 · `8cbe420` · première version : app `board`, type `tableau`, six tables `Board_`, une ligne de `Board_Boards` par fichier
 
+Pour la 0.9.0, dans une copie jetable (grist-static, français clair) : les cartes des cinq apps lues par le courtier, l'extension « Graphique » ajoutée depuis la fenêtre des apps puis un graphique dessiné, l'écriture dans un agenda annoncée comme impossible. **Pas rejoué** : l'image d'une page faite par le vrai Publipostage+ (une fausse suite l'a remplacé).
+
 Pour la 0.5.0 : une vidéo collée, lue par le lecteur de GFS à la place de sa vignette, masquée sous un menu, fermée par Échap (page du site remplacée par une fausse : le vrai lecteur n'a pas été joué).
 
 Pour la 0.4.0, seul l'import a été rejoué au même endroit : menu « Importer », aperçu d'un XMind, renoncer, poser. Le reste date de la 0.2.0.
@@ -28,6 +34,7 @@ Rejoué dans une copie jetable de GFS (`82f6d4a`, grist-static, 700 × 400, vrai
 - aucune
 
 ## Demandes à GFS
+- `actions` · 0.9.0 · Calendar+ : une action « créer des événements » (titre, début, fin, agenda) qu'une autre app puisse demander. D'ici là, dans GFS, des notes ne deviennent pas des événements de Calendar+.
 - règles · S3 · noter l'exception de Board+ (`frame-src https:`, cadres `sandbox` vide, au clic).
 - kit · 0.51.0 · `js/gfs-link.js` · `context()` laisse de côté `lecteurs` (absent de `FIXED`) : l'app ne peut pas savoir quels sites GFS joue. L'ajouter, avec l'événement `lecteurs`. D'ici là, Board+ se fie à sa propre déclaration.
 - catalogue · 0.4.0 · `gfs.json` · inscrire Board+ : `{ id: 'board', dossier: 'apps/board/', site: 'grist-widget-boardPlus/', manifeste: 'manifestes/board.json' }`, avec `gfs.json` tel quel ; il passe `validateManifest`.
@@ -38,17 +45,17 @@ Rejoué dans une copie jetable de GFS (`82f6d4a`, grist-static, 700 × 400, vrai
 - autres apps · déclarer `tableau` parmi les types qu'elles acceptent dans `choose`, pour citer un tableau depuis un document ou un projet.
 
 ## Adresses que l'app appelle
-Aucun appel de données (le script d'API de Grist, `https://docs.getgrist.com/grist-plugin-api.js`, est nommé dans la politique). Au clic sur « Aperçu de la page » : le site du lien, dans un cadre `sandbox` vide (ni script, ni formulaire, ni fenêtre), sans référent, sans cookie là où le navigateur connaît `credentialless`. Au clic sur une vidéo, et seulement quand l'app est seule : `https://www.youtube-nocookie.com` et `https://player.vimeo.com`. Dans GFS, c'est GFS qui pose le lecteur.
+Avec l'extension « Graphique » en mode CDN : ECharts 6.1.0 sur `https://cdn.jsdelivr.net`, une seule adresse exacte dans `script-src`, vérifiée par son empreinte ; en « Copie figée », celle de GFS. Aucun appel de données (le script d'API de Grist, `https://docs.getgrist.com/grist-plugin-api.js`, est nommé dans la politique). Au clic sur « Aperçu de la page » : le site du lien, dans un cadre `sandbox` vide (ni script, ni formulaire, ni fenêtre), sans référent, sans cookie là où le navigateur connaît `credentialless`. Au clic sur une vidéo, et seulement quand l'app est seule : `https://www.youtube-nocookie.com` et `https://player.vimeo.com`. Dans GFS, c'est GFS qui pose le lecteur.
 
 ## Bibliothèques que l'app charge elle-même
-Aucune.
+ECharts 6.1.0, par l'extension `graphique` seulement, au premier graphique affiché. Aucune sans l'extension.
 
 ## Sécurité
 - S1 · tenue · politique dans `index.html`
 - S2 · tenue · `default-src 'none'` ; `frame-src https:` (voir S3)
 - S3 · tenue · **exception du porteur** · `connect-src 'self'` ; `frame-src https:` pour l'aperçu d'un lien. Une image par son lien reste une carte de lien : l'afficher demanderait `img-src https:`
 - S4 · tenue · le script de Grist par son adresse entière, la carte d'importation par son empreinte
-- S5 · tenue · aucune bibliothèque extérieure
+- S5 · tenue · ECharts 6.1.0 seulement, par l'extension, version et empreinte fixées
 - S6 · tenue · rien ne quitte le document ; aucun secret dans le dépôt
 - S7 · tenue · Dependabot suit le kit
 - S8 · tenue · `violations-start.js` en premier import
@@ -61,6 +68,10 @@ Aucune.
 | Site qui refuse d'être encadré | la phrase, et coller une capture sur la carte |
 | Aucune table d'événements, ou aucun agenda | ce qu'il faut créer, et où |
 | Fichier vidéo ou son déposé | la phrase : le mettre en ligne et coller son lien |
+| Aucun fichier d'une autre app | la phrase, « Choisir un fichier » et « Poser un lien web » |
+| Graphique sans l'extension, ou app seule | grisé avec la raison ; dans GFS, « Ajouter l'extension » |
+| Rapport ou graphique retiré | la carte le dit |
+| Écrire dans une table de Calendar+, dans GFS | grisé avec la raison, « Ouvrir Calendar+ » |
 | Accès refusé, document muet | phrase et « Réessayer » |
 | Aucun tableau | « Nouveau tableau », « Importer », les modèles |
 | Lecture seule | outils grisés avec la raison, « Réessayer d'écrire » |
