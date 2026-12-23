@@ -5,7 +5,7 @@
     "fr": "Board+",
     "en": "Board+"
   },
-  "version": "0.2.0",
+  "version": "0.4.0",
   "entree": "index.html",
   "tables": {
     "prefixe": "Board_"
@@ -68,6 +68,10 @@
           },
           {
             "table": "Board_Votes",
+            "colonne": "Board"
+          },
+          {
+            "table": "Board_Answers",
             "colonne": "Board"
           },
           {
@@ -156,6 +160,61 @@
         },
         "extensions": [
           ".json"
+        ]
+      },
+      {
+        "valeur": "opml",
+        "type": "tableau",
+        "nom": {
+          "fr": "Carte mentale OPML",
+          "en": "OPML mind map"
+        },
+        "extensions": [
+          ".opml"
+        ]
+      },
+      {
+        "valeur": "xmind",
+        "type": "tableau",
+        "nom": {
+          "fr": "Carte mentale XMind",
+          "en": "XMind mind map"
+        },
+        "extensions": [
+          ".xmind"
+        ]
+      },
+      {
+        "valeur": "freemind",
+        "type": "tableau",
+        "nom": {
+          "fr": "Carte mentale FreeMind ou Freeplane",
+          "en": "FreeMind or Freeplane mind map"
+        },
+        "extensions": [
+          ".mm"
+        ]
+      },
+      {
+        "valeur": "mermaid",
+        "type": "tableau",
+        "nom": {
+          "fr": "Carte mentale Mermaid",
+          "en": "Mermaid mind map"
+        },
+        "extensions": [
+          ".mmd"
+        ]
+      },
+      {
+        "valeur": "markdown",
+        "type": "tableau",
+        "nom": {
+          "fr": "Plan en Markdown",
+          "en": "Markdown outline"
+        },
+        "extensions": [
+          ".md"
         ]
       }
     ]

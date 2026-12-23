@@ -69,7 +69,7 @@ export class Overlay {
   boxHandles(el) {
     const small = el.w * this.app.camera.z < 40 || el.h * this.app.camera.z < 40;
     // Une pile prend la taille de ce qu'elle range : elle n'a pas de poignées.
-    const names = el.type === 'stack' ? [] : small ? ['se'] : el.type === 'text' ? ['e', 'w', 'se'] : HANDLES;
+    const names = el.type === 'stack' ? [] : small ? ['se'] : el.type === 'activity' ? ['nw', 'ne', 'se', 'sw'] : el.type === 'text' ? ['e', 'w', 'se'] : HANDLES;
     this.frame.append(...names.map(d => h('span', { class: `bp-handle bp-handle-${d}`, dataset: { handle: d } })), ...(isSheet(el) || el.type === 'stack' ? [] : [h('span', { class: 'bp-rotate', dataset: { handle: 'rotate' }, title: this.app.t('sel.rotate') })]));
     if (el.type !== 'pen') this.frame.append(...Object.keys(SIDES).map(s => h('button', { type: 'button', tabindex: -1, class: `bp-anchor bp-anchor-${s}`, dataset: { anchor: s }, title: this.app.t('sel.anchor') })));
   }

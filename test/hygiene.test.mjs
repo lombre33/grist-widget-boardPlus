@@ -1,6 +1,7 @@
 // Les règles du dépôt qui se lisent dans le code (CLAUDE.md, guide des apps de la suite) et la sécurité de la page.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { PALETTE } from '../js/core/palette.js';
@@ -33,6 +34,11 @@ test('ni HTML par chaîne, ni eval, ni boîte du navigateur, ni attribut style, 
     if (file.startsWith('js/ui/')) assert.doesNotMatch(c, /\.style\s*=\s*['`]|setAttribute\(''\s*,\s*'style/, file);
     assert.doesNotMatch(c, /localStorage|sessionStorage|indexedDB|document\.cookie/, `${file} : le stockage passe par le kit`);
   }
+});
+test('chaque module se lit sans faute de syntaxe', async () => {
+  await Promise.all(sources.map(({ file }) => new Promise((resolve, reject) => {
+    execFile(process.execPath, ['--check', join(root, file)], (error, _, stderr) => (error ? reject(new Error(`${file} : ${stderr.slice(0, 300)}`)) : resolve()));
+  })));
 });
 test('couleurs en dur seulement dans palette.css ; jamais de z-index en dur ; arrondis par jetons', () => {
   for (const { file, text } of sheets) {

@@ -12,6 +12,7 @@ export class Player {
     this.view = h('div', { class: 'bp-play-view' });
     this.bar = h('div', { class: 'bp-present bp-float-bar' });
     this.node = h('div', { class: 'bp-player', role: 'region', hidden: true }, this.view, this.bar);
+    this.live = new Map(); // les activités de l'écran lu : on y répond pour de vrai
     this.states = new Map(); // les cases cochées pendant la lecture, jamais enregistrées
     app.on('elements', () => { if (this.playing) this.show('none'); });
     app.on('language', () => { if (this.playing) this.show('none'); });
@@ -45,6 +46,7 @@ export class Player {
     GfsLink.hideBar(false);
     this.node.hidden = true;
     this.view.replaceChildren();
+    this.live.clear();
     this.app.setMode('edit');
     if (this.back?.isConnected) this.back.focus({ preventScroll: true }); else this.app.stage.focus({ preventScroll: true });
   }
@@ -82,6 +84,7 @@ export class Player {
     const world = h('div', { class: 'bp-world' });
     for (const el of app.store.list()) {
       if (!inFrame(screen, el, get) || el.style.hidden) continue;
+      if (el.type === 'activity') { world.append(this.activity(el)); continue; }
       const source = app.renderer.node(el.key);
       if (!source) continue;
       const n = source.cloneNode(true);
@@ -92,11 +95,23 @@ export class Player {
       const box = el.type === 'ui' && ['check', 'toggle'].includes(el.style.ui);
       if (box && this.states.has(el.key)) app.renderer.ui(n, { ...el, style: { ...el.style, on: this.states.get(el.key) } });
       if (link || box) this.hot(n, el, link);
+      n.querySelector(':scope > .bp-link')?.addEventListener('click', e => { e.stopPropagation(); app.openCard(el); });
       world.append(n);
     }
     world.style.transform = `translate(${-screen.x}px, ${-screen.y}px)`;
     return h('div', { class: 'bp-play-zoom' }, world);
   }
+  // Un sondage garde son nœud d'une lecture à l'autre : ce qu'on y tape et le bouton choisi ne se perdent pas quand une réponse arrive.
+  activity(el) {
+    const { renderer } = this.app;
+    let n = this.live.get(el.key);
+    if (!n) { n = renderer.node(el.key)?.cloneNode(false) ?? h('div', { class: 'bp-node' }); n.classList.remove('bp-off', 'bp-selected', 'bp-peer-sel', 'bp-aside'); n.removeAttribute('tabindex'); this.live.set(el.key, n); }
+    Object.assign(n.style, { left: '', top: '', width: `${el.w}px`, height: `${el.h}px`, transform: `translate(${el.x}px, ${el.y}px)` });
+    renderer.activity(n, el);
+    return n;
+  }
+  // Une réponse ou un lancement redessine l'activité du tableau, et sa copie avec.
+  follows(el) { const n = this.playing && this.live.get(el.key); if (n?.isConnected) this.app.renderer.activity(n, el); }
   hot(n, el, link) {
     n.classList.add('bp-hot');
     n.tabIndex = 0;

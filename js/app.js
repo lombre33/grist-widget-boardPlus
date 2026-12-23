@@ -6,10 +6,12 @@ import { h } from '../kit/js/dom.js';
 import { I18n } from '../kit/js/i18n.js';
 import { extentOf } from './core/svg.js';
 import { isDenied, missingTables } from './grist/port.js';
-import { isKnown, isLocked, normalize, round } from './core/model.js';
+import { canHoldLink, isKnown, isLocked, normalize, round } from './core/model.js';
 import { sizeOf, textHeight } from './core/textfit.js';
 import { settle } from './core/settle.js';
 import { isScreen } from './core/design.js';
+import { scaleAt } from './core/geometry.js';
+import { OPTION_MAX } from './core/activity.js';
 import { fromTemplate } from './core/templates.js';
 import { Store } from './core/store.js';
 import { Boards } from './grist/boards.js';
@@ -18,12 +20,15 @@ import { BoardSync } from './grist/sync.js';
 import { CardData } from './grist/cards.js';
 import { Live } from './grist/live.js';
 import { buildLayout } from './ui/layout.js';
+import { ZOOM } from './ui/camera.js';
 import { closeFloating, openMenu } from './ui/menu.js';
 import { measure } from './ui/render.js';
 import { button, say } from './ui/widgets.js';
 import * as windows from './ui/windows.js';
 import { TaskWindow } from './ui/tasks.js';
 import { InsertWindow } from './ui/insert.js';
+import { MindWindow } from './ui/mindmap.js';
+import { safeUrl } from './core/clipboard.js';
 
 const OPTIONS = Object.freeze({ noteColor: 'yellow', shape: 'rect', fill: 'paper', shapeColor: 'blue', lineColor: 'gray', route: 'elbow', end: 'arrow', penColor: 'blue', penWidth: 4, markerColor: 'yellow', snap: true, map: true });
 
@@ -92,7 +97,7 @@ export class App {
     this.emit('state');
   }
   async readModel() { this.model = await this.port.model(); await this.cards.setModel(this.model); try { await this.brand.load(this.model); } catch (error) { /* sans la marque, les couleurs du tableau suffisent */ } }
-  get hasTables() { return missingTables(this.model ?? []).length === 0; }
+  get hasTables() { return missingTables(this.model ?? [], { needed: true }).length === 0; }
   // Les tables de l'app : créées une fois, avec l'accord de la personne.
   async ensureTables() {
     if (!this.model) await this.reload();
@@ -209,13 +214,20 @@ export class App {
     const props = this.props?.open ? this.props.node.offsetWidth + 12 : 0;
     return [top + t, right + r + props, bottom + b, Math.max(left + l, edge ? edge - this.stage.getBoundingClientRect().left + 16 : 0)];
   }
-  lookAt([x, y, w, height]) { this.camera.fit({ x, y, w, h: height }, { max: 4, pad: [0, 0, 0, 0] }); }
+  // Le milieu de ce qui se voit du tableau : entre les volets quand il y en a d'ouverts.
+  get middle() {
+    if (!this.studioOpen && !this.props?.open) return this.camera.center;
+    const { rect } = this.camera;
+    const [, right, , left] = this.pads(true);
+    return this.camera.toWorld(rect.left + (left + rect.width - right) / 2, rect.top + rect.height / 2);
+  }
+  lookAt([x, y, w, height]) { this.camera.fit({ x, y, w, h: height }, { max: ZOOM.max, pad: [0, 0, 0, 0] }); }
   follow(client) { if (this.following === client) return; this.following = client; if (client) this.peers(this.live.peers); this.emit('peers'); }
   extras() {
     this.emit('extras');
     this.emit('votes');
     this.stage.dataset.background = this.board?.settings?.background ?? 'dots';
-    for (const el of this.store.list()) if (['note', 'card', 'image', 'shape'].includes(el.type) && el.key !== this.editor.key) this.renderer.draw(el.key);
+    for (const el of this.store.list()) if (['note', 'card', 'image', 'shape', 'activity'].includes(el.type) && el.key !== this.editor.key) this.renderer.draw(el.key);
     this.overlay.drawPins();
     this.emit('selection');
     if (this.board?.gone && this.mode !== 'home') { this.leaveGone(); }
@@ -258,24 +270,38 @@ export class App {
   fit(list = null, smooth = true) {
     const all = list ?? this.store.list();
     const small = this.camera.rect.width < 760;
-    this.camera.fit(extentOf(all, k => this.store.get(k)), { smooth, max: list ? 1.5 : 1.25, pad: this.pads(small) });
+    this.camera.fit(extentOf(all, k => this.store.get(k)), { smooth, max: list?.length === 1 ? Math.max(1.5, this.camera.z) : 1.25, pad: this.pads(small) });
   }
   closeMenus() { return closeFloating(); }
-  lineStyle() { const { route, end, dash } = this.options; return { route, end, ...(dash ? { dash: true } : {}) }; }
+  // L'échelle de ce qu'on crée au zoom du moment (js/core/geometry.js).
+  get scale() { return scaleAt(this.camera.z); }
+  thin(width = 2) { return this.scale === 1 ? undefined : round(width * this.scale); }
+  lineStyle() { const { route, end, dash } = this.options; const width = this.thin(); return { route, end, ...(dash ? { dash: true } : {}), ...(width ? { width } : {}) }; }
 
   // ---------- créer et décrire ----------
-  noteAt(p, like = null) { const w = like?.w ?? 180; const tall = like?.h ?? 180; return normalize({ type: 'note', x: round(p.x - w / 2), y: round(p.y - tall / 2), w, h: tall, color: like?.color ?? this.options.noteColor, z: this.store.topZ() + 1, by: this.me.name }); }
+  noteAt(p, like = null) { const w = like?.w ?? 180 * this.scale; const tall = like?.h ?? 180 * this.scale; return normalize({ type: 'note', x: round(p.x - w / 2), y: round(p.y - tall / 2), w, h: tall, color: like?.color ?? this.options.noteColor, z: this.store.topZ() + 1, by: this.me.name }); }
   #write(el) { this.store.begin(); this.store.add(el); this.setTool('select'); this.select([el.key]); this.editor.start(el.key); }
   addNote(p, like = null) { if (this.canEdit()) this.#write(this.noteAt(p, like)); }
-  addText(p) { if (this.canEdit()) this.#write(normalize({ type: 'text', x: round(p.x), y: round(p.y - 17), w: 280, h: 34, z: this.store.topZ() + 1, by: this.me.name })); }
+  addText(p) { if (this.canEdit()) this.#write(normalize({ type: 'text', x: round(p.x), y: round(p.y - 17 * this.scale), w: 280 * this.scale, h: 34 * this.scale, style: this.scale === 1 ? {} : { size: round(20 * this.scale) }, z: this.store.topZ() + 1, by: this.me.name })); }
   // Un texte libre : tirer un côté change sa largeur, tirer le coin change aussi la taille des lettres.
   textBoxFor(el, handle, box) {
-    const size = handle === 'se' ? Math.max(6, Math.min(400, round(sizeOf(el, null, measure) * box.w / el.w))) : sizeOf(el, null, measure);
+    const size = handle === 'se' ? Math.max(0.5, Math.min(2000, round(sizeOf(el, null, measure) * box.w / el.w))) : sizeOf(el, null, measure);
     return { x: box.x, y: el.y, w: box.w, h: textHeight({ ...el, w: box.w, style: { ...el.style, size } }, measure), ...(handle === 'se' ? { style: { size } } : {}) };
   }
   titleOf(el) { return (el.style.name || (el.type === 'card' ? this.renderer.cardContent(el).title : el.text)).replace(/\s+/g, ' ').trim().slice(0, 120) || this.t(el.type === 'shape' ? `shape.${el.style.shape ?? 'rect'}` : el.type === 'ui' ? `ui.${el.style.ui ?? 'button'}` : `el.${isKnown(el) ? el.type : 'unknown'}`); }
   toggleText(name) { const list = this.selected().filter(el => ['note', 'text', 'shape'].includes(el.type)); if (list.length) this.commands.style({ [name]: list.every(el => el.style[name]) ? undefined : true }, el => list.some(o => o.key === el.key)); this.emit('selection'); }
   async describeImage(el) { const text = await Dialogs.prompt({ title: this.t('do.alt'), label: this.t('do.altLabel'), value: el.text }); if (text !== null) this.store.set(el.key, { text: text.trim() }); }
+  get mind() { this.mindWindow ??= new MindWindow(this); return this.mindWindow; }
+  // Une adresse sur un élément : une pastille l'ouvre d'un clic. Vide : le lien est retiré.
+  async setLink(el) {
+    const now = el.link?.kind === 'url' ? el.link.url : '';
+    const text = (await Dialogs.prompt({ title: this.t('do.link'), label: this.t('do.linkLabel'), value: now }))?.trim();
+    if (text === undefined || text === now || !this.store.has(el.key)) return;
+    const url = text && (safeUrl(text) ?? safeUrl(`https://${text}`));
+    if (text && !url) { say(this.t('card.badUrl'), { bad: true }); return; }
+    this.store.set(el.key, { link: url ? { kind: 'url', url } : null });
+    this.emit('selection');
+  }
   makeTasks(notes) { this.taskWindow ??= new TaskWindow(this); return this.taskWindow.open(notes); }
   insert(source) { this.insertWindow ??= new InsertWindow(this); this.insertWindow.open(source); }
   // ---------- design et maquettes : chargés à la première demande ----------
@@ -321,8 +347,9 @@ export class App {
     const locked = list.every(isLocked);
     const reason = locked ? t('why.locked') : undefined;
     const design = locked ? [] : ['stack', 'component'].map(use => ({ label: t(use === 'stack' ? 'stack.make' : 'comp.make'), icon: use, key: use === 'stack' ? t('key.stack') : undefined, reason: this.design.whyNot(use) ?? undefined, run: () => (use === 'stack' ? this.design.makeStack() : this.design.makeComponent()) }));
-    return [{ label: t('do.duplicate'), icon: 'copy', key: t('key.duplicate'), reason, run: () => c.duplicate() }, { label: t('do.front'), icon: 'front', key: ']', reason, run: () => c.stack(true) }, { label: t('do.back'), icon: 'back', key: '[', reason, run: () => c.stack(false) }, null, ...design, null,
-      { label: t(locked ? 'do.unlock' : 'do.lock'), icon: locked ? 'unlock' : 'lock', key: t('key.lock'), run: () => c.lock(!locked) }, { label: t('do.exportSelection'), icon: 'export', run: () => this.exportMenu([...c.moving(), ...this.sel]) }, null,
+    const notes = list.filter(el => ['note', 'text', 'shape'].includes(el.type) && el.text.trim());
+    return [notes.length > 1 && notes.length <= OPTION_MAX ? { label: t('activity.fromNotes'), icon: 'rapport', run: () => this.activities.fromNotes(notes) } : undefined, { label: t('do.duplicate'), icon: 'copy', key: t('key.duplicate'), reason, run: () => c.duplicate() }, { label: t('do.front'), icon: 'front', key: ']', reason, run: () => c.stack(true) }, { label: t('do.back'), icon: 'back', key: '[', reason, run: () => c.stack(false) }, null, ...design, null,
+      { label: t(locked ? 'do.unlock' : 'do.lock'), icon: locked ? 'unlock' : 'lock', key: t('key.lock'), run: () => c.lock(!locked) }, ...(list.length === 1 && canHoldLink(list[0]) ? [{ label: t('do.link'), icon: 'link', reason, run: () => this.setLink(list[0]) }] : []), { label: t('do.exportSelection'), icon: 'export', run: () => this.exportMenu([...c.moving(), ...this.sel]) }, null,
       { label: t('do.delete'), icon: 'trash', key: t('key.delete'), danger: true, reason, run: () => c.remove() }];
   }
   contextMenu(e, key) {
@@ -337,7 +364,7 @@ export class App {
   exportMenu(keys = null) {
     const { t } = this;
     const out = (format, icon = 'export') => ({ label: t(`export.${format}`), hint: t(`export.${format}.hint`), icon, run: () => this.files.export(format, keys) });
-    openMenu(keys ? this.contextbar.node : this.topbar.node.querySelector('[data-id="name"]'), [{ title: t(keys ? 'do.exportSelection' : 'board.export') }, out('png', 'image'), out('jpg', 'image'), out('pdf', 'document'), out('svg', 'pen'), out('board', 'tableau'), out('excalidraw', 'shape'), ...(GfsLink.hosted ? [null, out('gfs', 'import')] : [])]);
+    openMenu(keys ? this.contextbar.node : this.topbar.node.querySelector('[data-id="name"]'), [{ title: t(keys ? 'do.exportSelection' : 'board.export') }, out('png', 'image'), out('jpg', 'image'), out('pdf', 'document'), out('svg', 'pen'), out('board', 'tableau'), out('excalidraw', 'shape'), out('mind', 'align'), ...(GfsLink.hosted ? [null, out('gfs', 'import')] : [])]);
   }
 
   // ---------- le tableau lui-même ----------

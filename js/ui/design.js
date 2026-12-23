@@ -20,7 +20,7 @@ export class Design {
   // Le cadre où l'on travaille : celui de la sélection, à défaut celui du milieu de l'écran.
   current() {
     const [first] = this.app.selected();
-    const c = this.app.camera.center;
+    const c = this.app.middle;
     return this.sheetOf(first) ?? this.store.frames().filter(isSheet).reverse().find(s => c.x >= s.x && c.x <= s.x + s.w && c.y >= s.y && c.y <= s.y + s.h) ?? null;
   }
 
@@ -29,7 +29,7 @@ export class Design {
   #show(keys) { this.app.select(keys); this.app.stage.focus({ preventScroll: true }); }
   // Le centre d'une place libre pour une page : le milieu de l'écran, ou à droite de tout quand quelque chose y est déjà.
   #free(w, h) {
-    const c = this.app.camera.center;
+    const c = this.app.middle;
     const all = extentOf(this.store.list(), k => this.store.get(k));
     if (!all || !this.store.list().some(el => intersects({ x: c.x - w / 2, y: c.y - h / 2 - 28, w, h: h + 28 }, boxOf(el)))) return c;
     return { x: all.x + all.w + 120 + w / 2, y: all.y + h / 2 };
@@ -61,9 +61,12 @@ export class Design {
   #place(raw) {
     const { app } = this;
     if (!app.canEdit()) return null;
-    const el = normalize({ ...raw, by: app.me.name, z: this.store.topZ() + 1 });
     const sheet = this.current();
-    const c = app.camera.center;
+    const born = normalize({ ...raw, by: app.me.name, z: this.store.topZ() + 1 });
+    // Hors d'un cadre, la taille suit le zoom, comme une note ; un élément d'interface garde ses vrais points.
+    const k = sheet || born.type === 'ui' ? 1 : app.scale;
+    const el = k === 1 ? born : { ...born, w: round(born.w * k), h: round(born.h * k), style: { ...born.style, ...(born.style.size ? { size: round(born.style.size * k) } : {}) } };
+    const c = app.middle;
     const within = (v, low, high) => (high < low ? (low + high) / 2 : Math.min(high, Math.max(low, v)));
     let x = (sheet ? sheet.x + sheet.w / 2 : c.x) - el.w / 2;
     let y = sheet ? within(c.y - el.h / 2, sheet.y, sheet.y + sheet.h - el.h) : c.y - el.h / 2;
@@ -147,7 +150,7 @@ export class Design {
     if (!app.canEdit() || !parts.length) return;
     // À côté du modèle quand il est sous le milieu de l'écran, jamais dessus.
     const u = extentOf(parts, k => this.store.get(k));
-    const c = app.camera.center;
+    const c = app.middle;
     const over = c.x > u.x - u.w / 2 && c.x < u.x + u.w * 1.5 && c.y > u.y - u.h / 2 && c.y < u.y + u.h * 1.5;
     const right = [...unitsOf(id, this.store.list()).values()].flat().filter(el => el.type !== 'line' && el.y < u.y + u.h && el.y + el.h > u.y).reduce((x, el) => Math.max(x, el.x + el.w), u.x + u.w);
     const placed = app.commands.drop(cloneAll(parts, { uses: app.commands.uses }), over ? { x: right + 40 + u.w / 2, y: u.y + u.h / 2 } : null);

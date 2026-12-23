@@ -21,7 +21,7 @@
 .bp-editing .bp-text, .bp-editing .bp-card-title { cursor: text; user-select: text; -webkit-user-select: text; }
 .bp-editing .bp-textbox { overflow: visible; }
 
-.bp-note { background: var(--c-soft); border-radius: var(--radius-note, 4px); box-shadow: var(--bp-note-lift); }
+.bp-note { background: var(--c-soft); border-radius: min(var(--radius-note, 4px), 6%); box-shadow: var(--bp-note-lift); }
 .bp-by { position: absolute; left: 10px; bottom: 6px; right: 44px; font-size: 10px; color: var(--c-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bp-node[data-type="text"] { color: var(--c-line); white-space: normal; }
 .bp-node[data-type="text"][data-color="gray"] { color: var(--text); }
@@ -66,6 +66,8 @@
 .bp-votes { position: absolute; right: -8px; top: -10px; display: inline-flex; align-items: center; gap: 3px; height: 24px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-pill, 99px); background: var(--surface); color: var(--text); font-size: 12px; font-weight: 700; pointer-events: auto; }
 .bp-node[data-type="card"] .bp-votes { right: 6px; top: 6px; }
 .bp-votes-mine { background: var(--accent-solid); border-color: var(--accent-solid); color: var(--on-accent); }
+
+.bp-link { position: absolute; right: 14px; bottom: -11px; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 1px solid var(--border-strong); border-radius: 50%; background: var(--surface); color: var(--accent-ink); cursor: pointer; pointer-events: auto; } .bp-link:hover { background: var(--accent-soft); }
 
 /* ---------- sélection ---------- */
 .bp-sel { position: absolute; top: 0; left: 0; outline: 1.5px solid var(--accent); pointer-events: none; }

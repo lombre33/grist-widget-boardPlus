@@ -1,5 +1,5 @@
 // Le port de données vers Grist (API des widgets, accès complet) : un adaptateur mince. Seul endroit de l'app qui nomme `grist`. Tout ce qui se calcule est dans js/core/.
-import { rowsOf, SCHEMA, TABLES } from '../core/rows.js';
+import { OPTIONAL, rowsOf, SCHEMA, TABLES } from '../core/rows.js';
 
 const parse = text => { try { return JSON.parse(text) || {}; } catch (error) { return {}; } };
 
@@ -21,10 +21,10 @@ export function documentModel(tables, columns) {
 export const isDenied = error => /access|denied|blocked|permission|not allowed|read.?only|GFS_LECTURE_SEULE|GFS_ACCES/i.test(`${error?.code ?? ''} ${error?.message ?? error}`);
 
 // Les actions qui créent les tables manquantes. Hors de GFS, deux colonnes de présence se remplissent seules avec le nom et l'adresse de la personne (formule déclenchée à la création
-// de la ligne) ; dans GFS, l'identité vient de GFS et aucune formule n'est posée.
-export function missingTables(model, { hosted = false } = {}) {
+// de la ligne) ; dans GFS, l'identité vient de GFS et aucune formule n'est posée. `needed` : seulement celles sans lesquelles l'app ne s'ouvre pas.
+export function missingTables(model, { hosted = false, needed = false } = {}) {
   const has = new Set(model.map(t => t.id));
-  return Object.entries(SCHEMA).filter(([id]) => !has.has(id)).map(([id, cols]) => ['AddTable', id, cols.map(c => {
+  return Object.entries(SCHEMA).filter(([id]) => !has.has(id) && !(needed && OPTIONAL.includes(id))).map(([id, cols]) => ['AddTable', id, cols.map(c => {
     const auto = !hosted && id === TABLES.live && { Name: 'user.Name', Email: 'user.Email' }[c.id];
     return { ...c, label: c.id, isFormula: false, ...(auto ? { formula: auto, recalcWhen: 0 } : {}) };
   })]);

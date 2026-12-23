@@ -9,7 +9,7 @@ export function usedKeys() {
   const prefixes = new Set();
   for (const f of files(root)) {
     const s = readFileSync(f, 'utf8');
-    for (const m of s.matchAll(/'((?:el|shape|card|kind|file|image|sel|vote|comment|common|state|why|bar|tool|key|do|style|color|fill|route|cap|align|arrange|top|save|board|background|theme|display|home|people|timer|call|present|zoom|insert|tasks|search|export|import|person|help|tables|demo|hint|stage|tpl|studio|format|role|ui|uitext|comp|stack|layer|brand|font|props|shadow|mask|proto|play|fuse|dz|icon)\.[A-Za-z][\w.]*)'/g)) keys.add(m[1]);
+    for (const m of s.matchAll(/'((?:mind|activity|draw|el|shape|card|kind|file|image|sel|vote|comment|common|state|why|bar|tool|key|do|style|color|fill|route|cap|align|arrange|top|save|board|background|theme|display|home|people|timer|call|present|zoom|insert|tasks|search|export|import|person|help|tables|demo|hint|stage|tpl|studio|format|role|ui|uitext|comp|stack|layer|brand|font|props|shadow|mask|proto|play|fuse|dz|icon)\.[A-Za-z][\w.]*)'/g)) keys.add(m[1]);
     for (const m of s.matchAll(/`([a-z]+\.(?:[a-z]+\.)*)\$\{/g)) prefixes.add(m[1]);
   }
   return { keys, prefixes };

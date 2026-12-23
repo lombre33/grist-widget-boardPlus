@@ -3,7 +3,7 @@
 // `style` et `link` sont des objets dont les attributs inconnus sont gardés tels quels (règle 3 du guide des apps : préserver l'inconnu).
 import { colorOr } from './palette.js';
 
-export const TYPES = Object.freeze(['note', 'text', 'shape', 'frame', 'pen', 'line', 'image', 'card', 'icon', 'stack', 'ui']);
+export const TYPES = Object.freeze(['note', 'text', 'shape', 'frame', 'pen', 'line', 'image', 'card', 'activity', 'icon', 'stack', 'ui']);
 export const SHAPES = Object.freeze(['rect', 'round', 'ellipse', 'diamond', 'triangle', 'parallelogram', 'hexagon', 'cylinder', 'arrow', 'star', 'bubble', 'heart', 'banner', 'burst', 'blob', 'arch', 'ring']);
 export const FIELDS = Object.freeze(['type', 'x', 'y', 'w', 'h', 'rot', 'z', 'group', 'text', 'color', 'style', 'from', 'to', 'link', 'by']);
 export const TEXT_MAX = 20000;
@@ -11,7 +11,7 @@ export const TEXT_MAX = 20000;
 const DEFAULTS = {
   note: { w: 180, h: 180, color: 'yellow' }, text: { w: 280, h: 40, color: 'gray' }, shape: { w: 180, h: 110, color: 'gray' },
   frame: { w: 760, h: 500, color: 'gray' }, pen: { w: 1, h: 1, color: 'blue' }, line: { w: 0, h: 0, color: 'gray' },
-  image: { w: 320, h: 240, color: 'gray' }, card: { w: 260, h: 124, color: 'gray' },
+  image: { w: 320, h: 240, color: 'gray' }, card: { w: 260, h: 124, color: 'gray' }, activity: { w: 360, h: 300, color: 'blue' },
   icon: { w: 64, h: 64, color: 'blue' }, stack: { w: 240, h: 120, color: 'gray' }, ui: { w: 200, h: 40, color: 'blue' },
 };
 
@@ -19,6 +19,8 @@ export const isKnown = el => TYPES.includes(el?.type);
 export const isBox = el => Boolean(el) && el.type !== 'line';
 export const isLocked = el => Boolean(el?.style?.locked) || !isKnown(el);
 export const canHoldText = el => ['note', 'text', 'shape', 'frame', 'line', 'ui'].includes(el?.type);
+// Une carte a déjà son lien, un connecteur et un dessin n'ont pas de place pour une pastille.
+export const canHoldLink = el => ['note', 'text', 'shape', 'image'].includes(el?.type);
 
 export function newKey() {
   const bytes = globalThis.crypto.getRandomValues(new Uint8Array(9));
@@ -35,7 +37,7 @@ export const canon = value => Object.fromEntries(Object.keys(value).filter(k => 
 export function normalize(raw) {
   const type = String(raw.type || 'note');
   const base = DEFAULTS[type] ?? { w: 160, h: 80, color: 'gray' };
-  const min = type === 'line' || type === 'pen' ? 0 : 8;
+  const min = type === 'line' || type === 'pen' ? 0 : 0.5;
   return {
     key: String(raw.key || newKey()), type, x: num(raw.x, 0), y: num(raw.y, 0), w: Math.max(min, num(raw.w, base.w)), h: Math.max(min, num(raw.h, base.h)),
     rot: num(raw.rot, 0) % 360, z: num(raw.z, 0), group: String(raw.group || ''), text: String(raw.text ?? '').slice(0, TEXT_MAX),

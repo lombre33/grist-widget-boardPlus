@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
 const serve = require('../test/browser/serve.cjs');
 
 const out = path.resolve(__dirname, '../modeles');
-const TAGS = { retro: ['équipe', 'team'], kanban: ['suivi', 'tracking'], mindmap: ['idées', 'ideas'], flow: ['procédure', 'process'], swot: ['stratégie', 'strategy'], timeline: ['planning', 'schedule'], empathy: ['usagers', 'users'],
+const TAGS = { retro: ['équipe', 'team'], kanban: ['suivi', 'tracking'], mindmap: ['idées', 'ideas'], flow: ['procédure', 'process'], swot: ['stratégie', 'strategy'], timeline: ['planning', 'schedule'], empathy: ['usagers', 'users'], meeting: ['animation', 'facilitation'],
   poster: ['affiche', 'poster'], invitation: ['invitation', 'invitation'], post: ['réseaux', 'social'], story: ['réseaux', 'social'], cover: ['rapport', 'report'], badge: ['publipostage', 'mail merge'], app: ['maquette', 'mockup'], widget: ['maquette', 'mockup'] };
 
 (async () => {

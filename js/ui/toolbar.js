@@ -25,7 +25,9 @@ export class Toolbar {
       if (!tool) return divider();
       const [id, key] = tool;
       return button({ id: `tool-${id}`, icon: id, label: t(`tool.${id}`), key, active: app.tool === id, reason: ['select', 'hand'].includes(id) ? null : reason, run: node => this.choose(id, node) });
-    }), button({ id: 'tool-insert', icon: 'insert', label: t('tool.insert'), key: 'I', reason, run: () => app.insert() }), button({ id: 'tool-studio', icon: 'studio', label: t('tool.studio'), key: 'D', active: app.studioOpen, run: () => app.openStudio(!app.studioOpen) }), divider(),
+    }), button({ id: 'tool-insert', icon: 'insert', label: t('tool.insert'), key: 'I', reason, run: () => app.insert() }),
+    button({ id: 'tool-activity', icon: 'rapport', label: t('activity.add'), key: 'Q', reason, run: () => app.activities.create() }),
+    button({ id: 'tool-studio', icon: 'studio', label: t('tool.studio'), key: 'D', active: app.studioOpen, run: () => app.openStudio(!app.studioOpen) }), divider(),
     button({ id: 'undo', icon: 'undo', label: t('tool.undo'), key: t('key.undo'), reason: reason ?? (app.store.canUndo ? null : t('why.undo')), run: () => app.commands.undo() }),
     button({ id: 'redo', icon: 'redo', label: t('tool.redo'), key: t('key.redo'), reason: reason ?? (app.store.canRedo ? null : t('why.redo')), run: () => app.commands.redo() }));
   }

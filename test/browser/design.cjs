@@ -162,6 +162,56 @@ module.exports = test => {
     assert.equal(await t.page.locator('.bp-player:visible').count(), 0);
     assert.equal(await t.page.locator('.bp-toolbar:visible').count(), 1);
   });
+  test('maquette et V1 : un sondage se remplit pendant la lecture, une adresse s\'ouvre', async t => {
+    await t.clear();
+    await studio(t, 'frames');
+    await t.page.locator('.bp-studio').getByRole('button', { name: /Téléphone/ }).first().click();
+    await t.page.waitForTimeout(400);
+    await t.page.keyboard.press('Escape');
+    await t.page.keyboard.press('q');
+    await t.page.waitForSelector('#bp-activity .bp-tab');
+    await t.page.locator('#bp-activity textarea').fill('On y va ?');
+    for (const [i, text] of ['Oui', 'Non'].entries()) await t.page.locator('.bp-act-option input[type="text"]').nth(i).fill(text);
+    await t.page.click('#bp-activity .pp-modal-primary');
+    await t.page.waitForTimeout(100);
+    const screen = await t.box('.bp-sheet');
+    await t.page.keyboard.press('n');
+    await t.page.mouse.click(screen.cx, screen.y + screen.height - 130);
+    await t.page.keyboard.type('Le site');
+    await t.page.keyboard.press('Escape');
+    await t.page.click('[data-id="more"]');
+    await t.page.getByRole('menuitem', { name: 'Lien web…' }).click();
+    await t.page.locator('[role="dialog"]:visible input').fill('example.org');
+    await t.page.keyboard.press('Enter');
+    await t.page.waitForTimeout(80);
+    const title = await t.box('.bp-frame-title');
+    await t.page.mouse.click(title.x + 8, title.y + 6);
+    await t.page.locator('[data-id="play"]').first().click();
+    await t.page.waitForSelector('.bp-player:visible');
+    await t.page.click('.bp-player [data-id="launch"]');
+
+    await t.page.locator('.bp-player button.bp-act-row').first().click();
+    assert.match(await t.page.locator('.bp-player .bp-act-num').first().innerText(), /1 · 100 %/);
+    assert.match(await t.page.locator('.bp-stage .bp-act-num').first().textContent(), /1 · 100 %/);
+    await t.shot('maquette-sondage');
+    await t.page.evaluate(() => { window.opened = null; window.open = u => { window.opened = String(u); return null; }; });
+    await t.page.click('.bp-player .bp-link');
+    assert.equal(await t.page.evaluate(() => window.opened), 'https://example.org/');
+    await t.page.keyboard.press('Escape');
+  });
+  test('design × zoom 1 % : un titre et une icône posés de loin restent lisibles', async t => {
+    await t.clear();
+    const stage = await t.box('.bp-stage');
+    await t.page.mouse.move(stage.cx, stage.cy);
+    await t.page.keyboard.down('Control');
+    for (let i = 0; i < 60; i++) await t.page.mouse.wheel(0, 100);
+    await t.page.keyboard.up('Control');
+    await studio(t, 'items');
+    await t.page.click('.bp-role-title');
+    const b = await t.box('.bp-node[data-type="text"]');
+    assert.ok(b.height > 20, String(b.height));
+    await t.page.keyboard.press('Control+z');
+  });
   test('maquette : de vraies lignes de Grist dans une liste, un texte changé, un lien posé', async t => {
     await t.clear();
     await studio(t, 'frames');

@@ -1,6 +1,8 @@
 // Les modèles de départ : des éléments prêts à poser. Les textes viennent de `t` (js/texts.js), dans la langue de la personne.
-import { cloneAll, normalize } from './model.js';
+import { cloneAll, newKey, normalize } from './model.js';
 import { DESIGNS } from './designs.js';
+import { defOf, heightFor, WIDTH } from './activity.js';
+import { estimate } from './textfit.js';
 
 const frame = (x, y, w, h, text, color = 'gray') => normalize({ type: 'frame', x, y, w, h, text, color });
 const note = (x, y, text, color = 'yellow', extra = {}) => normalize({ type: 'note', x, y, w: 160, h: 160, text, color, ...extra });
@@ -45,9 +47,23 @@ function flow(t) {
   return lay([a, b, c, d, e, link(a, b), link(b, c), { ...link(c, e), text: t('common.yes') }, { ...link(c, d, { s1: 'e', s2: 'w' }), text: t('common.no') }, link(d, b, { s1: 'n', s2: 'e' })]);
 }
 
+const ask = (x, y, act, text, color, style = {}) => { const el = normalize({ type: 'activity', x, y, w: WIDTH, text, color, style: { act, ...style } }); return { ...el, h: heightFor(defOf(el), estimate) }; };
+function meeting(t) {
+  const m = k => t(`tpl.meeting.${k}`);
+  const options = list => list.map((text, i) => ({ id: `o${i + 1}`, text }));
+  const [w, h] = [440, 430];
+  const at = i => i * (w + 40) + 40;
+  const quiz = 2 * (w + 40);
+  return lay([title(0, -150, t('tpl.meeting')), frame(0, 0, w, 2 * h - 50, m(1)), frame(w + 40, 0, w, 2 * h - 50, m(2)), frame(quiz, 0, w, 2 * h - 50, m(3)), frame(3 * (w + 40), 0, w, 2 * h - 50, m(4)),
+    ask(at(0), 40, 'scale', m('mood'), 'orange', { low: m('low'), high: m('high') }), ask(at(0), 420, 'words', m('word'), 'green'),
+    ask(at(1), 40, 'poll', m('topic'), 'blue', { options: options([m('a'), m('b'), m('c')]) }),
+    ask(at(2), 40, 'quiz', m('quiz'), 'purple', { options: options(['1 240', '1 440', '2 400']), right: ['o2'], secs: 20 }), ask(at(2), 420, 'ranking', m('lead'), 'yellow'),
+    ask(at(3), 40, 'open', m('idea'), 'pink')]);
+}
+
 export const TEMPLATES = Object.freeze([
   { id: 'retro', make: retro }, { id: 'kanban', make: kanban }, { id: 'mindmap', make: mindmap }, { id: 'flow', make: flow }, { id: 'swot', make: swot }, { id: 'timeline', make: timeline },
-  { id: 'empathy', make: empathy }, ...DESIGNS,
+  { id: 'empathy', make: empathy }, { id: 'meeting', make: meeting }, ...DESIGNS,
 ]);
 // Les modèles d'une sorte : 'board' (un tableau), 'design' ou 'screen'.
 export const templatesOf = kind => TEMPLATES.filter(m => (m.kind ?? 'board') === kind);

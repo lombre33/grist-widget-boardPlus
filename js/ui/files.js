@@ -1,6 +1,7 @@
 // Fichiers : poser des images, exporter le tableau (PNG, SVG, Board+, Excalidraw), en importer un.
 import { h } from '../../kit/js/dom.js';
 import { GfsLink } from '../../kit/js/gfs-link.js';
+import { readMap } from '../core/mindread.js';
 import { cloneAll, newKey, normalize } from '../core/model.js';
 import { MARK, unpack } from '../core/clipboard.js';
 import { fromExcalidraw, toExcalidraw } from '../core/excalidraw.js';
@@ -13,6 +14,8 @@ import { say } from './widgets.js';
 
 const SIDE = 1600; // une photo est réduite : elle vit dans une cellule de Grist
 const HEAVY = 1_400_000; // signes de la donnée écrite
+const TYPES = 'image/*,.excalidraw,.json,application/json,.opml,.xmind,.mm,.mmd,.md,.markdown';
+const MAP = /\.(opml|xmind|mm|mmd|mermaid|md|markdown|txt|xml)$/i;
 const PIXELS = 6000; // le plus grand côté d'un PNG exporté
 const slug = name => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'board';
 
@@ -44,9 +47,9 @@ function download(blob, name) {
 export class Files {
   constructor(app) {
     this.app = app;
-    this.input = h('input', { type: 'file', class: 'bp-hidden', multiple: true, accept: 'image/*,.excalidraw,.json,application/json', tabindex: -1, 'aria-hidden': 'true', on: { change: () => { const list = [...this.input.files]; this.input.value = ''; this.dropped(list); } } });
+    this.input = h('input', { type: 'file', class: 'bp-hidden', multiple: true, accept: TYPES, tabindex: -1, 'aria-hidden': 'true', on: { change: () => { const list = [...this.input.files]; this.input.value = ''; this.dropped(list); } } });
   }
-  pick(kind = '') { this.input.accept = kind === 'image' ? 'image/*' : 'image/*,.excalidraw,.json,application/json'; this.input.click(); }
+  pick(kind = '') { this.input.accept = kind === 'image' ? 'image/*' : TYPES; this.input.click(); }
 
   async dropped(files, at = null) {
     const { app } = this;
@@ -81,15 +84,37 @@ export class Files {
   }
 
   // ---------- importer ----------
-  // Le contenu d'un fichier Board+ ou Excalidraw, ou null après l'avoir dit : rien n'est créé pour un fichier illisible.
+  // Le contenu d'un fichier Board+, Excalidraw ou de carte mentale, ou null après l'avoir dit : rien n'est créé pour un fichier illisible, ni quand la personne renonce.
   async readBoard(file) {
     const { t } = this.app;
+    if (MAP.test(file.name)) return this.readMind(file);
     let doc;
     try { doc = JSON.parse(await file.text()); } catch (error) { say(t('import.bad', { name: file.name }), { bad: true }); return null; }
     const own = doc?.[MARK] ? { elements: unpack(JSON.stringify(doc)), images: Object.entries(doc.images ?? {}).map(([key, data]) => ({ key, data })) } : fromExcalidraw(doc);
     if (!own?.elements?.length) { say(t(own ? 'import.empty' : 'import.bad', { name: file.name }), { bad: true }); return null; }
     return own;
   }
+  async readMind(file) {
+    const { t } = this.app;
+    let map;
+    try { map = await readMap(new Uint8Array(await file.arrayBuffer()), file.name); } catch (error) { say(t('import.broken', { name: file.name }), { bad: true }); return null; }
+    if (map) return this.layMap(map, file.name.replace(/\.\w+$/, ''));
+    // Un texte sans titre ni liste : une note, plutôt qu'un refus.
+    const text = /\.(md|markdown|txt)$/i.test(file.name) ? (await file.text()).trim() : '';
+    if (text) return { elements: [{ ...this.app.noteAt({ x: 0, y: 0 }), w: 320, h: 320, text: text.slice(0, 5000), style: { align: 'left' } }], images: [] };
+    say(t('import.bad', { name: file.name }), { bad: true });
+    return null;
+  }
+  // La carte lue, posée comme la personne le choisit dans l'aperçu.
+  async layMap(map, name) {
+    const { mind } = this.app;
+    const layout = await mind.preview(map, name);
+    if (!layout) return null;
+    const found = new Map();
+    for (const [src, bytes] of map.images) try { const img = await shrink(new Blob([bytes])); const k = Math.min(1, 240 / Math.max(img.w, img.h)); found.set(src, { key: newKey(), data: img.data, w: Math.max(24, img.w * k), h: Math.max(24, img.h * k) }); } catch (error) { /* une image illisible ne bloque pas la carte */ }
+    return { elements: mind.elements(map, layout, src => found.get(src) ?? null), images: [...found.values()] };
+  }
+  async placeMap(map, name) { const own = await this.layMap(map, name); return own ? this.place(own) : false; }
   // Un tableau neuf fait du fichier, à son nom.
   async importBoard(file) {
     const own = await this.readBoard(file);
@@ -104,8 +129,9 @@ export class Files {
     const fresh = new Map(own.images.filter(i => /^data:image\/(png|jpeg|webp|gif);base64,/.test(i.data)).map(i => [i.key, { key: newKey(), data: i.data }]));
     const elements = cloneAll(own.elements, { uses: app.commands.uses }).map(el => (el.style.image ? { ...el, style: { ...el.style, image: fresh.get(el.style.image)?.key ?? el.style.image } } : el));
     if (fresh.size && !(await this.store([...fresh.values()]))) return false;
-    app.commands.drop(elements, at);
-    app.fit();
+    const placed = app.commands.drop(elements, at ?? app.commands.beside(elements));
+    app.stage.focus({ preventScroll: true });
+    app.fit(placed);
     say(app.t('import.done', { n: elements.length }));
     return true;
   }
@@ -117,7 +143,7 @@ export class Files {
     const kept = new Set(keys);
     return all.filter(el => kept.has(el.key) || (el.type === 'line' && kept.has(el.from) && kept.has(el.to)));
   }
-  svg(list, frame = null) { const { app } = this; return toSvg(list, { frame, get: k => app.store.get(k), measure, imageOf: el => app.sync.images.get(el.style.image), ratioOf: el => app.renderer.ratios.get(el.style.image), dataOf: el => app.cards.data(el.link, app.lang), cardOf: el => app.renderer.cardContent(el) }); }
+  svg(list, frame = null) { const { app } = this; return toSvg(list, { frame, get: k => app.store.get(k), measure, imageOf: el => app.sync.images.get(el.style.image), ratioOf: el => app.renderer.ratios.get(el.style.image), dataOf: el => app.cards.data(el.link, app.lang), cardOf: el => app.renderer.cardContent(el), activityOf: el => app.activities.sketch(el) }); }
   async paint(list, frame = null) {
     const { svg, width, height } = this.svg(list, frame);
     const img = await loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
@@ -164,6 +190,7 @@ export class Files {
     const list = sheet ? this.inside(sheet) : this.scene(keys);
     if (!list.length) { say(t('export.empty')); return; }
     const name = slug(sheet?.text || app.board?.name || t('board.untitled'));
+    if (format === 'mind') { app.mind.export(list, (data, f) => { try { download(new Blob([data], { type: `${f.mime};charset=utf-8` }), `${name}.${f.ext}`); } catch (error) { say(t('export.failed'), { bad: true }); } }); return; }
     const json = value => new Blob([JSON.stringify(value)], { type: 'application/json' });
     try {
       if (format === 'gfs') { await this.deposit(await this.pdf(list), `${name}.pdf`); return; }
@@ -171,7 +198,7 @@ export class Files {
       else if (format === 'jpg') download(await this.bitmap(list, sheet, 'image/jpeg'), `${name}.jpg`);
       else if (format === 'pdf') download(await this.pdf(list), `${name}.pdf`);
       else if (format === 'svg') download(new Blob([this.svg(list, sheet).svg], { type: 'image/svg+xml' }), `${name}.svg`);
-      else if (format === 'excalidraw') download(json(toExcalidraw(list, { get: k => app.store.get(k), imageOf: el => app.sync.images.get(el.style.image), textOf: el => app.titleOf(el) })), `${name}.excalidraw`);
+      else if (format === 'excalidraw') download(json(toExcalidraw(list, { get: k => app.store.get(k), imageOf: el => app.sync.images.get(el.style.image), textOf: el => (el.type === 'activity' ? app.activities.asText(el) : app.titleOf(el)) })), `${name}.excalidraw`);
       else download(json({ [MARK]: true, name: app.board?.name ?? '', elements: list, images: this.imagesOf(list) }), `${name}.board.json`);
     } catch (error) { say(t('export.failed'), { bad: true }); }
   }

@@ -2,6 +2,8 @@
 import { isBox, round } from './model.js';
 
 const RAD = Math.PI / 180;
+// Ce qu'on crée se voit et s'écrit au zoom du moment : autour de 100 %, tout garde sa taille ; loin ou près, elle double ou se divise par deux autant de fois qu'il faut.
+export const scaleAt = zoom => (zoom >= 0.35 && zoom <= 2.8 ? 1 : 2 ** Math.round(Math.log2(1 / zoom)));
 export const center = b => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
 export function rotate(p, c, deg) {
   if (!deg) return { x: p.x, y: p.y };
@@ -48,7 +50,7 @@ export function frameOf(el, frames, box = boxOf(el)) {
 const poly = pts => `M${pts.map(p => `${round(p[0])} ${round(p[1])}`).join('L')}Z`;
 const ROUNDED = (w, h, r) => { const q = Math.min(r, w / 2, h / 2); return `M${q} 0H${w - q}Q${w} 0 ${w} ${q}V${h - q}Q${w} ${h} ${w - q} ${h}H${q}Q0 ${h} 0 ${h - q}V${q}Q0 0 ${q} 0Z`; };
 const SHAPE_PATHS = {
-  rect: (w, h) => ROUNDED(w, h, 3),
+  rect: (w, h) => ROUNDED(w, h, Math.min(3, Math.min(w, h) * 0.08)),
   round: (w, h) => ROUNDED(w, h, Math.min(w, h) / 3),
   ellipse: (w, h) => `M0 ${h / 2}A${w / 2} ${h / 2} 0 1 1 ${w} ${h / 2}A${w / 2} ${h / 2} 0 1 1 0 ${h / 2}Z`,
   diamond: (w, h) => poly([[w / 2, 0], [w, h / 2], [w / 2, h], [0, h / 2]]),
@@ -73,7 +75,7 @@ export function textBox(el) {
   if (el.type === 'ui') return { x: 0, y: 0, w: el.w, h: el.h };
   if (el.type === 'text') return { x: 2, y: 2, w: el.w - 4, h: el.h - 4 };
   const [ix, iy] = (el.type === 'shape' && INSETS[el.style.shape]) || [0, 0];
-  const pad = el.type === 'note' ? 12 : 8;
+  const pad = Math.min(el.type === 'note' ? 12 : 8, Math.min(el.w, el.h) * 0.2); // une toute petite forme garde de la place pour son texte
   const top = el.type === 'shape' && el.style.shape === 'triangle' ? el.h * iy : Math.max(pad, el.h * iy);
   const signed = el.type === 'note' && el.by && el.h >= 110; // le nom de l'auteur est écrit en bas de la note
   const bottom = signed ? 24 : el.type === 'shape' && el.style.shape === 'triangle' ? pad : top;
@@ -133,8 +135,9 @@ export function lineEnds(line, get) {
   return [end(a, f1, c2, line.style.s1), end(b, f2, c1, line.style.s2)];
 }
 
-const STUB = 24;
-function elbowPoints(e1, e2) {
+// Ce qu'un connecteur coudé garde de droit à chaque bout ; à la mesure du trait quand il a été tracé de très près ou de très loin.
+const stubOf = (width = 2) => (width < 1 ? width * 12 : Math.max(24, width));
+function elbowPoints(e1, e2, STUB) {
   const a = { x: e1.p.x + e1.d[0] * STUB, y: e1.p.y + e1.d[1] * STUB };
   const b = { x: e2.p.x + e2.d[0] * STUB, y: e2.p.y + e2.d[1] * STUB };
   const h1 = e1.d[0] !== 0;
@@ -147,7 +150,7 @@ function elbowPoints(e1, e2) {
     const along = h1 ? (b.x - a.x) * e1.d[0] >= 0 && (a.y - b.y) * e2.d[1] >= 0 : (b.y - a.y) * e1.d[1] >= 0 && (a.x - b.x) * e2.d[0] >= 0;
     mid = [along ? corner : (h1 ? { x: a.x, y: b.y } : { x: b.x, y: a.y })];
   }
-  return simplify([e1.p, a, ...mid, b, e2.p]);
+  return simplify([e1.p, a, ...mid, b, e2.p], Math.min(0.5, STUB / 48));
 }
 function parallel(a, b, d1, d2, main, cross) {
   const at = (m, c) => ({ [main]: m, [cross]: c });
@@ -156,13 +159,13 @@ function parallel(a, b, d1, d2, main, cross) {
   const c = (a[cross] + b[cross]) / 2;
   return [at(a[main], c), at(b[main], c)];
 }
-function simplify(points) {
+function simplify(points, near) {
   const out = [];
   for (const p of points) {
     const q = out[out.length - 1];
-    if (q && Math.abs(q.x - p.x) < 0.5 && Math.abs(q.y - p.y) < 0.5) continue;
+    if (q && Math.abs(q.x - p.x) < near && Math.abs(q.y - p.y) < near) continue;
     const r = out[out.length - 2];
-    if (r && ((Math.abs(r.x - q.x) < 0.5 && Math.abs(q.x - p.x) < 0.5) || (Math.abs(r.y - q.y) < 0.5 && Math.abs(q.y - p.y) < 0.5))) out.pop();
+    if (r && ((Math.abs(r.x - q.x) < near && Math.abs(q.x - p.x) < near) || (Math.abs(r.y - q.y) < near && Math.abs(q.y - p.y) < near))) out.pop();
     out.push(p);
   }
   return out;
@@ -194,12 +197,13 @@ function middle(pts) {
 export function linePath(line, get) {
   const [e1, e2] = lineEnds(line, get);
   const route = line.style.route ?? 'elbow';
+  const stub = stubOf(line.style.width);
   let d;
   let mid;
   let near = [e2.p, e1.p];
   let points = [e1.p, e2.p];
   if (route === 'curve') {
-    const k = Math.max(40, Math.hypot(e2.p.x - e1.p.x, e2.p.y - e1.p.y) * 0.4);
+    const k = Math.max(stub * 5 / 3, Math.hypot(e2.p.x - e1.p.x, e2.p.y - e1.p.y) * 0.4);
     const c1 = { x: e1.p.x + e1.d[0] * k, y: e1.p.y + e1.d[1] * k };
     const c2 = { x: e2.p.x + e2.d[0] * k, y: e2.p.y + e2.d[1] * k };
     d = `M${P(e1.p)}C${P(c1)} ${P(c2)} ${P(e2.p)}`;
@@ -210,8 +214,8 @@ export function linePath(line, get) {
     d = `M${P(e1.p)}L${P(e2.p)}`;
     mid = middle(points);
   } else {
-    points = elbowPoints(e1, e2);
-    d = roundedPath(points);
+    points = elbowPoints(e1, e2, stub);
+    d = roundedPath(points, stub * 10 / 24);
     mid = middle(points);
     near = [points[1] ?? e2.p, points[points.length - 2] ?? e1.p];
   }
@@ -220,7 +224,7 @@ export function linePath(line, get) {
 }
 // Le tracé d'une pointe : `kind` vaut 'arrow', 'triangle', 'dot' ou rien.
 export function capPath(kind, p, [dx, dy], width = 2) {
-  const s = 7 + width * 2.2;
+  const s = width < 1 ? width * 5.7 : 7 + width * 2.2;
   const at = (back, side) => P({ x: p.x - dx * back - dy * side, y: p.y - dy * back + dx * side });
   if (kind === 'arrow') return { d: `M${at(s, s * 0.6)}L${P(p)}L${at(s, -s * 0.6)}`, fill: false };
   if (kind === 'triangle') return { d: `M${P(p)}L${at(s, s * 0.5)}L${at(s, -s * 0.5)}Z`, fill: true };
@@ -230,10 +234,12 @@ export function capPath(kind, p, [dx, dy], width = 2) {
 
 // ---------- crayon ----------
 // Des points bruts [[x, y], …] à l'élément : le tracé est gardé dans le repère de sa boîte (pts, pw, ph), il s'étire donc avec elle.
-export function penFrom(points) {
-  const pts = thin(points);
+// `scale` : l'échelle de scaleAt, pour garder le même détail à l'écran, de près comme de loin.
+export function penFrom(points, scale = 1) {
+  const pts = thin(points, 0.6 * scale);
+  const fine = scale < 1 ? 100 : 10;
   const b = boundsOfPoints(pts.map(([x, y]) => ({ x, y })));
-  return { x: round(b.x), y: round(b.y), w: Math.max(1, round(b.w)), h: Math.max(1, round(b.h)), pts: pts.map(([x, y]) => [Math.round((x - b.x) * 10) / 10, Math.round((y - b.y) * 10) / 10]) };
+  return { x: round(b.x), y: round(b.y), w: Math.max(Math.min(1, scale), round(b.w)), h: Math.max(Math.min(1, scale), round(b.h)), pts: pts.map(([x, y]) => [Math.round((x - b.x) * fine) / fine, Math.round((y - b.y) * fine) / fine]) };
 }
 // Ramer-Douglas-Peucker : la main envoie des centaines de points, le tracé n'en garde que l'utile.
 function thin(points, tolerance = 0.6) {

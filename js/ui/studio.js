@@ -134,7 +134,7 @@ export class Studio {
     const { app } = this;
     const { t, design } = app;
     const locked = app.readOnly ? t('state.readOnlyWhy') : isLocked(el) ? t('why.locked') : null;
-    const look = { text: 'text', shape: 'shape', image: 'image', pen: 'pen', line: 'line', stack: 'stack', ui: 'widget', icon: 'star', note: 'note', card: 'row' }[el.type] ?? 'blank';
+    const look = { text: 'text', shape: 'shape', image: 'image', pen: 'pen', line: 'line', stack: 'stack', ui: 'widget', icon: 'star', note: 'note', card: 'row', activity: 'rapport' }[el.type] ?? 'blank';
     const small = (id, name, label, run, reason = locked) => button({ id: `${id}-${el.key}`, icon: name, label, reason, size: 15, run });
     const eye = small('hide', el.style.hidden ? 'eyeOff' : 'eye', t(el.style.hidden ? 'layer.show' : 'layer.hide'), () => design.hide(el));
     if (el.style.hidden) eye.dataset.keep = '';

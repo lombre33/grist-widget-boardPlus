@@ -51,6 +51,9 @@ export class Pointer {
   }
   begin(e) {
     const { app } = this;
+    // La pastille d'un lien s'ouvre d'un clic, même sous la bordure de la sélection.
+    const link = e.button === 0 && ['select', 'hand'].includes(app.tool) && document.elementsFromPoint(e.clientX, e.clientY).map(n => n.closest('.bp-link')).find(Boolean);
+    if (link) { const el = this.store.get(link.closest('.bp-node').dataset.key); if (el) app.openCard(el); return null; }
     if (e.button === 1 || e.button === 2 || this.space || app.tool === 'hand' || app.mode === 'present') return e.button === 2 ? this.menu(e) : this.pan(e);
     if (e.button !== 0) return null;
     const act = e.target.closest('[data-act]')?.dataset.act;
@@ -168,8 +171,9 @@ export class Pointer {
     const el = this.app.selected()[0];
     this.store.begin();
     const keep = ['image', 'pen', 'icon'].includes(el.type);
+    const whole = el.type === 'activity'; // une activité s'agrandit d'un bloc, sans se déformer
     return { writes: true, move: ev => {
-      const box = resizeBox(el, handle, this.at(ev), { ratio: keep !== ev.shiftKey && handle.length === 2, min: el.type === 'pen' ? 4 : 24 });
+      const box = resizeBox(el, handle, this.at(ev), { ratio: whole || (keep !== ev.shiftKey && handle.length === 2), min: whole ? 90 : (el.type === 'pen' ? 4 : 24) * Math.min(1, this.app.scale) });
       if (el.type === 'text') { const patch = this.app.textBoxFor(el, handle, box); this.store.set(el.key, patch); return; }
       this.store.set(el.key, box);
     }, up: () => this.store.end() };
@@ -190,16 +194,18 @@ export class Pointer {
   box(e, type) {
     const { app } = this;
     const from = this.at(e);
+    const { scale } = app;
+    const least = 8 * Math.min(1, scale);
     this.store.begin();
-    const made = this.store.add({ type, ...from, w: 8, h: 8, z: this.store.topZ() + 1, by: app.me.name, text: type === 'frame' ? app.t('el.frame') : '', color: type === 'shape' ? app.options.shapeColor : 'gray', style: type === 'shape' ? { shape: app.options.shape, fill: app.options.fill } : {} });
+    const made = this.store.add({ type, ...from, w: least, h: least, z: this.store.topZ() + 1, by: app.me.name, text: type === 'frame' ? app.t('el.frame') : '', color: type === 'shape' ? app.options.shapeColor : 'gray', style: type === 'shape' ? { shape: app.options.shape, fill: app.options.fill, ...(scale === 1 ? {} : { width: app.thin(), size: round(14 * scale) }) } : {} });
     const g = { writes: true, moved: false, move: ev => {
       const p = this.at(ev);
       if (Math.hypot(p.x - from.x, p.y - from.y) * app.camera.z > SLOP) g.moved = true;
       if (ev.shiftKey) { const d = Math.max(Math.abs(p.x - from.x), Math.abs(p.y - from.y)); p.x = from.x + d * Math.sign(p.x - from.x || 1); p.y = from.y + d * Math.sign(p.y - from.y || 1); }
       const b = boundsOfPoints([from, p]);
-      this.store.set(made.key, { x: round(b.x), y: round(b.y), w: Math.max(8, round(b.w)), h: Math.max(8, round(b.h)) });
+      this.store.set(made.key, { x: round(b.x), y: round(b.y), w: Math.max(least, round(b.w)), h: Math.max(least, round(b.h)) });
     }, up: () => {
-      if (!g.moved) { const d = type === 'frame' ? [760, 500] : [180, 110]; this.store.set(made.key, { x: round(from.x - d[0] / 2), y: round(from.y - d[1] / 2), w: d[0], h: d[1] }); }
+      if (!g.moved) { const d = (type === 'frame' ? [760, 500] : [180, 110]).map(v => v * scale); this.store.set(made.key, { x: round(from.x - d[0] / 2), y: round(from.y - d[1] / 2), w: d[0], h: d[1] }); }
       this.store.end();
       app.select([made.key]);
       app.setTool('select');
@@ -209,16 +215,17 @@ export class Pointer {
   }
   ink(e, marker) {
     const { app } = this;
+    const { scale } = app;
     const pts = [point(this.at(e))];
-    const style = { width: marker ? 18 : app.options.penWidth, ...(marker ? { marker: true } : {}) };
+    const style = { width: round((marker ? 18 : app.options.penWidth) * scale), ...(marker ? { marker: true } : {}) };
     this.store.begin();
     const made = this.store.add({ type: 'pen', x: pts[0][0], y: pts[0][1], w: 1, h: 1, z: this.store.topZ() + 1, by: app.me.name, color: marker ? app.options.markerColor : app.options.penColor, style });
-    const redraw = () => { const p = penFrom(pts); this.store.set(made.key, { x: p.x, y: p.y, w: p.w, h: p.h, style: { pts: p.pts, pw: p.w, ph: p.h } }); };
+    const redraw = () => { const p = penFrom(pts, scale); this.store.set(made.key, { x: p.x, y: p.y, w: p.w, h: p.h, style: { pts: p.pts, pw: p.w, ph: p.h } }); };
     return { writes: true, move: ev => {
       for (const c of ev.getCoalescedEvents?.() ?? [ev]) pts.push(point(this.at(c)));
       if (ev.shiftKey) pts.splice(1, pts.length - 2);
       redraw();
-    }, up: () => { if (pts.length === 1) pts.push([pts[0][0] + 0.5, pts[0][1] + 0.5]); redraw(); this.store.end(); } };
+    }, up: () => { if (pts.length === 1) pts.push([pts[0][0] + 0.5 * scale, pts[0][1] + 0.5 * scale]); redraw(); this.store.end(); } };
   }
   erase(e) {
     this.store.begin();
@@ -285,6 +292,7 @@ export class Pointer {
     const el = key && this.store.get(key);
     if (!el || (el.type === 'frame' && !document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-part="title"]'))) { if (app.canEdit()) app.addNote(this.at(e)); return; }
     if (el.type === 'card') { app.openCard(el); return; }
+    if (el.type === 'activity') { app.activities.edit(el); return; }
     app.pick(key, true);
     app.editor.start(key);
   }

@@ -81,3 +81,4 @@
 @media (pointer: coarse) and (max-height: 620px) { .bp-studio { left: calc(90px + var(--clear-left)); } }
 @media (max-width: 760px) { .bp-drawer { width: 248px; } .bp-app[data-props="on"] .bp-corner { right: calc(264px + var(--clear-right)); } }
 .bp-groups { display: flex; flex-direction: column; gap: 18px; } .bp-groups h2 { margin: 0; font-size: 14px; }
+.bp-player .bp-link { pointer-events: auto; cursor: pointer; }

@@ -2,7 +2,9 @@
 import { FIELDS, merge, normalize, round, same } from './model.js';
 import { frameOf } from './geometry.js';
 
-export const TABLES = Object.freeze({ boards: 'Board_Boards', elements: 'Board_Elements', images: 'Board_Images', comments: 'Board_Comments', votes: 'Board_Votes', live: 'Board_Live' });
+export const TABLES = Object.freeze({ boards: 'Board_Boards', elements: 'Board_Elements', images: 'Board_Images', comments: 'Board_Comments', votes: 'Board_Votes', live: 'Board_Live', answers: 'Board_Answers' });
+// Les tables ajoutées après la première version : un document qui ne les a pas encore s'ouvre sans elles, et elles se créent, avec accord, quand on en a besoin.
+export const OPTIONAL = Object.freeze([TABLES.answers]);
 export const BOARD_TYPE = 'tableau';
 const text = id => ({ id, type: 'Text' });
 const number = id => ({ id, type: 'Numeric' });
@@ -20,6 +22,7 @@ export const SCHEMA = Object.freeze({
   [TABLES.comments]: [...board, text('Key'), text('ReplyTo'), text('Element'), number('X'), number('Y'), text('Text'), text('Author'), { id: 'CreatedAt', type: 'DateTime:UTC' }, { id: 'Resolved', type: 'Bool' }],
   [TABLES.votes]: [...board, text('Element'), text('Voter')],
   [TABLES.live]: [...board, text('Client'), text('Name'), text('Email'), text('State'), { id: 'Seq', type: 'Int' }, { id: 'SeenAt', type: 'DateTime:UTC' }],
+  [TABLES.answers]: [...board, text('Element'), { id: 'Round', type: 'Int' }, text('Voter'), text('Name'), text('Value'), text('Answer'), number('Elapsed'), { id: 'AnsweredAt', type: 'DateTime:UTC' }],
 });
 // La marque : une table facultative, jamais exigée pour ouvrir un tableau.
 export const BRAND = Object.freeze({ id: 'Board_Brand', columns: [text('Colors'), text('HeadingFont'), text('BodyFont')] });

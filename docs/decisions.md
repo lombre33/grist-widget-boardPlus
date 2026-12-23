@@ -12,6 +12,20 @@ Les choix pris en autonomie le 23/12/2026, avec leur raison. Chacun peut être r
 | Images en texte dans `Board_Images`, réduites | Les pièces jointes demandent un jeton et une politique de sécurité plus ouverte | Le document grossit de 1,4 Mo au plus par image |
 | `BoardKey` en plus de la référence `Board` | Grist vide les références d'une ligne retirée : sans clé, un tableau restauré depuis la corbeille serait vide (mesuré, Grist 1.7.19) | Une colonne de texte de plus |
 | Un style par élément (gras, taille…), pas par mot | Tient dans une note, s'exporte pareil partout | Pas de mot en gras au milieu d'un texte |
+| Cartes mentales lues et écrites sans bibliothèque (XML, zip et Markdown maison, dans `js/core/`) | Le besoin est étroit ; le navigateur sait déjà décompresser ; la règle « aucune bibliothèque » tient | Ce que nos lecteurs ne connaissent pas est compté et laissé de côté |
+| Une carte mentale est faite de formes et de connecteurs ordinaires, pas d'un type à part | Tout le reste (style, vote, tâches, export) marche dessus sans rien de plus ; elle s'exporte depuis n'importe quel dessin relié | L'arbre ne se remet pas en ordre tout seul quand on ajoute une branche |
+| Zoom de 1 % à 1600 %, et la taille de ce qu'on crée suit le zoom hors de 35 à 280 % | Sinon une note posée de loin fait deux points, et de près elle couvre l'écran | Les épaisseurs et tailles ainsi créées ne sont pas dans la liste des choix de la barre |
+| Essais croisés (`test/croise.test.mjs`) : chaque sorte d'élément × chaque opération et chaque format | Demandé par Antoine : une fonction neuve se vérifie avec toutes les précédentes | Une fonction neuve s'ajoute à la liste, sinon elle n'est pas croisée |
 | Hors de Grist, la page montre une démonstration | Essayer avant d'installer | Aucun |
+| Un sondage ou un quiz est un élément (`activity`) ; lancé ou terminé est un réglage du tableau (`act:<clé>`) | « Annuler » ne relance pas un sondage, et une copie repart sans réponses | Un réglage reste quand l'élément est supprimé (sans effet) |
+| Les réponses ont leur table, `Board_Answers`, créée au premier lancement dans les documents d'avant la 0.3.0 | Elles s'exploitent dans Grist, et un ancien document s'ouvre sans rien demander | Une septième table |
+| Le temps d'un quiz se compte sur chaque poste, depuis l'instant où il voit le lancement | Les horloges des postes diffèrent, et le direct met une à deux secondes | La fin ne tombe pas à la même seconde pour tous |
+| Pas d'anonymat promis | L'historique de Grist garde l'auteur de chaque écriture | La fenêtre le dit à la personne qui prépare le sondage |
+| Design et maquettes (V2) sans aucune dépendance ; si une fonction en exige une un jour, elle sera une extension gérée par la suite, indisponible app seule | Règle d'Antoine du 23/12/2026 | Pas de retrait de fond ni de retouche d'image |
+| La marque (couleurs, polices) appartient à Board+, dans `Board_Brand`, créée avec accord au premier enregistrement | La suite n'a pas de marque commune à lire ; la table se reprendra telle quelle si elle en a une. À confirmer | Une table facultative ; les autres apps ne la voient pas encore |
+| Une variable s'écrit `#Table.Colonne`, comme dans Publipostage+ | Une seule écriture à apprendre dans la suite. À confirmer | Un vrai dièse suivi d'une table et d'une colonne qui existent est lu comme une variable |
+| Pile, composant, lien d'écran et mise en forme sont dans la colonne `Style` (`in`, `master`, `use`, `go`…) | Aucune colonne nouvelle : la V1 ouvre un tableau de la V2 et garde ce qu'elle ne connaît pas | Ces réglages se lisent moins bien dans Grist |
+| Polices du poste, en neuf familles | Rien à télécharger, politique de sécurité inchangée | Le rendu varie un peu d'un poste à l'autre |
+| En lecture, un sondage est vivant, le reste est une copie du tableau | On essaie une maquette avec de vraies réponses, sans risquer de la modifier | Une réponse donnée en lecture compte |
 
 Le format Excalidraw est lu et écrit ; son moteur n'est pas utilisé. tldraw est écarté (licence).
