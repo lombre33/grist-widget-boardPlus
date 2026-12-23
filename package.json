@@ -1,6 +1,6 @@
 {
   "name": "boardplus",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "description": "Board+ : tableau blanc collaboratif pour Grist, dans Grist Factory Suite. Modules ES, aucune bibliothèque, aucune étape de construction.",
@@ -9,6 +9,6 @@
     "version-assets": "node tools/version.mjs",
     "test": "node --test \"test/*.test.mjs\"",
     "test:browser": "node test/browser/run.cjs",
-    "test:grist": "node test/grist/run.cjs"
+    "test:grist": "node test/grist/run.cjs && node test/grist/activity.cjs"
   }
 }

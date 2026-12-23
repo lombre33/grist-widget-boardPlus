@@ -9,6 +9,7 @@ import { isDenied, missingTables } from './grist/port.js';
 import { canHoldLink, isLocked, normalize, round } from './core/model.js';
 import { LINE, sizeOf, textPad, wrap } from './core/textfit.js';
 import { scaleAt } from './core/geometry.js';
+import { OPTION_MAX } from './core/activity.js';
 import { fromTemplate } from './core/templates.js';
 import { Store } from './core/store.js';
 import { Boards } from './grist/boards.js';
@@ -91,7 +92,7 @@ export class App {
     this.emit('state');
   }
   async readModel() { this.model = await this.port.model(); await this.cards.setModel(this.model); }
-  get hasTables() { return missingTables(this.model ?? []).length === 0; }
+  get hasTables() { return missingTables(this.model ?? [], { needed: true }).length === 0; }
   // Les tables de l'app : créées une fois, avec l'accord de la personne.
   async ensureTables() {
     if (!this.model) await this.reload();
@@ -212,7 +213,7 @@ export class App {
     this.emit('extras');
     this.emit('votes');
     this.stage.dataset.background = this.board?.settings?.background ?? 'dots';
-    for (const el of this.store.list()) if (['note', 'card', 'image', 'shape'].includes(el.type) && el.key !== this.editor.key) this.renderer.draw(el.key);
+    for (const el of this.store.list()) if (['note', 'card', 'image', 'shape', 'activity'].includes(el.type) && el.key !== this.editor.key) this.renderer.draw(el.key);
     this.overlay.drawPins();
     this.emit('selection');
     if (this.board?.gone && this.mode !== 'home') { this.leaveGone(); }
@@ -274,7 +275,7 @@ export class App {
     const lines = wrap(el.text, box.w - 4, size, measure, el.style.bold).length;
     return { x: box.x, y: el.y, w: box.w, h: round(lines * size * LINE + textPad(size)), ...(handle === 'se' ? { style: { size } } : {}) };
   }
-  titleOf(el) { return (el.type === 'card' ? this.renderer.cardContent(el).title : el.text).replace(/\s+/g, ' ').trim().slice(0, 120) || this.t(el.type === 'shape' ? `shape.${el.style.shape ?? 'rect'}` : `el.${['note', 'text', 'frame', 'pen', 'line', 'image', 'card'].includes(el.type) ? el.type : 'unknown'}`); }
+  titleOf(el) { return (el.type === 'card' ? this.renderer.cardContent(el).title : el.text).replace(/\s+/g, ' ').trim().slice(0, 120) || this.t(el.type === 'shape' ? `shape.${el.style.shape ?? 'rect'}` : `el.${['note', 'text', 'frame', 'pen', 'line', 'image', 'card', 'activity'].includes(el.type) ? el.type : 'unknown'}`); }
   toggleText(name) { const list = this.selected().filter(el => ['note', 'text', 'shape'].includes(el.type)); if (list.length) this.commands.style({ [name]: list.every(el => el.style[name]) ? undefined : true }, el => list.some(o => o.key === el.key)); this.emit('selection'); }
   async describeImage(el) { const text = await Dialogs.prompt({ title: this.t('do.alt'), label: this.t('do.altLabel'), value: el.text }); if (text !== null) this.store.set(el.key, { text: text.trim() }); }
   get mind() { this.mindWindow ??= new MindWindow(this); return this.mindWindow; }
@@ -302,7 +303,8 @@ export class App {
     const list = this.selected();
     const locked = list.every(isLocked);
     const reason = locked ? t('why.locked') : undefined;
-    return [{ label: t('do.duplicate'), icon: 'copy', key: t('key.duplicate'), reason, run: () => c.duplicate() }, { label: t('do.front'), icon: 'front', key: ']', reason, run: () => c.stack(true) }, { label: t('do.back'), icon: 'back', key: '[', reason, run: () => c.stack(false) }, null,
+    const notes = list.filter(el => ['note', 'text', 'shape'].includes(el.type) && el.text.trim());
+    return [notes.length > 1 && notes.length <= OPTION_MAX ? { label: t('activity.fromNotes'), icon: 'rapport', run: () => this.activities.fromNotes(notes) } : undefined, { label: t('do.duplicate'), icon: 'copy', key: t('key.duplicate'), reason, run: () => c.duplicate() }, { label: t('do.front'), icon: 'front', key: ']', reason, run: () => c.stack(true) }, { label: t('do.back'), icon: 'back', key: '[', reason, run: () => c.stack(false) }, null,
       { label: t(locked ? 'do.unlock' : 'do.lock'), icon: locked ? 'unlock' : 'lock', key: t('key.lock'), run: () => c.lock(!locked) }, ...(list.length === 1 && canHoldLink(list[0]) ? [{ label: t('do.link'), icon: 'link', reason, run: () => this.setLink(list[0]) }] : []), { label: t('do.exportSelection'), icon: 'export', run: () => this.exportMenu([...c.moving(), ...this.sel]) }, null,
       { label: t('do.delete'), icon: 'trash', key: t('key.delete'), danger: true, reason, run: () => c.remove() }];
   }

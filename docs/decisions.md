@@ -17,5 +17,9 @@ Les choix pris en autonomie le 23/12/2026, avec leur raison. Chacun peut être r
 | Zoom de 1 % à 1600 %, et la taille de ce qu'on crée suit le zoom hors de 35 à 280 % | Sinon une note posée de loin fait deux points, et de près elle couvre l'écran | Les épaisseurs et tailles ainsi créées ne sont pas dans la liste des choix de la barre |
 | Essais croisés (`test/croise.test.mjs`) : chaque sorte d'élément × chaque opération et chaque format | Demandé par Antoine : une fonction neuve se vérifie avec toutes les précédentes | Une fonction neuve s'ajoute à la liste, sinon elle n'est pas croisée |
 | Hors de Grist, la page montre une démonstration | Essayer avant d'installer | Aucun |
+| Un sondage ou un quiz est un élément (`activity`) ; lancé ou terminé est un réglage du tableau (`act:<clé>`) | « Annuler » ne relance pas un sondage, et une copie repart sans réponses | Un réglage reste quand l'élément est supprimé (sans effet) |
+| Les réponses ont leur table, `Board_Answers`, créée au premier lancement dans les documents d'avant la 0.3.0 | Elles s'exploitent dans Grist, et un ancien document s'ouvre sans rien demander | Une septième table |
+| Le temps d'un quiz se compte sur chaque poste, depuis l'instant où il voit le lancement | Les horloges des postes diffèrent, et le direct met une à deux secondes | La fin ne tombe pas à la même seconde pour tous |
+| Pas d'anonymat promis | L'historique de Grist garde l'auteur de chaque écriture | La fenêtre le dit à la personne qui prépare le sondage |
 
 Le format Excalidraw est lu et écrit ; son moteur n'est pas utilisé. tldraw est écarté (licence).

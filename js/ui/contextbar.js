@@ -2,6 +2,7 @@
 import { h } from '../../kit/js/dom.js';
 import { extentOf } from '../core/svg.js';
 import { canHoldLink, canHoldText, isLocked } from '../core/model.js';
+import { defOf, isWritten } from '../core/activity.js';
 import { button, divider, refill } from './widgets.js';
 import { closeFloating, openPanel, openMenu } from './menu.js';
 import { caps, dashes, fills, group, routes, shapeIcon, shapes, sizes, swatches, widths } from './styles.js';
@@ -54,6 +55,7 @@ export class ContextBar {
     const parts = [];
     if (single?.type === 'card') parts.push(...this.card(single));
     if (single?.link?.kind === 'url' && canHoldLink(single)) parts.push(button({ id: 'open', icon: 'open', label: t('do.openLink'), run: () => app.openCard(single) }));
+    if (single?.type === 'activity') parts.push(...this.activity(single));
     if (only('shape')) parts.push(this.pop('shape', shapeIcon(all(list, el => el.style.shape) ?? 'rect'), t('style.shape'), () => [shapes(t, all(list, el => el.style.shape), shape => app.commands.style({ shape })), fills(t, all(list, el => el.style.fill), fill => app.commands.style({ fill })), widths(t, all(list, el => el.style.width ?? 2), width => app.commands.style({ width })), dashes(t, all(list, el => el.style.dash), dash => app.commands.style({ dash }))]));
     if (only('line')) parts.push(this.pop('route', all(list, el => el.style.route) ?? 'elbow', t('style.line'), () => [routes(t, all(list, el => el.style.route), route => app.commands.style({ route })), caps(t, 'start', all(list, el => el.style.start), start => app.commands.style({ start })), caps(t, 'end', all(list, el => el.style.end), end => app.commands.style({ end })), widths(t, all(list, el => el.style.width ?? 2), width => app.commands.style({ width })), dashes(t, all(list, el => el.style.dash), dash => app.commands.style({ dash }))]));
     if (only('pen')) parts.push(this.pop('width', 'width', t('style.width'), () => [widths(t, all(list, el => el.style.width), width => app.commands.style({ width }))]));
@@ -96,6 +98,13 @@ export class ContextBar {
     const open = button({ id: 'open', icon: 'open', text: app.t('do.open'), run: () => app.openCard(el) });
     if (el.link?.kind === 'url') return [open, button({ id: 'edit', icon: 'edit', label: app.t('do.nameLink'), run: () => app.editor.start(el.key) })];
     return [open, el.link?.kind === 'row' && el.link.cols?.status && button({ id: 'status', icon: 'task', label: app.t('card.status'), menu: true, run: () => app.statusMenu(el.key) })].filter(Boolean);
+  }
+  activity(el) {
+    const { t, activities } = this.app;
+    const def = defOf(el);
+    if (!def) return [];
+    return [button({ id: 'edit', icon: 'edit', text: t('activity.edit'), run: () => activities.edit(el) }), button({ id: 'answers', icon: 'rapport', label: t('activity.answers'), run: () => activities.results(el.key) }),
+      isWritten(def.kind) && button({ id: 'tonotes', icon: 'note', label: t('activity.toNotes'), run: () => activities.toNotes(el.key) })].filter(Boolean);
   }
   arrange() {
     const { t, commands } = this.app;

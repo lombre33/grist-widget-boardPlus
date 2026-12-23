@@ -170,8 +170,9 @@ export class Pointer {
     const el = this.app.selected()[0];
     this.store.begin();
     const keep = ['image', 'pen'].includes(el.type);
+    const whole = el.type === 'activity'; // une activité s'agrandit d'un bloc, sans se déformer
     return { writes: true, move: ev => {
-      const box = resizeBox(el, handle, this.at(ev), { ratio: keep !== ev.shiftKey && handle.length === 2, min: (el.type === 'pen' ? 4 : 24) * Math.min(1, this.app.scale) });
+      const box = resizeBox(el, handle, this.at(ev), { ratio: whole || (keep !== ev.shiftKey && handle.length === 2), min: whole ? 90 : (el.type === 'pen' ? 4 : 24) * Math.min(1, this.app.scale) });
       if (el.type === 'text') { const patch = this.app.textBoxFor(el, handle, box); this.store.set(el.key, patch); return; }
       this.store.set(el.key, box);
     }, up: () => this.store.end() };
@@ -290,6 +291,7 @@ export class Pointer {
     const el = key && this.store.get(key);
     if (!el || (el.type === 'frame' && !document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-part="title"]'))) { if (app.canEdit()) app.addNote(this.at(e)); return; }
     if (el.type === 'card') { app.openCard(el); return; }
+    if (el.type === 'activity') { app.activities.edit(el); return; }
     app.pick(key, true);
     app.editor.start(key);
   }

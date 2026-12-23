@@ -96,9 +96,10 @@ export class Workshop {
     const { app } = this;
     const { t } = app;
     const reason = app.readOnly ? t('state.readOnlyWhy') : undefined;
-    return [{ title: t('vote.title') }, this.voting ? { label: t('vote.end'), icon: 'check', reason, run: () => this.endVote() } : { label: t('vote.start'), icon: 'vote', reason, run: () => this.startVote() },
+    return [{ label: t('activity.add'), icon: 'rapport', key: 'Q', hint: t('activity.addHint'), reason, run: () => app.activities.create() }, null, { title: t('vote.title') }, this.voting ? { label: t('vote.end'), icon: 'check', reason, run: () => this.endVote() } : { label: t('vote.start'), icon: 'vote', reason, run: () => this.startVote() },
       { label: t('vote.results'), icon: 'rapport', reason: app.sync.votes.length ? undefined : t('vote.none'), run: () => this.results() }, null, ...this.timerMenu(), null,
-      { label: t('call.do'), icon: 'call', hint: t('call.hint'), reason: app.live.peers.length ? undefined : t('call.alone'), run: () => this.call() }];
+      { label: t('call.do'), icon: 'call', hint: t('call.hint'), reason: app.live.peers.length ? undefined : t('call.alone'), run: () => this.call() },
+      { label: t('draw.do'), icon: 'dice', hint: t('draw.hint'), reason: reason ?? (app.live.peers.length ? undefined : t('call.alone')), run: () => app.activities.drawPerson() }];
   }
 
   // ---------- réactions, rassemblement ----------

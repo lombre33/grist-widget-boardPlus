@@ -18,6 +18,7 @@ const KINDS = {
   note: { text: 'Une « note » & <suite>\nsur deux lignes' }, 'note liée': { type: 'note', text: 'Avec lien', link: url }, 'note minuscule': { type: 'note', w: 11.25, h: 11.25, text: 'Vue à 1600 %' }, 'note géante': { type: 'note', w: 23040, h: 23040, text: 'Vue à 1 %' },
   text: { text: 'Titre', style: { size: 32, bold: true } }, shape: { text: 'Forme', style: { shape: 'diamond', fill: 'soft' }, link: url }, 'forme sans texte': { type: 'shape', style: { shape: 'star' } }, frame: { text: 'Cadre', w: 900, h: 700, x: -50, y: -50 },
   pen: { style: { pts: [[0, 0], [30, 20], [60, 5]], pw: 60, ph: 20, width: 4 }, w: 60, h: 20 }, image: { text: 'Un plan', style: { image: 'img1' }, link: url }, card: { text: 'Un lien', link: url }, 'carte de ligne': { type: 'card', link: { kind: 'row', table: 'Tasks', row: 3, as: 'task', name: 'Une tâche' } },
+  sondage: { type: 'activity', w: 360, h: 220, text: 'On y va ?', style: { act: 'poll', options: [{ id: 'a', text: 'Oui' }, { id: 'b', text: 'Non' }] } }, 'nuage de mots': { type: 'activity', w: 360, h: 260, text: 'Un mot ?', style: { act: 'words' } },
   'élément à venir': { type: 'hologram', text: 'futur', style: { beam: 3 } }, 'tourné, verrouillé, groupé': { type: 'shape', text: 'x', rot: 30, group: 'g1', style: { shape: 'rect', locked: true } },
 };
 const make = name => normalize({ key: 'k1', type: name, x: 40, y: 60, by: 'Camille', ...KINDS[name] });

@@ -62,7 +62,7 @@ export class Renderer {
     if (el.type === 'line') { this.line(n, el); return; }
     Object.assign(n.style, { width: `${el.w}px`, height: `${el.h}px`, transform: `translate(${el.x}px, ${el.y}px)${el.rot ? ` rotate(${el.rot}deg)` : ''}` });
     if (this.editing === key) { this.type(n.querySelector('.bp-text'), el); return; }
-    const paint = { note: this.note, text: this.textual, shape: this.shape, frame: this.frame, pen: this.pen, image: this.image, card: this.card }[el.type] ?? this.unknown;
+    const paint = { note: this.note, text: this.textual, shape: this.shape, frame: this.frame, pen: this.pen, image: this.image, card: this.card, activity: this.activity }[el.type] ?? this.unknown;
     paint.call(this, n, el);
     this.badge(n, el);
   }
@@ -100,6 +100,7 @@ export class Renderer {
     n.replaceChildren(data ? h('img', { src: data, alt: el.text, draggable: 'false' }) : h('div', { class: 'bp-image-wait' }, icon('image', 28), this.app.t(data === null ? 'image.missing' : 'image.loading')));
     this.label(n, this.app.t('el.image'), el.text);
   }
+  activity(n, el) { if (!this.app.activities.painter.paint(n, el)) this.unknown(n, el); }
   unknown(n, el) { n.replaceChildren(h('div', { class: 'bp-unknown-text' }, icon('info'), this.app.t('el.unknown'))); this.label(n, this.app.t('el.unknown'), el.type); }
 
   line(n, el) {

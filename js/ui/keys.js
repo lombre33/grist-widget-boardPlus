@@ -58,10 +58,11 @@ export class Keys {
       return true;
     }
     if (k === 'delete' || k === 'backspace') { c.remove(); return true; }
-    if (k === 'enter') { const node = e.target.closest?.('.bp-node'); if (node && !app.sel.has(node.dataset.key)) app.pick(node.dataset.key); const el = app.selected()[0]; if (app.sel.size !== 1) return false; if (el.type === 'card') app.openCard(el); else app.editor.start(el.key); return true; }
+    if (k === 'enter') { const node = e.target.closest?.('.bp-node'); if (node && !app.sel.has(node.dataset.key)) app.pick(node.dataset.key); const el = app.selected()[0]; if (app.sel.size !== 1) return false; if (el.type === 'card') app.openCard(el); else if (el.type === 'activity') app.activities.edit(el); else app.editor.start(el.key); return true; }
     if (k === ']' || k === '[') { c.stack(k === ']'); return true; }
     if (k === '?') { app.help(); return true; }
     if (k === 'i') { app.insert(); return true; }
+    if (k === 'q' && !e.altKey) { app.activities.create(); return true; }
     if (TOOL_KEYS[k] && !e.altKey) { app.setTool(TOOL_KEYS[k]); return true; }
     return false;
   }

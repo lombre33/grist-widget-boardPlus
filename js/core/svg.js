@@ -2,6 +2,8 @@
 import { INK, PALETTE } from './palette.js';
 import { boxOf, capPath, linePath, penPath, shapePath, textBox, union } from './geometry.js';
 import { LINE, sizeOf, wrap } from './textfit.js';
+import { viewOf } from './activity.js';
+import { drawActivity } from './activity-draw.js';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
 const n = v => Math.round(v * 100) / 100;
@@ -31,6 +33,7 @@ const DRAW = {
   frame: el => `<rect width="${el.w}" height="${el.h}" rx="8" fill="${soft(el)}" fill-opacity="0.18" stroke="${strong(el)}" stroke-opacity="0.45"/><text y="-9" font-size="14" font-weight="700" fill="${strong(el)}">${esc(el.text)}</text>`,
   pen: el => `<path d="${penPath(el)}" fill="none" stroke="${el.style.marker ? soft(el) : strong(el)}" stroke-width="${el.style.width ?? 3}" stroke-linecap="round" stroke-linejoin="round"${el.style.marker ? ' stroke-opacity="0.75"' : ''}/>`,
   image(el, c) { const data = c.imageOf(el); return data ? `<image width="${el.w}" height="${el.h}" preserveAspectRatio="xMidYMid slice" href="${esc(data)}"/>` : `<rect width="${el.w}" height="${el.h}" fill="#e6e9ed"/>`; },
+  activity(el, c) { const a = c.activityOf ? c.activityOf(el) : { view: viewOf(el), labels: { kind: '', status: '' } }; return a?.view ? drawActivity(el, a, c.measure, { esc, ink: INK, soft: soft(el), strong: strong(el), textLines: (text, box, style) => textLines(text, box, style, c.measure) }) : ''; },
   card(el, c) {
     const card = c.cardOf(el);
     const box = { x: 12, y: 30, w: el.w - 24, h: el.h - 38 };
@@ -51,7 +54,7 @@ export function extentOf(elements, get) {
   return union(elements.map(el => { if (el.type === 'line') return linePath(el, get).box; const b = boxOf(el); return el.type === 'frame' ? { ...b, y: b.y - 28, h: b.h + 28 } : b; }));
 }
 // `frame` : ne montrer que ce cadre, sans son titre ni marge.
-// options : { get(clé), measure, imageOf(el) -> data:…, cardOf(el) -> { kind, title, lines }, padding, background }
+// options : { get(clé), measure, imageOf(el) -> data:…, cardOf(el) -> { kind, title, lines }, activityOf(el) -> { view, labels }, padding, background }
 export function toSvg(elements, { padding = 32, background = '#ffffff', frame = null, ...c }) {
   const u = frame ?? extentOf(elements, c.get) ?? { x: 0, y: 0, w: 100, h: 100 };
   if (frame) padding = 0;

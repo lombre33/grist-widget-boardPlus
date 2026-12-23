@@ -8,7 +8,7 @@ import { normalize } from '../core/model.js';
 import { icon } from './icons.js';
 import { button, empty, field, say, select } from './widgets.js';
 
-const SOURCES = [['file', 'document'], ['task', 'task'], ['event', 'event'], ['person', 'person'], ['row', 'row'], ['image', 'image'], ['link', 'link']];
+const SOURCES = [['file', 'document'], ['task', 'task'], ['event', 'event'], ['person', 'person'], ['row', 'row'], ['image', 'image'], ['link', 'link'], ['activity', 'rapport']];
 const LIMIT = 200;
 export class InsertWindow {
   constructor(app) { this.app = app; this.source = 'file'; this.tableOf = {}; }
@@ -34,6 +34,7 @@ export class InsertWindow {
     if (source === 'file') this.files();
     else if (source === 'image') this.main.replaceChildren(empty('image', t('insert.image'), t('insert.imageWhy'), button({ text: t('insert.pickImage'), icon: 'import', kind: 'primary', run: () => { this.win.hide(); this.app.files.pick('image'); } })));
     else if (source === 'link') this.link();
+    else if (source === 'activity') this.main.replaceChildren(empty('rapport', t('insert.activity'), t('insert.activityWhy'), button({ text: t('activity.prepare'), icon: 'plus', kind: 'primary', run: () => { this.win.hide(); this.app.activities.create(); } })));
     else this.rows();
   }
   count() {

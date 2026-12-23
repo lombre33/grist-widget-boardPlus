@@ -139,7 +139,7 @@ export class Commands {
     const [dx, dy] = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] }[side];
     const { scale } = this.app;
     const gap = 80 * scale;
-    const card = el.type === 'card' || el.type === 'image' || el.type === 'frame' || el.type === 'text';
+    const card = el.type === 'card' || el.type === 'image' || el.type === 'frame' || el.type === 'text' || el.type === 'activity';
     const base = card ? { type: 'note', w: 180 * scale, h: 180 * scale, color: this.app.options.noteColor, style: {} } : { type: el.type, w: el.w, h: el.h, color: el.color, style: { ...el.style, locked: undefined } };
     const box = { ...base, x: el.x + el.w / 2 - base.w / 2 + dx * (el.w / 2 + base.w / 2 + gap), y: el.y + el.h / 2 - base.h / 2 + dy * (el.h / 2 + base.h / 2 + gap) };
     const busy = b => this.store.list().some(o => o.type !== 'frame' && o.type !== 'line' && Math.abs(boxOf(o).x - b.x) < b.w * 0.6 && Math.abs(boxOf(o).y - b.y) < b.h * 0.6);

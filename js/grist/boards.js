@@ -1,5 +1,5 @@
 // Les tableaux du document : une ligne de `Board_Boards` chacun. Créer, renommer, dupliquer, supprimer.
-import { BOARD_TYPE, fromRow, isOf, parseSettings, pushPlan, TABLES } from '../core/rows.js';
+import { BOARD_TYPE, fromRow, isOf, OPTIONAL, parseSettings, pushPlan, TABLES } from '../core/rows.js';
 import { cloneAll, newKey } from '../core/model.js';
 import { provisionalName } from '../../kit/js/autosave.js';
 
@@ -24,7 +24,8 @@ export class Boards {
   async duplicate(source, name) {
     const rows = (await this.port.rows(TABLES.elements)).filter(r => isOf(r, source));
     const images = (await this.port.rows(TABLES.images)).filter(r => isOf(r, source));
-    const { timer, vote, ...settings } = source.settings;
+    const { timer, vote, draw, ...rest } = source.settings;
+    const settings = Object.fromEntries(Object.entries(rest).filter(([k]) => !k.startsWith('act:'))); // les copies des sondages repartent de zéro
     const board = await this.#add(name, settings);
     const copies = cloneAll(rows.map(fromRow));
     if (copies.length) await this.port.apply(pushPlan(new Map(), copies, board).actions);
@@ -34,8 +35,8 @@ export class Boards {
   // Supprime le tableau et tout ce qui en dépend, en un seul lot (Grist sait l'annuler d'un geste dans l'historique du document).
   async remove(id) {
     const actions = [];
-    for (const table of [TABLES.elements, TABLES.images, TABLES.comments, TABLES.votes, TABLES.live]) {
-      const ids = (await this.port.rows(table)).filter(r => r.Board === id).map(r => r.id);
+    for (const table of [TABLES.elements, TABLES.images, TABLES.comments, TABLES.votes, TABLES.live, TABLES.answers]) {
+      const ids = (await this.port.rows(table).catch(error => { if (OPTIONAL.includes(table)) return []; throw error; })).filter(r => r.Board === id).map(r => r.id);
       if (ids.length) actions.push(['BulkRemoveRecord', table, ids]);
     }
     await this.port.apply([...actions, ['RemoveRecord', TABLES.boards, id]]);
