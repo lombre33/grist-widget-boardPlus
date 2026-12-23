@@ -3,6 +3,7 @@
 // `style` et `link` sont des objets dont les attributs inconnus sont gardés tels quels (règle 3 du guide des apps : préserver l'inconnu).
 import { colorOr } from './palette.js';
 import { mergeText } from './textmerge.js';
+import { mergeSpans } from './rich.js';
 import { viaMoved } from './route.js';
 
 export const TYPES = Object.freeze(['note', 'text', 'shape', 'frame', 'pen', 'line', 'image', 'card', 'activity', 'icon', 'stack', 'ui']);
@@ -75,6 +76,7 @@ export function merge(base, local, remote) {
     else if (f === 'style') out.style = mergeObject(base.style, local.style, remote.style);
     else if (f === 'text') out.text = mergeText(base.text, local.text, remote.text).slice(0, TEXT_MAX);
   }
+  if (base.style?.spans || local.style?.spans || remote.style?.spans) out.style = canon({ ...out.style, spans: mergeSpans(base, local, remote, out.text) }); // la mise en forme de quelques mots suit le texte réuni
   return out;
 }
 

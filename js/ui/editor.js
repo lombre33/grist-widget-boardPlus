@@ -7,6 +7,8 @@ import { follow } from '../core/textmerge.js';
 import { enter, space } from '../core/listing.js';
 import { h } from '../../kit/js/dom.js';
 import { textHeight } from '../core/textfit.js';
+import { dressed, followed, wears } from '../core/rich.js';
+import { richNodes, shownAs } from './rich.js';
 
 export class Editor {
   constructor(app) { this.app = app; this.key = null; this.composing = false; }
@@ -32,7 +34,7 @@ export class Editor {
     this.fits = app.map.fits(el);
     const root = app.map.isTopic(el) && rootOf(app.store.kin, key);
     this.neat = Boolean(root) && isTidy(app.store.kin, root, o => app.store.folded(o));
-    field.textContent = el.text;
+    this.#show(el);
     field.contentEditable = 'plaintext-only';
     if (field.contentEditable !== 'plaintext-only') field.contentEditable = 'true';
     field.spellcheck = true;
@@ -42,6 +44,8 @@ export class Editor {
     field.addEventListener('paste', this.#paste);
     field.addEventListener('blur', this.#blur);
     field.addEventListener('keydown', this.#keydown);
+    document.addEventListener('selectionchange', this.#pick);
+    this.shown = '';
     field.focus({ preventScroll: true });
     const range = document.createRange();
     range.selectNodeContents(field);
@@ -56,6 +60,40 @@ export class Editor {
     if (!el) { this.stop(); return; }
     const text = this.#value();
     this.app.store.update([{ key: this.key, text, ...this.#height(el, text) }]);
+    const now = this.app.store.get(this.key);
+    if (this.composing || (!now?.style.spans && !this.rich)) return;
+    if (shownAs(this.field.childNodes) === shownAs(this.#nodes(now))) { this.worn = JSON.stringify(now.style.spans); this.rich = Boolean(now.style.spans); return; }
+    const marks = this.#selection(); // le navigateur a pu couper ou étendre un mot mis en forme : on remet le texte comme le tableau le garde
+    this.#show(now);
+    this.#mark(marks);
+  };
+  #show(el) { this.rich = Boolean(el.style.spans); this.worn = JSON.stringify(el.style.spans); this.field.replaceChildren(...this.#nodes(el)); }
+  #nodes(el) { const nodes = richNodes(el.text, el.style.spans); return el.style.spans && el.text.endsWith('\n') ? [...nodes, '\n'] : nodes; }
+  // Les mots choisis pendant l'écriture : { key, from, to }, ou null quand rien, ou tout, est choisi (la mise en forme vaut alors pour l'élément entier).
+  picked() {
+    const el = this.key && this.app.store.get(this.key);
+    if (!el || !['note', 'text', 'shape'].includes(el.type)) return null;
+    const [from, to] = this.#selection();
+    return to > from && to - from < el.text.length ? { key: this.key, from, to: Math.min(to, el.text.length) } : null;
+  }
+  wears(mark) { const w = this.picked(); const el = w && this.app.store.get(w.key); return el ? wears(el.text, el.style.spans, w.from, w.to, mark) : undefined; }
+  // Mettre en forme les mots choisis ; une seconde fois le retire.
+  format(mark, value = true) {
+    const w = this.picked();
+    if (!w) return false;
+    this.dress(w.key, w.from, w.to, mark, this.wears(mark) === value ? undefined : value);
+    this.#show(this.app.store.get(w.key));
+    this.#mark([w.from, w.to]);
+    this.app.emit('selection');
+    return true;
+  }
+  dress(key, from, to, mark, value) { const { store } = this.app; const el = store.get(key); if (!el) return; const spans = dressed(el.style.spans, el.text.length, from, to, mark, value); store.set(key, { style: { spans }, ...(el.type === 'text' ? { h: textHeight({ ...el, style: { ...el.style, spans } }, measure) } : {}) }); }
+  // La barre suit les mots choisis : elle n'est refaite que si ce qu'elle montre change.
+  #pick = () => {
+    if (!this.key || this.composing) return;
+    const w = this.picked();
+    const now = w ? JSON.stringify([w, 'b', 'i', 's', 'c', 'u'].map(k => (k === w ? 1 : this.wears(k) ?? 0))) : '';
+    if (now !== this.shown) { this.shown = now; this.app.contextbar.render(); }
   };
   // Un accent ou un idéogramme en train de se composer : rien ne touche au texte avant la fin.
   #compose = event => { this.composing = event.type === 'compositionstart'; };
@@ -65,10 +103,10 @@ export class Editor {
     const el = this.app.store.get(key);
     if (!el || !field || this.composing) return;
     const now = this.#value();
-    if (el.text === now) return;
+    if (el.text === now && JSON.stringify(el.style.spans) === this.worn) return;
     const focused = document.activeElement === field;
     const marks = focused ? this.#selection().map(at => follow(at, now, el.text)) : null;
-    field.textContent = el.text;
+    this.#show(el);
     if (marks) this.#mark(marks);
   }
   // La sélection en nombre de signes depuis le début, et le chemin inverse.
@@ -78,16 +116,24 @@ export class Editor {
     return range && this.field.contains(range.startContainer) ? [length(range.startContainer, range.startOffset), length(range.endContainer, range.endOffset)] : [0, 0];
   }
   #mark([start, end]) {
-    const text = this.field.firstChild;
-    if (!text) return;
     const range = document.createRange();
-    range.setStart(text, Math.min(start, text.length));
-    range.setEnd(text, Math.min(end, text.length));
+    range.selectNodeContents(this.field);
+    const set = (at, how) => {
+      const walk = document.createTreeWalker(this.field, NodeFilter.SHOW_TEXT);
+      let left = at;
+      for (let node = walk.nextNode(); node; node = walk.nextNode()) { if (left <= node.length) { range[how](node, left); return; } left -= node.length; }
+      if (!this.field.firstChild) return;
+      range.setEnd(this.field, this.field.childNodes.length);
+      if (how === 'setStart') range.collapse(false);
+    };
+    set(end, 'setEnd');
+    set(start, 'setStart');
     getSelection().removeAllRanges();
     getSelection().addRange(range);
   }
   // Un texte libre grandit avec ce qu'on écrit.
-  #height(el, text) {
+  #height(was, text) {
+    const el = was.style.spans ? { ...was, style: { ...was.style, spans: followed(was.style.spans, was.text, text) } } : was;
     if (this.fits) return this.app.map.resized(el, text);
     return el.type === 'text' ? { h: textHeight({ ...el, text }, measure) } : {};
   }
@@ -100,6 +146,8 @@ export class Editor {
   #blur = () => { if (this.key) this.stop(); };
   #keydown = event => {
     event.stopPropagation();
+    const look = (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && { b: 'bold', i: 'italic' }[event.key.toLowerCase()];
+    if (look) { event.preventDefault(); if (!this.format(look[0])) this.app.toggleText(look); return; }
     const single = ['frame', 'line', 'card'].includes(this.app.store.get(this.key)?.type);
     if (event.key === 'Escape' || (event.key === 'Enter' && !event.isComposing && (single || event.ctrlKey || event.metaKey || (!event.shiftKey && this.app.map.isTopic(this.app.store.get(this.key)))))) { event.preventDefault(); this.stop(); this.app.stage.focus({ preventScroll: true }); return; }
     // Dans une liste, Entrée commence l'élément suivant ; « - » puis une espace fait une puce.
@@ -122,6 +170,7 @@ export class Editor {
     if (!key) return;
     this.key = null;
     this.composing = false;
+    document.removeEventListener('selectionchange', this.#pick);
     for (const [type, fn] of [['compositionstart', this.#compose], ['compositionend', this.#compose], ['input', this.#input], ['paste', this.#paste], ['blur', this.#blur], ['keydown', this.#keydown]]) field.removeEventListener(type, fn);
     app.renderer.editing = null;
     const el = app.store.get(key);

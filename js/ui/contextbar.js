@@ -11,6 +11,7 @@ import { hexOr, isScreen, isSheet } from '../core/design.js';
 import { canPreview, SITES, videoOf, watchUrl } from '../core/video.js';
 import { KINDS, listOf } from '../core/listing.js';
 import { slidePanel } from './slides.js';
+import { wordLink } from './rich.js';
 import { isLinked, linkTitle } from './links.js';
 import { canTag, tagsOf } from '../core/tags.js';
 import { canSort, SORTS } from '../core/sorting.js';
@@ -111,7 +112,7 @@ export class ContextBar {
     // Une couleur de la palette remplace la couleur libre choisie dans les réglages.
     const paints = el => !['card', 'image', 'ui', 'stack'].includes(el.type) && !isSheet(el);
     const painted = list.filter(paints);
-    if (painted.length) parts.push(this.pop('color', null, t('style.color'), () => [swatches(t, all(painted, el => (hexOr(el.style.paint) ? null : el.color)), color => app.commands.patch(() => ({ color, style: { paint: undefined } }), paints), !painted.every(el => el.type === 'note'))], all(painted, el => el.color) ?? 'gray'));
+    if (painted.length) parts.push(this.pop('color', null, t('style.color'), () => [swatches(t, app.editing && app.editor.picked() ? app.editor.wears('c') : all(painted, el => (hexOr(el.style.paint) ? null : el.color)), color => { if (!app.editor.format('c', color)) app.commands.patch(() => ({ color, style: { paint: undefined } }), paints); }, !painted.every(el => el.type === 'note'))], all(painted, el => el.color) ?? 'gray'));
     const written = list.filter(el => canHoldText(el) && !['frame', 'line', 'ui'].includes(el.type));
     if (written.length) parts.push(...this.text(written));
     if (single && ['frame', 'image'].includes(single.type)) parts.push(...this.special(single));
@@ -132,14 +133,19 @@ export class ContextBar {
   text(list) {
     const { t, commands } = this.app;
     const kind = el => ['note', 'text', 'shape'].includes(el.type);
-    const flip = name => { const on = all(list, el => Boolean(el.style[name])); return () => { commands.style({ [name]: on ? undefined : true }, kind); this.render(); }; };
+    // En écrivant, avec des mots choisis : la mise en forme ne vaut que pour eux.
+    const { editor } = this.app;
+    const words = this.app.editing && editor.picked();
+    const worn = name => (words ? Boolean(editor.wears(name[0])) : all(list, el => Boolean(el.style[name])));
+    const flip = name => { const on = all(list, el => Boolean(el.style[name])); return () => { if (editor.format(name[0])) return; commands.style({ [name]: on ? undefined : true }, kind); this.render(); }; };
     const size = all(list, el => el.style.size);
     const alignNow = all(list, el => el.style.align) ?? (list[0].type === 'text' ? 'left' : 'center');
     return [divider(), this.pop('size', 'text', t('style.size'), () => [sizes(t, size ?? undefined, s => commands.style({ size: s }, kind), list.every(el => el.type !== 'text')),
       group(t('style.align'), ['left', 'center', 'right'].map(a => button({ icon: `text${a[0].toUpperCase()}${a.slice(1)}`, label: t(`align.${a}`), active: alignNow === a, run: () => { commands.style({ align: a }, kind); closeFloating(); this.render(); } }))),
-      group(t('style.look'), ['italic', 'strike'].map(n => button({ icon: n, label: t(`style.${n}`), active: all(list, el => Boolean(el.style[n])), run: () => { flip(n)(); closeFloating(); } }))),
+      group(t('style.look'), ['italic', 'strike'].map(n => button({ icon: n, label: t(`style.${n}`), active: worn(n), run: () => { flip(n)(); closeFloating(); } }))),
       group(t('style.list'), KINDS.map(k => { const on = all(list, el => listOf(el.text)) === k; return button({ icon: `list${k[0].toUpperCase()}${k.slice(1)}`, label: t(`list.${k}`), active: on, reason: list.some(el => el.text.trim()) ? null : t('list.empty'), run: () => { closeFloating(); commands.makeList(on ? null : k); this.render(); } }); }))]),
-    button({ id: 'bold', icon: 'bold', label: t('style.bold'), key: t('key.bold'), active: all(list, el => Boolean(el.style.bold)), run: flip('bold') })];
+    button({ id: 'bold', icon: 'bold', label: t('style.bold'), key: t('key.bold'), active: worn('bold'), run: flip('bold') }),
+      words && button({ id: 'word-link', icon: 'link', label: t('word.link'), run: n => wordLink(this.app, n, editor.picked() ?? words) })].filter(Boolean);
   }
   special(el) {
     const { app } = this;

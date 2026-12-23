@@ -3,6 +3,7 @@ import { isCalendar } from '../core/calendar.js';
 import { isTable } from '../core/table.js';
 import { boundsOfPoints, boxOf, center, contains, linePath, penFrom, resizeBox, rotate, snap, straighten, union } from '../core/geometry.js';
 import { viaOf } from '../core/route.js';
+import { safeUrl } from '../core/clipboard.js';
 import { linkName } from './commands.js';
 import { isLocked, normalize, round } from '../core/model.js';
 import { marginBox } from '../core/design.js';
@@ -58,13 +59,14 @@ export class Pointer {
   }
   // Sur un rapport vivant, le tableau garde la main pour le clic droit, la molette, l'espace, un autre outil que la flèche et le vote : on annote un rapport comme le reste.
   over(e) { const { app } = this; return Boolean(e.button || this.space || (app.mode !== 'present' && (app.tool !== 'select' || app.workshop.voting))); }
-  spot(e) { const top = document.elementsFromPoint(e.clientX, e.clientY).find(n => n.closest('.bp-node:not([data-type="line"]), .bp-float-bar, .bp-studio, .bp-props')); return top?.closest('.bp-link, .bp-play, .bp-page-show, .bp-fold, .bp-tick, .bp-tab-turn') ?? null; }
+  spot(e) { const top = document.elementsFromPoint(e.clientX, e.clientY).find(n => n.closest('.bp-node:not([data-type="line"]), .bp-float-bar, .bp-studio, .bp-props')); return top?.closest('.bp-word-u, .bp-link, .bp-play, .bp-page-show, .bp-fold, .bp-tick, .bp-tab-turn') ?? null; }
   begin(e) {
     const { app } = this;
     // La pastille d'un lien et le bouton d'une vidéo répondent au premier clic, même sous la bordure de la sélection.
     app.video.stop();
     app.commands.next = null;
     const link = e.button === 0 && ['select', 'hand'].includes(app.tool) && this.spot(e);
+    if (link && link.matches('.bp-word-u') && !link.closest('.bp-editing')) { const url = safeUrl(link.dataset.url); if (url) window.open(url, '_blank', 'noopener,noreferrer'); return null; }
     if (link) { const el = this.store.get(link.closest('.bp-node').dataset.key); if (el && link.matches('.bp-tab-turn')) app.tables.turn(el, link.dataset.act); else if (el && link.matches('.bp-fold')) app.map.toggle(el, null, el.type === 'frame' ? null : link.dataset.side); else if (el && link.matches('.bp-tick')) app.map.check(el, Number(link.dataset.line)); else if (el && link.matches('.bp-page-show')) app.pages.show(el); else if (el) app.openCard(el); return null; }
     if (e.button === 1 || e.button === 2 || this.space || app.tool === 'hand' || app.mode === 'present') return app.presenter.laser.on ? null : e.button === 2 ? this.menu(e) : this.pan(e);
     if (e.button !== 0) return null;

@@ -4,7 +4,8 @@ import { shownText } from './branch.js';
 import { INK, PALETTE, colorFor, initials } from './palette.js';
 import { boxOf, linePath, penPath, textBox, union } from './geometry.js';
 import { capPath, tipAt, tipsOf } from './route.js';
-import { LINE, inFont, sizeOf, wrap } from './textfit.js';
+import { LINE, inFont, sizeOf, wrap, wrapAt } from './textfit.js';
+import { followed, piecesOf, spansOf, widthIn } from './rich.js';
 import { SHADOWS, boxPath, clips, filtersOf, fontStack, gradientLine, gradientOf, hexOr, imagePlace, imageRadius, inkOf, isSheet, leadingOf, opacityOf, outline, shadowOf, sheetOf } from './design.js';
 import { glyph } from './glyphs.js';
 import { uiHex, uiParts } from './uikit.js';
@@ -22,6 +23,23 @@ const FONT = fontStack('system');
 const strong = el => hexOr(el.style.paint, PALETTE[el.color]?.strong ?? INK);
 const soft = el => hexOr(el.style.paint, PALETTE[el.color]?.soft ?? '#ffffff');
 
+// Un texte dont quelques mots ont leur allure : chaque morceau s'écrit à sa place, mesurée ; ainsi l'image et le PDF n'ont rien à deviner.
+function richLines(text, spans, box, { size, bold, italic, strike, color, align = 'left', middle = false, leading = LINE, font = null }, measure) {
+  const widthOf = widthIn(text, spans, size, measure, bold);
+  const lines = wrapAt(text, box.w, widthOf);
+  const top = box.y + (middle ? Math.max(0, (box.h - lines.length * size * leading) / 2) : 0);
+  const hexOfWord = p => (p.c ? PALETTE[p.c].strong : p.u ? PALETTE.blue.strong : color);
+  return lines.map(([from, to], i) => {
+    const w = widthOf(from, to);
+    const x = align === 'center' ? box.x + (box.w - w) / 2 : align === 'right' ? box.x + box.w - w : box.x;
+    const y = top + (i + 0.5) * size * leading + size * 0.35;
+    return piecesOf(text, spans, from, to).filter(p => p.text.trim()).map(p => {
+      const lead = p.text.length - p.text.trimStart().length;
+      const drawn = [(strike || p.s) && 'line-through', p.u && 'underline'].filter(Boolean).join(' ');
+      return `<text x="${n(x + widthOf(from, p.from + lead))}" y="${n(y)}" font-size="${size}"${font ? ` font-family="${esc(fontStack(font))}"` : ''} fill="${hexOfWord(p)}"${bold || p.b ? ' font-weight="700"' : ''}${italic || p.i ? ' font-style="italic"' : ''}${drawn ? ` text-decoration="${drawn}"` : ''}>${esc(p.text.trim())}</text>`;
+    }).join('');
+  }).join('');
+}
 function textLines(text, box, { size, bold, italic, strike, color, align = 'left', middle = false, leading = LINE, font = null }, measure) {
   if (!text) return '';
   const lines = wrap(text, box.w, size, measure, bold);
@@ -31,7 +49,7 @@ function textLines(text, box, { size, bold, italic, strike, color, align = 'left
   const spans = lines.map((l, i) => (l ? `<tspan x="${n(x)}" y="${n(top + (i + 0.5) * size * leading + size * 0.35)}">${esc(l)}</tspan>` : '')).join('');
   return `<text font-size="${size}"${font ? ` font-family="${esc(fontStack(font))}"` : ''} fill="${color}" text-anchor="${{ left: 'start', center: 'middle', right: 'end' }[align]}"${bold ? ' font-weight="700"' : ''}${italic ? ' font-style="italic"' : ''}${strike ? ' text-decoration="line-through"' : ''}>${spans}</text>`;
 }
-const styleText = (el, measure, extra) => { const box = textBox(el); return textLines(shownText(el.text), box, { size: sizeOf(el, box, measure), bold: el.style.bold, italic: el.style.italic, strike: el.style.strike, align: el.style.align, leading: leadingOf(el), font: el.style.font, ...extra, color: inkOf(el) ?? extra?.color ?? INK }, inFont(measure, el)); };
+const styleText = (el, measure, extra) => { const box = textBox(el); const text = shownText(el.text); const spans = el.style.spans && spansOf(followed(el.style.spans, el.text, text), text.length); return (spans?.length ? richLines.bind(null, text, spans) : textLines.bind(null, text))(box, { size: sizeOf(el, box, measure), bold: el.style.bold, italic: el.style.italic, strike: el.style.strike, align: el.style.align, leading: leadingOf(el), font: el.style.font, ...extra, color: inkOf(el) ?? extra?.color ?? INK }, inFont(measure, el)); };
 // Un remplissage : le dégradé de l'élément s'il en a un (déclaré une fois dans <defs>), sinon la couleur donnée.
 function paintOf(el, c, plain) {
   const g = gradientOf(el);

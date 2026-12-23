@@ -549,6 +549,7 @@ require('./ux.cjs')(test);
 require('./calendrier.cjs')(test);
 require('./tables.cjs')(test);
 require('./etiquettes.cjs')(test);
+require('./mots.cjs')(test);
 require('./liens.cjs')(test);
 require('./connecteurs.cjs')(test);
 require('./paroles.cjs')(test);

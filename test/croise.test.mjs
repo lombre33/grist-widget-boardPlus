@@ -18,6 +18,7 @@ import { born, HIDDEN, veil, veils } from '../js/core/session.js';
 import { isReport } from '../js/core/report.js';
 import { Store } from '../js/core/store.js';
 import { dress, lookOf } from '../js/core/look.js';
+import { dressed } from '../js/core/rich.js';
 import { canTag, dims, marked, tagged } from '../js/core/tags.js';
 import { Pdf } from '../js/core/pdf.js';
 import { closeFonts } from '../js/core/pdf-fonts.js';
@@ -77,6 +78,16 @@ const OPERATIONS = {
     s.update([{ key: 'k1', link: { kind: 'board', key: 'ailleurs' } }]); assert.equal(cloneAll([s.get('k1')])[0].link.key, 'ailleurs');
     assert.deepEqual(fromRow({ id: 1, ...toRow(s.get('k1')) }), s.get('k1'));
     toSvg(s.list(), { get: getter(s.list()), measure: estimate, ...sinks });
+  },
+  'quelques mots en gras, puis écrire avant et exporter'(list) {
+    const s = new Store(); s.load(list); const el = s.get('k1');
+    if (!['note', 'text', 'shape'].includes(el.type)) return;
+    s.set('k1', { text: 'Relire <budget> demain' }); s.set('k1', { style: { spans: dressed(undefined, 22, 7, 15, 'b', true) } }); s.set('k1', { text: 'Bien Relire <budget> demain' });
+    assert.deepEqual(s.get('k1').style.spans, [{ a: 12, z: 20, b: true }]);
+    assert.deepEqual(fromRow({ id: 1, ...toRow(s.get('k1')) }), s.get('k1'));
+    const { svg } = toSvg(s.list(), { get: getter(s.list()), measure: estimate, ...sinks });
+    assert.ok(!svg.includes('<budget>'));
+    s.undo(); s.undo(); s.undo(); assert.deepEqual(s.get('k1'), el);
   },
   'étiqueter, marquer, filtrer, exporter'(list) {
     const s = new Store(); s.load(list); const el = s.get('k1');

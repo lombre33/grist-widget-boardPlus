@@ -8,6 +8,7 @@ import { clipPolygon, cssFilter, fontStack, gradientLine, gradientOf, hexOr, ima
 import { glyph } from '../core/glyphs.js';
 import { uiParts } from '../core/uikit.js';
 import { isLinked, linkTitle } from './links.js';
+import { richNodes } from './rich.js';
 import { canHoldLink, isKnown } from '../core/model.js';
 import { boxLines, hasBoxes, heldBy, isShutOn, sidesOf, tucked, unitOf } from '../core/branch.js';
 import { canPicture, pageOf, SITES, videoOf } from '../core/video.js';
@@ -166,9 +167,17 @@ export class Renderer {
     if (el.type !== 'frame') Object.assign(node.parentElement.style, { left: `${box.x}px`, top: `${box.y}px`, width: `${box.w}px`, height: `${box.h}px`, color: el.type === 'ui' ? '' : inkOf(el) ?? '' });
     return node;
   }
-  // Une ligne « [ ] » se montre en case ; en écrivant, le texte redevient tel qu'il est.
-  boxes(text) { return boxLines(text).flatMap((l, i) => [i ? '\n' : '', ...(l.box ? [l.lead, h('button', { type: 'button', tabindex: -1, class: 'bp-tick', dataset: { line: i }, role: 'checkbox', 'aria-checked': String(l.on), 'aria-label': l.text }, l.on ? '☑' : '☐'), l.on ? h('s', null, ` ${l.text}`) : ` ${l.text}`] : [l.text])]); }
-  textIn(el) { const t = h('div', { class: 'bp-text' }, hasBoxes(el.text) ? this.boxes(el.text) : el.text); const wrap = h('div', { class: 'bp-textbox' }, t); this.type(t, el); return wrap; }
+  // Une ligne « [ ] » se montre en case ; en écrivant, le texte redevient tel qu'il est. Le texte d'une ligne en est toujours la fin : quelques mots mis en forme y gardent leur place.
+  boxes(text, spans) {
+    let at = 0;
+    return boxLines(text).flatMap((l, i) => {
+      const end = at + text.split('\n')[i].length;
+      const words = richNodes(text, spans, end - l.text.length, end);
+      at = end + 1;
+      return [i ? '\n' : '', ...(l.box ? [l.lead, h('button', { type: 'button', tabindex: -1, class: 'bp-tick', dataset: { line: i }, role: 'checkbox', 'aria-checked': String(l.on), 'aria-label': l.text }, l.on ? '☑' : '☐'), l.on ? h('s', null, ' ', words) : ' ', ...(l.on ? [] : words)] : words)];
+    });
+  }
+  textIn(el) { const t = h('div', { class: 'bp-text' }, hasBoxes(el.text) ? this.boxes(el.text, el.style.spans) : richNodes(el.text, el.style.spans)); const wrap = h('div', { class: 'bp-textbox' }, t); this.type(t, el); return wrap; }
   label(n, word, text) { n.setAttribute('aria-label', text ? `${word} : ${text}` : word); }
 
   note(n, el) { n.replaceChildren(this.textIn(el), ...(el.by && el.h >= 110 ? [h('span', { class: 'bp-by' }, el.by)] : [])); this.label(n, this.app.t('el.note'), el.text); }

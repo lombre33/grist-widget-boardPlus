@@ -162,3 +162,5 @@
 .bp-cap-open { fill: var(--bp-canvas); } .bp-icon .bp-cap-full { fill: currentColor; } .bp-icon .bp-cap-hole { fill: var(--surface); }
 .bp-endtext { position: absolute; top: 0; left: 0; width: max-content; color: var(--text); font-size: 11px; line-height: 14px; pointer-events: none; } .bp-tip-fields { display: flex; gap: 6px; } .bp-tip-fields .bp-input { width: 0; flex: 1; }
 @media (pointer: coarse) { .bp-bend::after { inset: -13px; } }
+/* ---------- quelques mots mis en forme ---------- */
+.bp-word-b { font-weight: 700; } .bp-word-i { font-style: italic; } .bp-word-s { text-decoration: line-through; } .bp-word-c { color: var(--c-strong); } .bp-node[data-type="text"] .bp-word-c, .bp-node[data-type="text"] .bp-word-u { color: var(--c-line); } .bp-word-u { color: var(--c-strong); text-decoration: underline; cursor: pointer; pointer-events: auto; } .bp-word-u.bp-word-s { text-decoration: underline line-through; }

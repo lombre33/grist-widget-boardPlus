@@ -1,6 +1,7 @@
 // L'état du tableau ouvert : ses éléments, l'annulation et les abonnés. Sans DOM ni Grist. Tout changement de la personne passe par une transaction (`run`, ou `begin` … `end` pour un
 // geste) ; ce qui vient de Grist passe par `applyRemote`, qui n'entre jamais dans la pile d'annulation.
 import { canon, diff, merge, normalize, round, same } from './model.js';
+import { followed } from './rich.js';
 import { foldState, hiddenOf, kinship } from './branch.js';
 import { awayOf } from './hide.js';
 import { mergeText } from './textmerge.js';
@@ -96,6 +97,7 @@ export class Store {
         const next = { ...el, ...patch, key };
         for (const f of PLACE) next[f] = Number.isFinite(next[f]) ? round(next[f]) : el[f]; // la précision gardée par Grist ; un calcul raté ne rend jamais un élément impossible à placer
         if (patch.style) next.style = canon({ ...el.style, ...patch.style });
+        if (next.text !== el.text && el.style.spans && !Object.hasOwn(patch.style ?? {}, 'spans')) next.style = canon({ ...next.style, spans: followed(el.style.spans, el.text, next.text) });
         if (patch.link) next.link = canon(patch.link);
         if (same(next, el)) continue;
         this.#remember(key);

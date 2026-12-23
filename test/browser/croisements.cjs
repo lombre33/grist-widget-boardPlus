@@ -110,6 +110,7 @@ const ACTIONS = {
   'dupliqué': key('Control+d'),
   'copié, collé': async t => { await t.page.evaluate(() => { const d = new DataTransfer(); document.dispatchEvent(new ClipboardEvent('copy', { clipboardData: d, bubbles: true, cancelable: true })); document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }); await clip(t); },
   'étiqueté et marqué, puis filtré': async t => { await t.page.keyboard.press('#'); const box = t.page.locator('.bp-tag-list'); if (!(await box.count())) return; await t.page.keyboard.type('Urgent'); await t.page.keyboard.press('Enter'); await t.page.locator('.bp-mark-tiles .bp-tile').first().click(); await esc(t); await t.page.click('[data-id="filter"]'); await t.page.locator('.bp-menu-item').first().click(); await esc(t); },
+  'quelques mots en gras et en couleur': async t => { await t.page.keyboard.press('Enter'); if (!(await t.page.locator('.bp-editing').count())) return; await t.page.keyboard.press('End'); await t.page.keyboard.type(' et puis'); for (let i = 0; i < 4; i++) await t.page.keyboard.press('Shift+ArrowLeft'); await t.page.keyboard.press('Control+b'); await t.page.keyboard.press('Control+i'); await t.page.keyboard.press('ArrowRight'); await t.page.keyboard.type(' fin'); await t.page.keyboard.press('Escape'); },
   'gras, italique': key('Control+b', 'Control+i'),
   'couleur': bar('color', '.bp-panel .bp-tile:not([aria-pressed="true"])'),
   'forme changée': bar('shape', '.bp-panel .bp-tile:not([aria-pressed="true"])'),
