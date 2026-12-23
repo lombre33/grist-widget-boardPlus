@@ -107,6 +107,7 @@ export function cloneAll(list, { dx = 0, dy = 0, by = '', zFrom = 0, endpoint = 
     const copy = normalize({ ...structuredClone(el), key: keys.get(el.key), x: el.x + dx, y: el.y + dy, z: zFrom + i + 1, by: by || el.by });
     if (el.group) { if (!groups.has(el.group)) groups.set(el.group, newKey()); copy.group = groups.get(el.group); }
     copy.style = follow(copy.style);
+    if (copy.link?.kind === 'board' && keys.has(copy.link.key)) copy.link = { ...copy.link, key: keys.get(copy.link.key) };
     if (el.type === 'line') {
       for (const [end, point] of [['from', 'p1'], ['to', 'p2']]) {
         const free = copy.style[point] ?? endpoint?.(el, end);

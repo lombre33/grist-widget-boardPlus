@@ -46,6 +46,13 @@ export class Presenter {
     for (const [key, n] of this.app.renderer.nodes) { const o = this.app.store.get(key); n.classList.toggle('bp-aside', Boolean(frame && o && !inFrame(frame, o, k => this.app.store.get(k)))); }
   }
   go(step) { const next = this.index + step; if (next < 0 || next >= this.slides.length) return; this.index = next; this.app.video.stop(); this.show(); }
+  // Un lien du tableau : le cadre visé, ou celui qui contient l'élément visé.
+  goTo(el) {
+    const at = this.slides.findIndex(k => k === el.key || inFrame(this.app.store.get(k), el, o => this.app.store.get(o)));
+    if (at < 0) return false;
+    this.go(at - this.index);
+    return true;
+  }
   show(smooth = true) {
     const { app } = this;
     if (app.mode !== 'present') return;

@@ -6,6 +6,7 @@ import { sizeOf } from '../core/textfit.js';
 import { clipPolygon, cssFilter, fontStack, gradientLine, gradientOf, hexOr, imagePlace, imageRadius, inkOf, isSheet, leadingOf, opacityOf, outline, radiusOf, shadowOf, sheetOf } from '../core/design.js';
 import { glyph } from '../core/glyphs.js';
 import { uiParts } from '../core/uikit.js';
+import { isLinked, linkTitle } from './links.js';
 import { canHoldLink, isKnown } from '../core/model.js';
 import { boxLines, hasBoxes, heldBy, isShutOn, sidesOf, tucked, unitOf } from '../core/branch.js';
 import { canPicture, pageOf, SITES, videoOf } from '../core/video.js';
@@ -317,7 +318,7 @@ export class Renderer {
     this.app.tagging?.badge(n, el);
     const who = canAssign(el) && whoBadge(el, this.app.faces);
     if (who) n.append(who);
-    if (el.link?.kind === 'url' && canHoldLink(el)) n.append(h('button', { type: 'button', tabindex: -1, class: 'bp-link', dataset: { act: 'link' }, title: `${this.app.t('do.openLink')} : ${el.link.url}` }, icon('link', 12)));
+    if (isLinked(el) && canHoldLink(el)) n.append(h('button', { type: 'button', tabindex: -1, class: 'bp-link', dataset: { act: 'link' }, title: linkTitle(this.app, el) }, icon(el.link.kind === 'url' ? 'link' : 'target', 12)));
     const old = el.type === 'image' && staleBadge(this.app, el);
     if (old) n.append(old);
     const total = this.app.workshop?.countOf(el.key) ?? 0;

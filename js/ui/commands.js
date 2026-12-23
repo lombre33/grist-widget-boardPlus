@@ -13,6 +13,7 @@ import { canSort, sortLayout } from '../core/sorting.js';
 import { fromTemplate } from '../core/templates.js';
 import { fromText, pack, unpack } from '../core/clipboard.js';
 import { isFree, linesOf } from '../core/table.js';
+import { dress, lookOf } from '../core/look.js';
 import { say } from './widgets.js';
 
 // Un lien copié ou glissé depuis une page porte son titre : `<a href>titre</a>`. Lu dans un document à part, où rien ne s'exécute ni ne se charge.
@@ -89,6 +90,26 @@ export class Commands {
     this.store.update(this.free.filter(filter).map(el => ({ key: el.key, ...fn(el) })));
   }
   style(style, filter) { this.patch(() => ({ style }), filter); }
+  // Le pinceau : l'allure d'un élément, gardée jusqu'à la suivante, appliquée à toute une sélection.
+  copyLook() {
+    const { t } = this.app;
+    if (this.list.length !== 1) { say(t(this.list.length ? 'look.one' : 'look.pick')); return; }
+    this.look = lookOf(this.list[0]);
+    say(t('look.copied'));
+  }
+  // Rien à appliquer, ou rien n'y changerait : la raison du grisé.
+  lookWhy() {
+    const { t } = this.app;
+    if (!this.look) return t('look.none');
+    return this.free.some(el => { const now = lookOf(el).style; const next = dress(el, this.look); return (next.color && next.color !== el.color) || Object.entries(next.style).some(([k, v]) => JSON.stringify(v) !== JSON.stringify(now[k])); }) ? undefined : t('look.same');
+  }
+  pasteLook() {
+    const { t } = this.app;
+    if (!this.look) { say(t('look.none')); return; }
+    if (!this.free.length) { say(t('look.pick')); return; }
+    this.patch(el => dress(el, this.look));
+    this.app.emit('selection');
+  }
   lock(on) {
     if (!this.#can()) return;
     this.store.update(this.list.map(el => ({ key: el.key, style: { locked: on || undefined } })));

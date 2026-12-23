@@ -10,6 +10,7 @@ import { defOf, isWritten } from '../core/activity.js';
 import { hexOr, isScreen, isSheet } from '../core/design.js';
 import { canPreview, SITES, videoOf, watchUrl } from '../core/video.js';
 import { KINDS, listOf } from '../core/listing.js';
+import { isLinked, linkTitle } from './links.js';
 import { canTag, tagsOf } from '../core/tags.js';
 import { canSort, SORTS } from '../core/sorting.js';
 import { recordButton } from './record.js';
@@ -100,7 +101,7 @@ export class ContextBar {
     const only = type => list.every(el => el.type === type);
     const parts = [];
     if (single?.type === 'card') parts.push(...this.card(single));
-    if (single?.link?.kind === 'url' && canHoldLink(single)) parts.push(button({ id: 'open', icon: 'open', label: t('do.openLink'), run: () => app.openCard(single) }));
+    if (isLinked(single) && canHoldLink(single)) parts.push(button({ id: 'open', icon: 'open', label: linkTitle(app, single), run: () => app.openCard(single) }));
     if (single?.type === 'activity') parts.push(...this.activity(single));
     if (single && app.map.isTopic(single)) parts.push(...this.topic(single));
     if (only('shape')) parts.push(this.pop('shape', shapeIcon(all(list, el => el.style.shape) ?? 'rect'), t('style.shape'), () => [shapes(t, all(list, el => el.style.shape), shape => app.commands.style({ shape })), fills(t, all(list, el => el.style.fill), fill => app.commands.style({ fill })), widths(t, all(list, el => el.style.width ?? 2), width => app.commands.style({ width })), dashes(t, all(list, el => el.style.dash), dash => app.commands.style({ dash }))]));

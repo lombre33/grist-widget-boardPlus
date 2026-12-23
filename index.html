@@ -11,7 +11,7 @@
      connect-src : docs.getgrist.com et grist.numerique.gouv.fr, pour lire la photo d'une personne et déposer un PDF dans une cellule « Pièces jointes », avec le jeton que Grist donne ; les polices libres de l'extension « Polices libres » (extensions/polices/), la même adresse que Publipostage+, chaque fichier vérifié par son empreinte.
      frame-src https: : un cadre peut montrer n'importe quel site, pour l'aperçu d'un lien (js/ui/pages.js, accord du porteur, exception à S3) : au clic, sans script, sans
      cookie quand le navigateur le permet. Le même droit sert aux lecteurs de YouTube et de Vimeo hors de la suite (js/ui/video.js). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js 'sha256-1+QbjuslC20tMQkIRpxeHjRGPAjYeuQWNusGqpu1s0A='; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://docs.getgrist.com https://grist.numerique.gouv.fr https://cdn.jsdelivr.net/npm/@fontsource/; object-src 'none'; base-uri 'none'; frame-src https:; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js 'sha256-ArlXHrJhdHzs35osJvQRtTdz5yblr99lN8TkR5a2m9w='; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://docs.getgrist.com https://grist.numerique.gouv.fr https://cdn.jsdelivr.net/npm/@fontsource/; object-src 'none'; base-uri 'none'; frame-src https:; form-action 'none'">
 <link rel="icon" href="img/grist-factory-logo.jpg?v=0.26.0" data-sans-marque>
 <link rel="stylesheet" href="kit/css/tokens.css?v=0.26.0">
 <link rel="stylesheet" href="kit/css/windows.css?v=0.26.0">
@@ -58,6 +58,7 @@
     "./js/core/ideas.js": "./js/core/ideas.js?v=0.26.0",
     "./js/core/kanban.js": "./js/core/kanban.js?v=0.26.0",
     "./js/core/listing.js": "./js/core/listing.js?v=0.26.0",
+    "./js/core/look.js": "./js/core/look.js?v=0.26.0",
     "./js/core/merge.js": "./js/core/merge.js?v=0.26.0",
     "./js/core/mindread.js": "./js/core/mindread.js?v=0.26.0",
     "./js/core/mindwrite.js": "./js/core/mindwrite.js?v=0.26.0",
@@ -137,6 +138,7 @@
     "./js/ui/keys.js": "./js/ui/keys.js?v=0.26.0",
     "./js/ui/land.js": "./js/ui/land.js?v=0.26.0",
     "./js/ui/layout.js": "./js/ui/layout.js?v=0.26.0",
+    "./js/ui/links.js": "./js/ui/links.js?v=0.26.0",
     "./js/ui/live-tabs.js": "./js/ui/live-tabs.js?v=0.26.0",
     "./js/ui/making.js": "./js/ui/making.js?v=0.26.0",
     "./js/ui/mapping.js": "./js/ui/mapping.js?v=0.26.0",

@@ -17,6 +17,7 @@ import { pack as writeVersion, restore, unpack as readVersion } from '../js/core
 import { born, HIDDEN, veil, veils } from '../js/core/session.js';
 import { isReport } from '../js/core/report.js';
 import { Store } from '../js/core/store.js';
+import { dress, lookOf } from '../js/core/look.js';
 import { canTag, dims, marked, tagged } from '../js/core/tags.js';
 import { Pdf } from '../js/core/pdf.js';
 import { closeFonts } from '../js/core/pdf-fonts.js';
@@ -61,6 +62,22 @@ const finite = el => { for (const v of [el.x, el.y, el.w, el.h]) assert.ok(Numbe
 const sinks = { imageOf: () => 'data:image/png;base64,AAAA', cardOf: el => ({ ...(isFree(el) ? { free: true } : isLive(el) ? { grid: { ...liveView(el, TASKS, TASK_ROWS, new Map()), count: '1 à 2 sur 2' } } : isKanban(el) ? { kanban: { ...kanbanView(el.link, TASKS, TASK_ROWS, new Map()), title: 'Tasks', none: 'Sans valeur', untitled: 'Sans titre' } } : isCalendar(el) ? { month: monthView(el.link, null, [], new Map(), 'fr') } : isReport(el.link) ? { report: REPORT_VIEW } : {}), kind: 'Carte', title: el.text || el.link?.name || '', face: el.link?.as === 'person' ? { photo: null } : undefined, lines: [], picture: el.link?.kind === 'chart' ? 'data:image/png;base64,AAAA' : null }) };
 
 const OPERATIONS = {
+  'copier la mise en forme sur chaque autre sorte'(list) {
+    const s = new Store(); s.load(list); const look = lookOf(s.get('k1'));
+    for (const name of Object.keys(KINDS)) {
+      const el = make(name); const after = normalize({ ...el, ...dress(el, look), style: { ...el.style, ...dress(el, look).style } });
+      for (const f of ['type', 'text', 'x', 'y', 'w', 'h', 'link', 'from', 'to']) assert.deepEqual(after[f], el[f], `${name} garde ${f}`);
+      for (const k of ['tags', 'who', 'hidden', 'locked', 'mind', 'shape', 'act', 'in', 'pile', 'image', 'pts', 'rows', 'cols']) assert.deepEqual(after.style[k], el.style[k], `${name} garde style.${k}`);
+    }
+    const again = dress(s.get('k1'), look); s.update([{ key: 'k1', ...again }]); assert.deepEqual(s.get('k1'), list.find(el => el.key === 'k1') && normalize(s.get('k1')), 'sur lui-même : rien ne change');
+  },
+  'relié à un élément du tableau, copié seul et avec lui'(list) {
+    const s = new Store(); s.load(list); s.update([{ key: 'k1', link: { kind: 'board', key: 'k1' } }]);
+    const copy = cloneAll(s.list()).find(el => el.type === s.get('k1').type && el.link?.kind === 'board'); assert.equal(copy.link.key, copy.key, 'la copie vise la copie');
+    s.update([{ key: 'k1', link: { kind: 'board', key: 'ailleurs' } }]); assert.equal(cloneAll([s.get('k1')])[0].link.key, 'ailleurs');
+    assert.deepEqual(fromRow({ id: 1, ...toRow(s.get('k1')) }), s.get('k1'));
+    toSvg(s.list(), { get: getter(s.list()), measure: estimate, ...sinks });
+  },
   'étiqueter, marquer, filtrer, exporter'(list) {
     const s = new Store(); s.load(list); const el = s.get('k1');
     s.update([{ key: 'k1', ...tagged(el, 'Urgent <RH>', true) }]); s.update([{ key: 'k1', ...marked(s.get('k1'), 'p1', true) }]);
