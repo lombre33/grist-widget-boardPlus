@@ -1,4 +1,6 @@
 // La caméra : où l'on regarde le tableau. Elle convertit écran ↔ tableau et pose la transformation du monde.
+import { fitView } from '../core/geometry.js';
+
 export const ZOOM = Object.freeze({ min: 0.01, max: 16 });
 // L'échelle inverse des titres de cadre : lisibles de loin, jamais énormes de près.
 const inverse = z => (z < 1 ? Math.min(12, 1 / z) : z > 2 ? 2 / z : 1);
@@ -41,13 +43,10 @@ export class Camera {
     };
     this.anim = requestAnimationFrame(step);
   }
-  fit(box, { max = 1.25, pad = [72, 72, 72, 72], smooth = true } = {}) {
+  fit(box, { max = 1.25, pad = [72, 72, 72, 72], smooth = true, avoid = null } = {}) {
     if (!box) { this.goto(this.rect.width / 2, this.rect.height / 2, 1, smooth); return; }
-    const [t, r, b, l] = pad;
-    const w = Math.max(80, this.rect.width - l - r);
-    const h = Math.max(80, this.rect.height - t - b);
-    const z = Math.max(ZOOM.min, Math.min(max, w / Math.max(1, box.w), h / Math.max(1, box.h)));
-    this.goto(l + w / 2 - (box.x + box.w / 2) * z, t + h / 2 - (box.y + box.h / 2) * z, z, smooth);
+    const at = fitView(this.rect, box, { max: Math.min(max, ZOOM.max), min: ZOOM.min, pad, avoid });
+    this.goto(at.x, at.y, at.z, smooth);
   }
   centerOn(p, z = this.z, smooth = true) { this.goto(this.rect.width / 2 - p.x * z, this.rect.height / 2 - p.y * z, z, smooth); }
 }

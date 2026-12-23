@@ -314,7 +314,7 @@ export class App {
   fit(list = null, smooth = true) {
     const all = list ?? this.store.seen();
     const small = this.camera.rect.width < 760;
-    this.camera.fit(extentOf(all, k => this.store.get(k)), { smooth, max: list?.length === 1 ? Math.max(1.5, this.camera.z) : 1.25, pad: this.pads(small) });
+    this.camera.fit(extentOf(all, k => this.store.get(k)), { smooth, max: list?.length === 1 ? Math.max(1.5, this.camera.z) : 1.25, pad: this.pads(small), avoid: { left: this.zoombar.node.offsetLeft, top: this.zoombar.node.offsetTop } });
   }
   closeMenus() { return closeFloating(); }
   // L'échelle de ce qu'on crée au zoom du moment (js/core/geometry.js).

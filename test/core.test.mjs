@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { merge, normalize, cloneAll, same } from '../js/core/model.js';
 import { Store } from '../js/core/store.js';
 import { fromRow, pullPlan, pushPlan, rowsOf, toRow } from '../js/core/rows.js';
-import { align, boxOf, distribute, frameOf, linePath, penFrom, resizeBox, shapePath, snap } from '../js/core/geometry.js';
+import { align, boxOf, distribute, frameOf, linePath, penFrom, resizeBox, shapePath, snap, fitView } from '../js/core/geometry.js';
 import { estimate, fitSize, wrap } from '../js/core/textfit.js';
 import { fromText, pack, safeUrl, unpack } from '../js/core/clipboard.js';
 import { TEMPLATES, fromTemplate } from '../js/core/templates.js';
@@ -198,4 +198,19 @@ test('annuler devient possible dès la fin du premier changement, et la barre es
   assert.deepEqual(seen, [true, true], 'un geste, un avis');
   s.set('n1', { text: 'b' });
   assert.equal(seen.length, 2, 'rien de changé, rien de dit');
+});
+
+test('tout voir : le coin du zoom reste libre, et sans lui le cadrage est centré', () => {
+  const rect = { width: 700, height: 400 };
+  const avoid = { left: 545, top: 358 };
+  const pad = [60, 24, 24, 64];
+  for (const [w, h] of [[1400, 740], [1100, 1100], [400, 2400], [5000, 300], [100, 100]]) {
+    const box = { x: -30, y: 12, w, h };
+    const at = fitView(rect, box, { pad, avoid });
+    const [left, top, right, bottom] = [at.x + box.x * at.z, at.y + box.y * at.z, at.x + (box.x + w) * at.z, at.y + (box.y + h) * at.z];
+    assert.ok(left >= 63.9 && top >= 59.9 && right <= 676.1 && bottom <= 376.1, `${w} x ${h} : tout se voit`);
+    assert.ok(right <= avoid.left || bottom <= avoid.top, `${w} x ${h} : ${right}, ${bottom}`);
+  }
+  const plain = fitView(rect, { x: 0, y: 0, w: 612, h: 100 }, { pad });
+  assert.deepEqual([plain.x, plain.z], [64, 1]);
 });

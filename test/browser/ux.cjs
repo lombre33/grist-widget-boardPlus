@@ -138,4 +138,32 @@ module.exports = test => {
     await t.page.keyboard.press('Escape');
     assert.ok(apart(await t.box('.bp-context'), await t.box('.bp-corner')));
   });
+  test('tout voir, à 700 x 400 : aucun modèle ne passe sous le zoom, et l\'ellipse de la carte d\'empathie laisse lire les titres', { width: 700, height: 400, theme: 'dark' }, async t => {
+    const names = ['Rétrospective', 'Réunion animée', 'Carte d\'empathie', 'Analyse SWOT'];
+    for (const name of names) {
+      await t.page.keyboard.press('Escape');
+      await t.clear();
+      await t.page.keyboard.press('w');
+      await t.page.locator('#bp-templates .bp-tpl', { hasText: name }).click();
+      await t.page.keyboard.press('Escape');
+      await t.page.keyboard.press('Shift+Digit1');
+      await t.page.waitForTimeout(450);
+      const corner = await t.box('.bp-corner');
+      for (const b of await t.page.locator('.bp-node').evaluateAll(l => l.map(e => e.getBoundingClientRect().toJSON()))) assert.ok(apart(b, corner), `${name} : ${JSON.stringify(b)}`);
+      if (!name.includes('empathie')) continue;
+      const who = await t.box('.bp-node[data-type="shape"]');
+      for (const b of await t.page.locator('.bp-frame-title').evaluateAll(l => l.map(e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().toJSON(); }))) assert.ok(apart(b, who), `titre ${JSON.stringify([b, who])}`);
+      await t.shot('empathie-petit');
+    }
+  });
+  test('commentaire en haut d\'un cadre : la pastille laisse lire le titre', { width: 700, height: 400 }, async t => {
+    const f = await t.box('.bp-node[data-type="frame"]');
+    await t.page.keyboard.press('c');
+    await t.page.mouse.click(f.x + 30, f.y + 5);
+    await t.page.keyboard.type('À revoir');
+    await t.page.getByRole('button', { name: 'Envoyer' }).click();
+    await t.page.waitForSelector('.bp-pin');
+    assert.ok(apart(await t.box('.bp-pin'), await t.box('.bp-frame-title')));
+    await t.shot('pastille-cadre');
+  });
 };
