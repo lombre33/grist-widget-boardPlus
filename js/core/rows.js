@@ -28,7 +28,8 @@ export const SCHEMA = Object.freeze({
 // Le partage de fichiers de la suite pose ses colonnes d'aide sur la table des tableaux et sur les tables qu'il protège. Dans un document partagé, une table qui n'en a pas (ou qui n'existe pas
 // encore) se lit de toute personne du document : on le dit avant d'y écrire.
 export function unguarded(model, id) {
-  const covered = table => Boolean(model?.find(t => t.id === table)?.columns.some(c => /^GFS_(Readers|Lecteurs)$/i.test(c.id)));
+  // la liste des lecteurs, elle, est cachée à qui n'est pas propriétaire
+  const covered = table => Boolean(model?.find(t => t.id === table)?.columns.some(c => /^GFS_(Writers|Ecrivains)$/i.test(c.id)));
   return covered(TABLES.boards) && !covered(id);
 }
 // La marque : une table facultative, jamais exigée pour ouvrir un tableau.
