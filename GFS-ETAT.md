@@ -65,6 +65,7 @@ Rejoué dans une copie jetable de GFS (`82f6d4a`, grist-static, 700 × 400, vrai
 - `actions` · 0.9.0 · Calendar+ : une action « créer des événements » (titre, début, fin, agenda) qu'une autre app puisse demander. D'ici là, dans GFS, des notes ne deviennent pas des événements de Calendar+. Accordée par le porteur le 23/12 : la 003 est attendue.
 - kit · 0.51.0 · `js/gfs-link.js` · `context()` laisse de côté `lecteurs` (absent de `FIXED`) : l'app ne peut pas savoir quels sites GFS joue. L'ajouter, avec l'événement `lecteurs`. D'ici là, Board+ se fie à sa propre déclaration.
 - kit · 0.52.0 · `css/composants.css` · un état enfoncé (`aria-pressed="true"`) pour `.gf-btn`, et une rangée de choix exclusifs : chaque app qui a une barre d'outils l'écrira sinon de son côté.
+- kit · 0.52.0 · `js/dialogs.js` · une confirmation `danger` a le même bouton bleu plein qu'une autre : un rouge dirait que « Supprimer » ne revient pas. Vu sur « Supprimer le tableau ».
 - `actions.importer` · une extension a 8 signes au plus (`EXTENSION_RE`), `.excalidraw` en a 10 : la porter à 12, Board+ déclarera alors ce format à part.
 - autres apps · déclarer `tableau` parmi les types qu'elles acceptent dans `choose`, pour citer un tableau depuis un document ou un projet.
 
