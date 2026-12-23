@@ -5,7 +5,7 @@
     "fr": "Board+",
     "en": "Board+"
   },
-  "version": "0.24.0",
+  "version": "0.26.0",
   "entree": "index.html",
   "tables": {
     "prefixe": "Board_"
@@ -144,8 +144,8 @@
     "jeton": {
       "lectureSeule": true,
       "pourquoi": {
-        "fr": "Montrer sur les cartes la photo des personnes, gardée en pièce jointe dans votre document.",
-        "en": "Show on the cards the photo of each person, kept as an attachment in your document."
+        "fr": "Montrer sur les cartes la photo des personnes, gardée en pièce jointe dans votre document, et lire la liste des fichiers des autres apps sans charger leur contenu entier.",
+        "en": "Show on the cards the photo of each person, kept as an attachment in your document, and read the list of other apps' files without loading their whole content."
       }
     },
     "gristInterne": [
@@ -195,7 +195,7 @@
         "en": "Sized pages (poster, badge, social post), templates, components, and linked screens to click through. No library."
       },
       "icone": "palette",
-      "poids": 96,
+      "poids": 97,
       "dossier": "extensions/design/",
       "pointsEntree": [
         {
@@ -235,7 +235,7 @@
         "en": "Charts from a Grist BI report, placed on a board and kept up to date."
       },
       "icone": "chart",
-      "poids": 1,
+      "poids": 4,
       "dossier": "extensions/graphique/",
       "pointsEntree": [
         {

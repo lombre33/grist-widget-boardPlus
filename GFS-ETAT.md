@@ -1,6 +1,6 @@
 # GFS-ETAT : Board+
 
-Mis à jour le 2026-12-23, pour la 0.23.0 (kit 0.53.0).
+Mis à jour le 2026-12-23, pour la 0.25.0 (kit 0.53.0).
 
 ## Consignes
 - 001 · faite · 0.15.0 · « Télécharger » joué dans une copie jetable de GFS (`8c5ca67`, vrai Grist, 700 × 400) : le ZIP porte le `.json` et le PDF, rien n'est écrit dans le document pendant la fabrication (ni élément, ni date, ni présence)
@@ -8,6 +8,7 @@ Mis à jour le 2026-12-23, pour la 0.23.0 (kit 0.53.0).
 - 003 · lue · aucun code attendu ; `Board_Versions` reste hors de `partage.liees`, comme convenu
 - 004 · faite · 0.21.0 · message envoyé au porteur le 23/12 ; relevé dans « Dépendances : pourquoi celle-là »
 - 005 · faite · 0.21.0 · joué dans une copie jetable de GFS (`1d7af218`, grist-static, 700 × 400, français clair) avec une doublure de Calendar+ (la réception de votre sonde O, qui écrit dans `Calendrier_Events`) : Calendar+ installé depuis la fenêtre des apps, la question des tables, trois événements demandés, deux créés et changés en cartes reliées, un refusé (`GFS_ACCES`) resté en note avec sa raison ; et, avec votre manifeste actuel de Calendar+, le `GFS_REFUSE` dit à la personne. À rejouer avec la vraie Calendar+ après sa 028
+- 006 · faite · 0.25.0 · voir « Fenêtres et liens » ; rien changé dans le code
 
 ### Ce que Board+ garde de différent (002) : au porteur de décider
 - **La fenêtre « Faire participer » et ses cartes** : décidé par le porteur le 23/12 : on garde une touche de couleur par sorte (sondage, quiz…), mais moins. Dans la fenêtre, elle ne reste que sur la pastille de la liste, le filet de la carte et les lettres des réponses ; liste, choix, interrupteurs et boutons sont ceux des autres fenêtres. Sur le tableau, « Lancer » prend la couleur de sa carte.
@@ -17,7 +18,9 @@ Mis à jour le 2026-12-23, pour la 0.23.0 (kit 0.53.0).
 - **Un bouton enfoncé** (`aria-pressed`) : fond `--accent-soft`, le kit n'ayant pas cet état.
 
 ## Changements qui touchent GFS
-- 2026-12-23 · 0.24.0 · **app seule** : droits par tableau, par des règles d'accès que Board+ pose sur ses tables avec l'accord d'un propriétaire (notes « Board+ : droits · »), et, s'il le garde coché, la structure réservée aux propriétaires. Dans GFS, l'entrée du menu est grisée et rien n'est écrit : le partage de la suite décide. Un document réglé ainsi app seule puis ouvert dans GFS : « Activer le partage » laisse ces tables de côté tant que ces règles ne sont pas retirées ; Board+ le dit. Colonnes facultatives : `CreatedBy`, `Readers`, `Writers` (`Board_Boards`), `BoardReaders`, `BoardWriters` (tables liées), `Access` (`Board_Live`)
+- 2026-12-23 · 0.26.0 · **app seule** : droits par tableau, par des règles d'accès que Board+ pose sur ses tables avec l'accord d'un propriétaire (notes « Board+ : droits · »), et, s'il le garde coché, la structure réservée aux propriétaires. Dans GFS, l'entrée du menu est grisée et rien n'est écrit : le partage de la suite décide. Un document réglé ainsi app seule puis ouvert dans GFS : « Activer le partage » laisse ces tables de côté tant que ces règles ne sont pas retirées ; Board+ le dit. Colonnes facultatives : `CreatedBy`, `Readers`, `Writers` (`Board_Boards`), `BoardReaders`, `BoardWriters` (tables liées), `Access` (`Board_Live`)
+- 2026-12-23 · 0.25.0 · fenêtre « Insérer » : pour afficher la liste des fichiers des autres apps, Board+ lit seulement leurs colonnes de nom, de type et de date, par l'API du serveur (`/sql`, une lecture, avec le jeton en lecture seule déjà déclaré), au lieu de charger le contenu de tous les documents par le courtier. Seulement des tables que `lit` nomme, et seulement sur les serveurs que `connect-src` nomme ; sinon, ou si Grist refuse, `fetchTable` comme avant. `gfs.json` : la raison de `permissions.jeton` le dit. **Dites-nous si vous préférez que cela passe par le courtier** (il faudrait pouvoir lire quelques colonnes d'une table)
+- 2026-12-23 · 0.24.0 · une page entière de Grist BI, vivante et filtrable, sur un tableau : lit `BI_Dashboard_Config` et les tables que le rapport nomme, avec les droits déjà déclarés. L'image d'une page de Publipostage+ garde son origine (`Style.page`) et se refait par `GfsLink.fabriquer` (`png`), au clic seulement. `gfs.json` : poids `design` 97, `graphique` 4. Ni table, ni droit, ni adresse de plus. Rejoué dans un vrai Grist 1.7.19 (sans l'extension) et dans une fausse suite (avec) ; **pas rejoué** dans une copie de GFS
 - 2026-12-23 · 0.23.0 · cacher un élément (œil) : interface et `Style` seulement. Ni table, ni droit, ni adresse de plus
 - 2026-12-23 · 0.21.0 · kit 0.53.0 ; `gfs.json` : `actions.demander` (`calendrier`, `evenement.creer`) : **recopier `gfs.json`**, sans quoi la demande est refusée. Dans GFS, des notes choisies, une note lâchée sur un jour du cadre « calendrier » et « Ajouter un événement » passent par `GfsLink.demander`. Toujours une heure de début et une de fin, jamais de journée entière ; un titre de plus de 200 signes part coupé, son texte entier dans `note`. Après `GFS_ECHEC` ou `GFS_INACTIF`, Board+ relit `Calendrier_Events` et reconnaît par leur titre les événements arrivés. App seule, rien ne change. Ni table, ni droit, ni adresse de plus
 - 2026-12-23 · 0.20.0 · interface seulement (bords ombrés de ce qui défile, « Supprimer » dans la barre de la sélection, barre de présentation qui restait affichée, « Annuler » actif dès la première suppression, bandeau du vote jamais caché). Ni table, ni droit, ni adresse de plus.
@@ -100,6 +103,19 @@ Vérifié le 23/12/2026 dans le registre npm (version, date, licence, paquet non
 | `@fontsource/*`, 23 polices (OFL-1.1, Roboto Slab en Apache-2.0), extension `polices` | les polices libres à l'écran et dans le PDF | oui pour les polices du système, qui restent le choix sans l'extension ; un PDF identique partout demande les fichiers | 5.3.0 ; la dernière est la 5.3.1 (06/12/2026), et la 5.3.2 (12/12/2026) pour Inter | **hors règle (c)** : un correctif de retard, comme Publipostage+ ; (a) et (b) tenues. La graisse normale des 23 polices est le même fichier, octet pour octet, dans la dernière version : rien ne changerait à l'écran. Retenu le 23/12 côté Board+, que le porteur peut changer : garder la 5.3.0 et monter le même jour que Publipostage+ ; Board+ attend la consigne de GFS qui donnera la date et la version |
 | pdf.js, le `pdfjs` 1.0.0 de GFS (`pdfjs-dist` 6.5.438, Apache-2.0), extension `pdf` | lit un PDF pour en poser les pages | non : aucun navigateur ne donne les pages d'un PDF à une page web | 6.5.438, 01/11/2026 : la dernière, la copie de GFS | dans la règle |
 
+## Fenêtres et liens
+Tout s'ouvre au clic de la personne, avec `noopener,noreferrer`. **Aucune fenêtre ouverte ne parle avec Board+** : ouvrir l'adresse à sa place suffira.
+
+| Où | Ce que voit la personne | L'adresse | Comment |
+|---|---|---|---|
+| Carte d'un lien, lien posé sur un élément | le site dans un nouvel onglet | venue du tableau (écrite ou collée par une personne) ; `http`, `https` ou `mailto` seulement | `window.open`, `js/ui/windows.js` |
+| Vidéo, « Voir sur YouTube » ou « Voir sur Vimeo » | la vidéo sur son site | composée par l'app à partir du numéro de la vidéo, sur `www.youtube.com` ou `vimeo.com` | `window.open`, `js/ui/contextbar.js` |
+| Vidéo qui ne peut pas se lire sur place (carte tournée, lecteur absent) | la même page | la même | `window.open`, `js/ui/video.js` |
+| Fiche d'une personne | son adresse de courriel | `mailto:`, venue des données du document | lien `target="_blank"`, `js/ui/windows.js` |
+| Fiche d'une ligne, colonne qui porte une adresse web | le site | venue des données du document ; `http`, `https` ou `mailto` seulement | lien `target="_blank"`, `js/ui/record.js` |
+
+Aucun `tel:`. À ne pas perdre avec le droit : les téléchargements (PNG, JPG, PDF, SVG, JSON, carte mentale), faits par un lien `download` vers un `blob:` de la page, sans fenêtre ; l'aperçu d'un site, dans un cadre fermé. Les PDF et les SVG exportés portent des liens, que leur lecteur ouvre, hors de l'app.
+
 ## Sécurité
 - S1 · tenue · politique dans `index.html`
 - S2 · tenue · `default-src 'none'` ; `frame-src https:` (voir S3)
@@ -121,6 +137,8 @@ Vérifié le 23/12/2026 dans le registre npm (version, date, licence, paquet non
 | Aucun fichier d'une autre app | la phrase, « Choisir un fichier » et « Poser un lien web » |
 | Graphique sans l'extension, ou app seule | grisé avec la raison ; dans GFS, « Ajouter l'extension » |
 | Rapport ou graphique retiré | la carte le dit |
+| Page de rapport sans l'extension « Graphique » | chiffres et tableaux vivants ; à la place de chaque graphique, la raison, et « Ajouter l'extension » |
+| Page de Publipostage+ dont la ligne a changé | « À mettre à jour » sur l'image ; app seule, grisé avec la raison |
 | Calendar+ refuse des événements, ou ne sait pas encore les recevoir | « 2 créés, 1 refusé », la raison, les refusées restent des notes prêtes à repartir, « Ouvrir Calendar+ » |
 | Calendar+ met longtemps à répondre | la fenêtre se ferme, le résultat s'annonce |
 | Note glissée sur un calendrier où l'on ne peut pas écrire | le jour s'entoure de rouge, la note revient, la raison est dite |

@@ -32,9 +32,24 @@ function suite() {
     { id: 'Calendrier_Events', columns: [['Agenda', 'Ref:Calendrier_Agendas', { visible: 'Name' }], ['Title', 'Text'], ['Start', 'DateTime:Europe/Paris'], ['End', 'DateTime:Europe/Paris'], ['Place', 'Text'], ['Repeat', 'Text']], rows: say('meetings').map((Title, i) => ({ Agenda: 1, Title, Start: day(i * 9 - 5) + 32400, End: day(i * 9 - 5) + 36000, Place: say('place'), Repeat: '' })) },
     files('FormPlus_Forms', [['FormType', 'Text'], ['Definition', 'Text']], [{ Name: form, FormType: 'formulaire', Definition: JSON.stringify({ vsId: 1, publicUrl: 'https://example.org/form', questions: ask.map((label, i) => ({ id: `q${i}`, kind: 'text', label, writeTable: 'Feedback', writeCol: ['Liked', 'Improve'][i] })) }) }]),
     { id: 'Feedback', columns: [['Liked', 'Text'], ['Improve', 'Text']], rows: say('formSaid').map(([Liked, Improve]) => ({ Liked, Improve })) }, { id: '_grist_Views_section', columns: [['tableRef', 'Int']], rows: [{}] },
-    files('BI_Dashboard_Config', [['ReportType', 'Text'], ['TableId', 'Text'], ['ConfigJSON', 'Text']], [{ Name: say('report'), ReportType: 'rapport', TableId: 'Tasks', ConfigJSON: JSON.stringify([chart('c1', say('chart')[0], 'bar', 'Status', 'Title', 'count'), chart('c2', say('chart')[1], 'pie', 'Assignee', 'Title', 'count'), chart('c3', say('chart')[2], 'kpi', 'Status', 'Title', 'count')]) }]),
+    requests(),
+    files('BI_Dashboard_Config', [['ReportType', 'Text'], ['TableId', 'Text'], ['ConfigJSON', 'Text']], [{ Name: say('report'), ReportType: 'rapport', TableId: 'Tasks', ConfigJSON: JSON.stringify({ currentPageId: 'p1', pages: [{ id: 'p1', name: say('pages')[0], tiles: [chart('c1', say('chart')[0], 'bar', 'Status', 'Title', 'count'), chart('c2', say('chart')[1], 'pie', 'Assignee', 'Title', 'count'), chart('c3', say('chart')[2], 'kpi', 'Status', 'Title', 'count')] }, { id: 'p2', name: say('pages')[1], tiles: board() }] }) }]),
     files('Publipostage_Templates', [['TemplateType', 'Text']], [{ Name: say('letter'), TemplateType: 'document' }, { Name: say('slides'), TemplateType: 'presentation', ModifiedAt: now - 90000 }]),
   ];
+}
+
+// Des demandes, assez nombreuses pour qu'un rapport ait quelque chose à dire ; toujours les mêmes d'une ouverture à l'autre.
+function requests() {
+  const [kinds, sites, states] = [say('kinds'), say('sites'), say('status')];
+  const rows = Array.from({ length: 96 }, (_, i) => ({ Kind: kinds[[0, 1, 0, 2, 3, 0, 1, 2, 0, 1, 3][i % 11]], Site: sites[[0, 1, 0, 2, 3, 0, 1][i % 7]], State: states[i < 70 ? 2 : i % 3], Asked: day((i - 96) * 3), Hours: 2 + ((i * 7 + (i % 5) * 3) % 13), Goal: 6 + (i % 7) }));
+  return { id: 'Requests', columns: [['Kind', 'Text', { label: say('reqCols')[0] }], ['Site', 'Text', { label: say('reqCols')[1] }], ['State', 'Text', { label: say('reqCols')[2] }], ['Asked', 'Date', { label: say('reqCols')[3] }], ['Hours', 'Numeric', { label: say('reqCols')[4] }], ['Goal', 'Numeric', { label: say('reqCols')[5] }]], rows };
+}
+function board() {
+  const names = say('reqTiles');
+  const tile = (id, type, more) => ({ id, type, title: names[Number(id.slice(1)) - 1], table: 'Requests', ...more });
+  return [tile('r1', 'kpi', { measure: 'Hours', aggFn: 'count' }), tile('r2', 'kpi', { measure: 'Hours', aggFn: 'sum', targetColumn: 'Goal' }), tile('r3', 'gauge', { measure: 'Hours', aggFn: 'avg', target: 8 }),
+    tile('r4', 'bar', { dimension: 'Kind', measure: 'Hours', aggFn: 'sum' }), tile('r5', 'line', { dimension: 'Asked.Mois', measure: 'Hours', aggFn: 'sum' }), tile('r6', 'pie', { dimension: 'State', measure: 'Hours', aggFn: 'count' }),
+    tile('r7', 'heatmap', { dimension: 'Site', columnDimension: 'Kind', measure: 'Hours', aggFn: 'sum' }), tile('r8', 'progress', { dimension: 'Site', measure: 'Hours', aggFn: 'sum', targetColumn: 'Goal' }), tile('r9', 'table', { columns: ['Asked', 'Kind', 'Site', 'State', 'Hours'] })];
 }
 
 function scene() {
