@@ -68,7 +68,8 @@ export class Files {
     for (const f of others) await this.importFile(f, at);
   }
   addPdf(file, at = null) { this.pdfWindow ??= new PdfWindow(this.app); return this.pdfWindow.open(file, at); }
-  async addImages(files, at = null) {
+  // `origin` : d'où vient l'image d'une page de Publipostage+, pour la refaire plus tard (js/ui/page-live.js).
+  async addImages(files, at = null, origin = null) {
     const { app } = this;
     const { t } = app;
     const made = [];
@@ -80,7 +81,7 @@ export class Files {
       const key = newKey();
       const k = Math.min(1, 420 / Math.max(img.w, img.h));
       items.push({ key, name: f.name, data: img.data });
-      made.push(normalize({ type: 'image', x, y: 0, w: Math.max(24, img.w * k), h: Math.max(24, img.h * k), text: f.name.replace(/\.\w+$/, ''), style: { image: key }, by: app.me.name }));
+      made.push(normalize({ type: 'image', x, y: 0, w: Math.max(24, img.w * k), h: Math.max(24, img.h * k), text: f.name.replace(/\.\w+$/, ''), style: { image: key, ...(origin ? { page: origin } : {}) }, by: app.me.name }));
       x += img.w * k + 20;
     }
     if (!made.length || !(await this.store(items))) return;
@@ -158,9 +159,9 @@ export class Files {
   svg(list, frame = null) { const { app } = this; return toSvg(list, { frame, get: k => app.store.get(k), measure, imageOf: el => app.sync.images.get(el.style.image), ratioOf: el => app.renderer.ratios.get(el.style.image), dataOf: el => app.cards.data(el.link, app.lang), cardOf: el => app.renderer.cardContent(el), activityOf: el => app.activities.sketch(el) }); }
   // Avant tout dessin : les polices, la vraie proportion des images et les graphiques, même de ce qui n'est jamais passé à l'écran (loin de la vue, ou dans un cadre caché).
   async ready(list) {
-    const { fonts, sync, renderer, charts } = this.app;
+    const { fonts, sync, renderer, charts, reports } = this.app;
     const unseen = [...new Set(list.map(el => el.style.image))].filter(k => k && sync.images.get(k) && !renderer.ratios.has(k));
-    await Promise.all([fonts.ready(list), charts.ready(list), ...unseen.map(async k => { try { const img = await loadImage(sync.images.get(k)); if (img.naturalHeight) renderer.ratios.set(k, img.naturalWidth / img.naturalHeight); } catch (error) { /* une image illisible laisse sa place vide */ } })]);
+    await Promise.all([fonts.ready(list), charts.ready(list), reports.ready(list), ...unseen.map(async k => { try { const img = await loadImage(sync.images.get(k)); if (img.naturalHeight) renderer.ratios.set(k, img.naturalWidth / img.naturalHeight); } catch (error) { /* une image illisible laisse sa place vide */ } })]);
   }
   async paint(list, frame = null) {
     await this.ready(list);

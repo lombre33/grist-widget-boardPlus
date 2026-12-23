@@ -1,4 +1,5 @@
 // Le tableau (ou une sélection) en un fichier SVG autonome, en clair : mêmes tracés et même coupe des lignes qu'à l'écran. Tout texte est échappé, aucune adresse externe.
+import { drawReport } from './report-draw.js';
 import { shownText } from './branch.js';
 import { INK, PALETTE, colorFor, initials } from './palette.js';
 import { boxOf, capPath, linePath, penPath, textBox, union } from './geometry.js';
@@ -80,6 +81,7 @@ const DRAW = {
   card(el, c) {
     const card = c.cardOf(el);
     if (card.month) return drawMonth(el, card.month, { esc, ink: INK, palette: PALETTE });
+    if (card.report) return drawReport(el, card.report, { esc, ink: INK, measure: c.measure });
     const tall = card.poster || card.picture ? Math.max(0, el.h - 38 - 14 * LINE - 14) : 0; // la vignette d'une vidéo ou la capture d'une page, au-dessus de son titre
     const [cx, cy] = [el.w / 2, 30 + tall / 2];
     const view = `x="12" y="30" width="${n(el.w - 24)}" height="${n(tall)}"`;

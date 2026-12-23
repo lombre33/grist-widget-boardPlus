@@ -5,7 +5,7 @@
     "fr": "Board+",
     "en": "Board+"
   },
-  "version": "0.24.0",
+  "version": "0.25.0",
   "entree": "index.html",
   "tables": {
     "prefixe": "Board_"
@@ -195,7 +195,7 @@
         "en": "Sized pages (poster, badge, social post), templates, components, and linked screens to click through. No library."
       },
       "icone": "palette",
-      "poids": 96,
+      "poids": 97,
       "dossier": "extensions/design/",
       "pointsEntree": [
         {
@@ -235,7 +235,7 @@
         "en": "Charts from a Grist BI report, placed on a board and kept up to date."
       },
       "icone": "chart",
-      "poids": 1,
+      "poids": 4,
       "dossier": "extensions/graphique/",
       "pointsEntree": [
         {
