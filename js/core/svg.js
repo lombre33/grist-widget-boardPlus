@@ -9,6 +9,7 @@ import { SHADOWS, boxPath, clips, filtersOf, fontStack, gradientLine, gradientOf
 import { glyph } from './glyphs.js';
 import { uiHex, uiParts } from './uikit.js';
 import { drawMonth } from './calendar.js';
+import { drawView } from './calendar-views.js';
 import { cut, drawFree, drawLive } from './table.js';
 import { drawTags } from './tags.js';
 import { drawKanban } from './kanban.js';
@@ -84,6 +85,7 @@ const DRAW = {
   activity(el, c) { const a = c.activityOf ? c.activityOf(el) : { view: viewOf(el), labels: { kind: '', status: '' } }; return a?.view ? drawActivity(el, a, c.measure, { esc, ink: INK, soft: soft(el), strong: strong(el), textLines: (text, box, style) => textLines(text, box, style, c.measure) }) : ''; },
   card(el, c) {
     const card = c.cardOf(el);
+    if (card.month?.view) return drawView(el, card.month, { esc, ink: INK, palette: PALETTE, measure: c.measure, cut, none: '…' });
     if (card.month) return drawMonth(el, card.month, { esc, ink: INK, palette: PALETTE });
     if (card.grid) return drawLive(el, card.grid, { esc, ink: INK, measure: c.measure });
     if (card.free) return drawFree(el, { esc, ink: INK, wrap, line: LINE, measure: c.measure, textLines: (text, box, style) => textLines(text, box, style, c.measure) });

@@ -11,7 +11,7 @@
      connect-src : docs.getgrist.com et grist.numerique.gouv.fr, pour lire la photo d'une personne et déposer un PDF dans une cellule « Pièces jointes », avec le jeton que Grist donne ; les polices libres de l'extension « Polices libres » (extensions/polices/), la même adresse que Publipostage+, chaque fichier vérifié par son empreinte.
      frame-src https: : un cadre peut montrer n'importe quel site, pour l'aperçu d'un lien (js/ui/pages.js, accord du porteur, exception à S3) : au clic, sans script, sans
      cookie quand le navigateur le permet. Le même droit sert aux lecteurs de YouTube et de Vimeo hors de la suite (js/ui/video.js). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js 'sha256-cUaaawq+knqYIDivl0IkGDlKWWlWXtjMbsQG1y3Ub5Q='; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://docs.getgrist.com https://grist.numerique.gouv.fr https://cdn.jsdelivr.net/npm/@fontsource/; object-src 'none'; base-uri 'none'; frame-src https:; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js 'sha256-oFj61LP9JHKSwokdNpfym5CSZmCuxB1REsUxRHOhvAY='; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://docs.getgrist.com https://grist.numerique.gouv.fr https://cdn.jsdelivr.net/npm/@fontsource/; object-src 'none'; base-uri 'none'; frame-src https:; form-action 'none'">
 <link rel="icon" href="img/grist-factory-logo.jpg?v=0.26.0" data-sans-marque>
 <link rel="stylesheet" href="kit/css/tokens.css?v=0.26.0">
 <link rel="stylesheet" href="kit/css/windows.css?v=0.26.0">
@@ -43,6 +43,7 @@
     "./js/core/activity.js": "./js/core/activity.js?v=0.26.0",
     "./js/core/apps.js": "./js/core/apps.js?v=0.26.0",
     "./js/core/branch.js": "./js/core/branch.js?v=0.26.0",
+    "./js/core/calendar-views.js": "./js/core/calendar-views.js?v=0.26.0",
     "./js/core/calendar.js": "./js/core/calendar.js?v=0.26.0",
     "./js/core/cards.js": "./js/core/cards.js?v=0.26.0",
     "./js/core/clipboard.js": "./js/core/clipboard.js?v=0.26.0",
@@ -122,6 +123,7 @@
     "./js/ui/adding.js": "./js/ui/adding.js?v=0.26.0",
     "./js/ui/apps.js": "./js/ui/apps.js?v=0.26.0",
     "./js/ui/attach.js": "./js/ui/attach.js?v=0.26.0",
+    "./js/ui/calendar-views.js": "./js/ui/calendar-views.js?v=0.26.0",
     "./js/ui/calendar.js": "./js/ui/calendar.js?v=0.26.0",
     "./js/ui/camera.js": "./js/ui/camera.js?v=0.26.0",
     "./js/ui/charts.js": "./js/ui/charts.js?v=0.26.0",

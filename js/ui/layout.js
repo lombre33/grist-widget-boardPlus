@@ -53,7 +53,7 @@ export function buildLayout(app, root) {
   app.faces = new Faces(app);
   app.activities = new Activities(app);
   app.comments = new Comments(app);
-  app.calendars = new Calendars(app);
+  app.calendars = new Calendars(app, measure);
   app.tables = new Tables(app, measure);
   app.kanbans = new Kanbans(app);
   app.tagging = new Tagging(app, measure);

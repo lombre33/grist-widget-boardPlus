@@ -33,7 +33,7 @@ export function eventsBetween(link, table, rows, refs, first, last) {
       const close = end ? dateInput(end.base === 'DateTime' && fin > debut ? fin - 1 : fin, end).slice(0, 10) : text.slice(0, 10); // finir à minuit, c'est finir la veille
       const [from, to] = [text.slice(0, 10), close < text.slice(0, 10) ? text.slice(0, 10) : close];
       if (to < first || from > last) continue;
-      out.push({ row: row.id, title: title ? cellText(row[title.id], title, refs) : '', from, to, time: start.base === 'DateTime' ? text.slice(11) : '', color: agenda && !link.agenda ? colorFor(cellText(row[agenda.id], agenda, refs) || '?') : 'blue', repeats });
+      out.push({ row: row.id, title: title ? cellText(row[title.id], title, refs) : '', from, to, time: start.base === 'DateTime' ? text.slice(11) : '', until: end?.base === 'DateTime' && fin > debut ? dateInput(fin, end).slice(11).replace(/^00:00/, '24:00') : '', color: agenda && !link.agenda ? colorFor(cellText(row[agenda.id], agenda, refs) || '?') : 'blue', repeats });
     }
   }
   return out.sort((x, y) => (x.from === y.from ? ecartEnJours(y.from, y.to) - ecartEnJours(x.from, x.to) || (x.time < y.time ? -1 : x.time > y.time ? 1 : 0) : x.from < y.from ? -1 : 1));
