@@ -14,6 +14,7 @@ import { Fonts } from './fonts.js';
 import { Comments } from './comments.js';
 import { ContextBar } from './contextbar.js';
 import { Editor } from './editor.js';
+import { Faces } from './faces.js';
 import { Files } from './files.js';
 import { Home } from './home.js';
 import { Keys } from './keys.js';
@@ -46,6 +47,7 @@ export function buildLayout(app, root) {
     if (!frame) frame = requestAnimationFrame(() => { frame = 0; app.renderer.cull(); app.overlay.refresh(); app.emit('camera'); });
   });
   app.workshop = new Workshop(app);
+  app.faces = new Faces(app);
   app.activities = new Activities(app);
   app.comments = new Comments(app);
   app.calendars = new Calendars(app);

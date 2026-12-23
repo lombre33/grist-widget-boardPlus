@@ -86,10 +86,11 @@ const DRAW = {
     const disk = card.poster ? `<circle cx="${n(cx)}" cy="${n(cy)}" r="24" fill="#ffffff"/><path d="M${n(cx - 7)} ${n(cy - 11)}L${n(cx + 12)} ${n(cy)}L${n(cx - 7)} ${n(cy + 11)}Z" fill="${INK}"/>` : '';
     const poster = tall > 40 ? `${card.picture ? `<image ${view} preserveAspectRatio="xMidYMin slice" href="${esc(card.picture)}"/>` : `<rect ${view} rx="6" fill="${INK}"/>`}${disk}` : '';
     const down = poster ? tall + 8 : 0;
-    const box = { x: 12, y: 30 + down, w: el.w - 24, h: el.h - 38 - down };
+    const left = card.face ? 68 : 12;
+    const box = { x: left, y: 30 + down, w: el.w - left - 12, h: el.h - 38 - down };
     const title = wrap(card.title, box.w, 14, c.measure, true).slice(0, 2).join('\n');
     const used = title.split('\n').length * 14 * LINE;
-    return `<rect width="${el.w}" height="${el.h}" rx="8" fill="#ffffff" stroke="#c3cad6"/><text x="12" y="20" font-size="11" fill="#5f6b7e">${esc(card.kind)}</text>${poster}${textLines(title, box, { size: 14, bold: true, color: INK }, c.measure)}${poster ? '' : textLines(card.lines.join(' · '), { ...box, y: box.y + used + 4 }, { size: 12, color: '#5f6b7e' }, c.measure)}`;
+    return `<rect width="${el.w}" height="${el.h}" rx="8" fill="#ffffff" stroke="#c3cad6"/>${card.face ? faceOf(card, c) : ''}<text x="${left}" y="20" font-size="11" fill="#5f6b7e">${esc(card.kind)}</text>${poster}${textLines(title, box, { size: 14, bold: true, color: INK }, c.measure)}${poster ? '' : textLines(card.lines.join(' · '), { ...box, y: box.y + used + 4 }, { size: 12, color: '#5f6b7e' }, c.measure)}`;
   },
 };
 // La personne chargée de l'élément : ses initiales dans un rond, comme à l'écran.
@@ -97,6 +98,12 @@ function whoMark(el) {
   const name = el.style.who?.name;
   if (typeof name !== 'string' || !name) return '';
   return `<circle cx="6" cy="4" r="14" fill="${PALETTE[colorFor(name)].strong}" stroke="#ffffff" stroke-width="2"/><text x="6" y="8" font-size="11" font-weight="700" text-anchor="middle" fill="#ffffff">${esc(initials(name))}</text>`;
+}
+// Le visage d'une personne sur sa carte : sa photo, ou ses initiales.
+function faceOf({ title, face }, c) {
+  if (!face.photo) return `<circle cx="34" cy="34" r="22" fill="${PALETTE[colorFor(title)].strong}"/><text x="34" y="39" font-size="15" font-weight="700" text-anchor="middle" fill="#ffffff">${esc(initials(title))}</text>`;
+  const clip = c.def(id => `<clipPath id="${id}"><path d="M12 34a22 22 0 1 0 44 0a22 22 0 1 0 -44 0Z"/></clipPath>`);
+  return `<g clip-path="url(#${clip})"><image x="12" y="12" width="44" height="44" preserveAspectRatio="none" href="${esc(face.photo)}"/></g>`;
 }
 function drawLine(el, c) {
   const p = linePath(el, c.get);

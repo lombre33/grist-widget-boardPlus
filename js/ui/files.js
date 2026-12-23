@@ -1,4 +1,5 @@
 // Fichiers : poser des images, exporter le tableau (PNG, SVG, Board+, Excalidraw), en importer un.
+import { AttachWindow } from './attach.js';
 import { h } from '../../kit/js/dom.js';
 import { GfsLink } from '../../kit/js/gfs-link.js';
 import { readMap } from '../core/mindread.js';
@@ -182,6 +183,15 @@ export class Files {
     download(await this.book(sheets, onPage), `${slug(sheet.text || this.app.t('fuse.title'))}.pdf`);
   }
   imagesOf(list) { return Object.fromEntries(list.filter(el => el.style.image && this.app.sync.images.get(el.style.image)).map(el => [el.style.image, this.app.sync.images.get(el.style.image)])); }
+  // Le PDF dans une ligne : celle de la carte choisie, si elle peut le recevoir.
+  attach(keys = null) {
+    const { app } = this;
+    const list = this.scene(keys).filter(el => !app.store.hidden.has(el.key));
+    if (!list.length) { say(app.t('export.empty')); return; }
+    const rows = keys ? list.filter(el => el.link?.kind === 'row').map(el => el.link) : [];
+    this.attachWindow ??= new AttachWindow(app);
+    this.attachWindow.open(async () => ({ blob: await this.pdf(list), name: `${slug(app.board?.name || app.t('board.untitled'))}.pdf` }), rows.length === 1 ? rows[0] : null);
+  }
   // Une image montre ce que montre l'écran : ce qui est replié n'y est pas. Un fichier à rouvrir et une carte mentale gardent tout.
   // format : 'png' | 'svg' | 'board' | 'excalidraw' | 'pdf' | 'gfs' (le PDF rangé dans GFS). keys : la sélection, ou tout.
   async export(format, keys = null) {

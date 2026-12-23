@@ -1,11 +1,13 @@
 # GFS-ETAT : Board+
 
-Mis à jour le 2026-12-23, pour la 0.13.1 (kit 0.51.0).
+Mis à jour le 2026-12-23, pour la 0.14.0 (kit 0.51.0).
 
 ## Consignes
 - aucune reçue : `consignes/board/` n'existe pas encore. Suivies d'elles-mêmes, comme règles de la suite : barre, `fermer`, « toujours enregistré », marque blanche, « jamais d'impasse », pages rangées par GFS, nom et adresse dits dans la raison d'identité.
 
 ## Changements qui touchent GFS
+- 2026-12-23 · 0.14.0 · `gfs.json` : `actions.joindre` (`pdf`), par `GfsLink.attach`, et `permissions.jeton` en lecture seule (photos des personnes). App seule, le PDF se dépose avec le jeton de Grist
+- 2026-12-23 · 0.14.0 · politique : `connect-src` s'ouvre à `https://docs.getgrist.com` et `https://grist.numerique.gouv.fr` (S3 : adresses exactes, les mêmes que Calendar+)
 - 2026-12-23 · 0.13.0 · cadre « calendrier » : lit `Calendrier_Events` et `Calendrier_Agendas`, avec le noyau du calendrier du kit. Créer ou déplacer un événement écrit dans la table : dans GFS, sur celle de Calendar+, c'est refusé avec la raison (la demande d'écrire par Calendar+ reste ouverte) ; sur une table de la personne, cela marche
 - 2026-12-23 · 0.13.0 · une clé de stockage de plus, `boardplus_mine` (les notes que la personne a écrites pendant une séance privée) ; aucune table ni colonne nouvelle
 - 2026-12-23 · 0.12.0 · `gfs.json` : troisième extension, `polices` (« Polices libres »), code dans `extensions/polices/`, un point d'entrée `bouton` `font` ; 23 polices des paquets npm `@fontsource/*` 5.3.0, mêmes fichiers et mêmes empreintes que Publipostage+, lues par `fetch` et vérifiées avant usage. `connect-src` s'ouvre à `https://cdn.jsdelivr.net/npm/@fontsource/` (S3 : adresse exacte)
@@ -53,7 +55,7 @@ Rejoué dans une copie jetable de GFS (`82f6d4a`, grist-static, 700 × 400, vrai
 - autres apps · déclarer `tableau` parmi les types qu'elles acceptent dans `choose`, pour citer un tableau depuis un document ou un projet.
 
 ## Adresses que l'app appelle
-Avec l'extension « Graphique » en mode CDN : ECharts 6.1.0 sur `https://cdn.jsdelivr.net`, une seule adresse exacte dans `script-src`, vérifiée par son empreinte ; en « Copie figée », celle de GFS. Aucun appel de données (le script d'API de Grist, `https://docs.getgrist.com/grist-plugin-api.js`, est nommé dans la politique). Au clic sur « Aperçu de la page » : le site du lien, dans un cadre `sandbox` vide (ni script, ni formulaire, ni fenêtre), sans référent, sans cookie là où le navigateur connaît `credentialless`. Au clic sur une vidéo, et seulement quand l'app est seule : `https://www.youtube-nocookie.com` et `https://player.vimeo.com`. Dans GFS, c'est GFS qui pose le lecteur.
+Avec l'extension « Graphique » en mode CDN : ECharts 6.1.0 sur `https://cdn.jsdelivr.net`, une seule adresse exacte dans `script-src`, vérifiée par son empreinte ; en « Copie figée », celle de GFS. Aucun appel de données (le script d'API de Grist, `https://docs.getgrist.com/grist-plugin-api.js`, est nommé dans la politique). `https://docs.getgrist.com` et `https://grist.numerique.gouv.fr` : la photo d'une personne (lecture d'une pièce jointe), et app seule le dépôt d'un PDF dans une cellule, avec le jeton que Grist donne. Au clic sur « Aperçu de la page » : le site du lien, dans un cadre `sandbox` vide (ni script, ni formulaire, ni fenêtre), sans référent, sans cookie là où le navigateur connaît `credentialless`. Au clic sur une vidéo, et seulement quand l'app est seule : `https://www.youtube-nocookie.com` et `https://player.vimeo.com`. Dans GFS, c'est GFS qui pose le lecteur.
 
 ## Bibliothèques que l'app charge elle-même
 ECharts 6.1.0, par l'extension `graphique` seulement, au premier graphique affiché. Des fichiers de police `@fontsource` 5.3.0, par l'extension `polices` seulement. Aucune sans ces extensions.
@@ -61,7 +63,7 @@ ECharts 6.1.0, par l'extension `graphique` seulement, au premier graphique affic
 ## Sécurité
 - S1 · tenue · politique dans `index.html`
 - S2 · tenue · `default-src 'none'` ; `frame-src https:` (voir S3)
-- S3 · tenue · **exception du porteur** · `connect-src 'self' https://cdn.jsdelivr.net/npm/@fontsource/` ; `frame-src https:` pour l'aperçu d'un lien. Une image par son lien reste une carte de lien : l'afficher demanderait `img-src https:`
+- S3 · tenue · **exception du porteur** · `connect-src 'self' https://docs.getgrist.com https://grist.numerique.gouv.fr https://cdn.jsdelivr.net/npm/@fontsource/` ; `frame-src https:` pour l'aperçu d'un lien. Une image par son lien reste une carte de lien : l'afficher demanderait `img-src https:`
 - S4 · tenue · le script de Grist par son adresse entière, la carte d'importation par son empreinte
 - S5 · tenue · ECharts 6.1.0 seulement, par l'extension, version et empreinte fixées
 - S6 · tenue · rien ne quitte le document ; aucun secret dans le dépôt

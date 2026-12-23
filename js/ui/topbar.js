@@ -4,7 +4,7 @@ import { I18n } from '../../kit/js/i18n.js';
 import { Theme } from '../../kit/js/theme.js';
 import { GfsLink } from '../../kit/js/gfs-link.js';
 import { icon } from './icons.js';
-import { button, divider, initials, refill } from './widgets.js';
+import { button, divider, refill } from './widgets.js';
 import { openMenu } from './menu.js';
 
 export class TopBar {
@@ -46,7 +46,7 @@ export class TopBar {
     const { app } = this;
     const list = app.live.peers;
     if (!list.length) return null;
-    return h('div', { class: 'bp-people' }, list.slice(0, 4).map(p => h('button', { type: 'button', class: `bp-avatar${app.following === p.client ? ' bp-avatar-on' : ''}`, dataset: { color: p.color, id: `peer-${p.client}` }, title: app.t(app.following === p.client ? 'people.unfollow' : 'people.follow', { name: p.name }), on: { click: () => app.follow(app.following === p.client ? null : p.client) } }, initials(p.name))),
+    return h('div', { class: 'bp-people' }, list.slice(0, 4).map(p => h('button', { type: 'button', class: `bp-avatar${app.following === p.client ? ' bp-avatar-on' : ''}`, dataset: { color: p.color, id: `peer-${p.client}` }, title: app.t(app.following === p.client ? 'people.unfollow' : 'people.follow', { name: p.name }), on: { click: () => app.follow(app.following === p.client ? null : p.client) } }, app.faces.inside(p))),
       list.length > 4 && button({ id: 'peers', text: `+${list.length - 4}`, label: app.t('people.all'), run: n => openMenu(n, list.map(p => ({ label: p.name, icon: 'person', run: () => app.follow(p.client) }))) }));
   }
   boardMenu() {

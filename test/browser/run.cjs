@@ -532,6 +532,7 @@ require('./plier.cjs')(test);
 require('./pdf.cjs')(test);
 require('./versions.cjs')(test);
 require('./calendrier.cjs')(test);
+require('./joindre.cjs')(test);
 
 (async () => {
   const server = await serve();

@@ -12,12 +12,12 @@ export function demoPort(options) {
   const choice = { choices: [todo, doing, done], choiceOptions: { [todo]: { fillColor: '#FECBCC', textColor: '#000000' }, [doing]: { fillColor: '#FDFFC8', textColor: '#000000' }, [done]: { fillColor: '#C4FFCC', textColor: '#000000' } } };
   const own = Object.entries(SCHEMA).map(([id, cols]) => ({ id, columns: cols.map(c => [c.id, c.type]), rows: [] }));
   const tables = [...own,
-    { id: 'Tasks', columns: [['Title', 'Text'], ['Status', 'Choice', choice], ['Assignee', 'Ref:People', { visible: 'Name' }], ['Due', 'Date']], rows: say('tasks').map((Title, i) => ({ Title, Status: choice.choices[i], Assignee: 1 + (i % 2), Due: day(3 + i * 4) })) },
-    { id: 'People', columns: [['Name', 'Text'], ['Role', 'Text'], ['Email', 'Text'], ['Manager', 'Ref:People', { visible: 'Name' }]], rows: say('people').map((Name, i) => ({ Name, Role: say('role')[i], Email: `person${i + 1}@example.org`, Manager: [0, 1, 1, 2, 2, 2][i] })) },
+    { id: 'Tasks', columns: [['Title', 'Text'], ['Status', 'Choice', choice], ['Assignee', 'Ref:People', { visible: 'Name' }], ['Due', 'Date'], ['Files', 'Attachments']], rows: say('tasks').map((Title, i) => ({ Title, Status: choice.choices[i], Assignee: 1 + (i % 2), Due: day(3 + i * 4) })) },
+    { id: 'People', columns: [['Name', 'Text'], ['Role', 'Text'], ['Email', 'Text'], ['Manager', 'Ref:People', { visible: 'Name' }], ['Photo', 'Attachments']], rows: say('people').map((Name, i) => ({ Name, Role: say('role')[i], Email: `person${i + 1}@example.org`, Manager: [0, 1, 1, 2, 2, 2][i], Photo: i ? null : ['L', 1] })) },
     { id: 'Events', columns: [['Title', 'Text'], ['Start', 'DateTime:Europe/Paris'], ['End', 'DateTime:Europe/Paris'], ['Place', 'Text']], rows: [{ Title: say('event'), Start: day(8) + 28800, End: day(8) + 39600, Place: say('place') }] }, ...suite()];
   const section = tables.find(t => t.id === '_grist_Views_section');
   section.rows[0].tableRef = tables.findIndex(t => t.id === 'Feedback') + 1;
-  return createMemoryPort(tables, options);
+  return createMemoryPort(tables, { ...options, files: [async () => (await fetch(new URL('../img/demo-portrait.png', import.meta.url))).blob()] });
 }
 // Les autres apps de la suite, telles que chacune garde ses fichiers dans un document : un projet, un agenda, un formulaire et ses réponses, un rapport et ses graphiques, des documents.
 function suite() {

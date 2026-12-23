@@ -17,7 +17,7 @@ export function peersOf(rows, boardId, me, memory, now) {
     else if (known.seq !== r.Seq) memory.set(r.Client, { seq: r.Seq, at: now });
     if (r.Board !== boardId || now - memory.get(r.Client).at > PACE.gone) continue;
     const state = parse(r.State);
-    peers.push({ client: r.Client, name: r.Name || '?', color: colorFor(r.Client), cursor: state.c ?? null, sel: Array.isArray(state.s) ? state.s : [], view: state.v ?? null, rev: state.r ?? 0, react: state.e ?? null, call: state.k ?? null });
+    peers.push({ client: r.Client, name: r.Name || '?', email: r.Email || '', color: colorFor(r.Client), cursor: state.c ?? null, sel: Array.isArray(state.s) ? state.s : [], view: state.v ?? null, rev: state.r ?? 0, react: state.e ?? null, call: state.k ?? null });
   }
   return peers;
 }

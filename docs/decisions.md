@@ -55,6 +55,7 @@ Les choix pris en autonomie le 23/12/2026, avec leur raison. Chacun peut être r
 | Une note posée sur un jour quitte le tableau, sauf si elle est reliée, groupée, votée, commentée ou confiée : elle devient alors la carte de l'événement | Rien de ce qui tient à la note ne se perd | Deux comportements ; « Annuler » défait les deux |
 | L'écriture privée cache sur le tableau, pas dans Grist | Aucun serveur : les autres écrans reçoivent la ligne ; une marque de séance dans `Style.veil`, et chacun garde chez soi la liste des siennes, si bien que rien dans les tables ne dit qui a écrit | Lisible dans `Board_Elements` par qui l'ouvre, et dans l'historique du document : le menu le dit |
 | L'organigramme est une disposition, pas un objet | Les cartes restent des lignes vivantes, les traits des connecteurs ordinaires | Un changement de responsable demande de le reposer |
+| Les pièces jointes passent par le jeton de Grist, vers deux serveurs nommés en entier (`docs.getgrist.com`, `grist.numerique.gouv.fr`) | La règle S3 de la suite interdit une adresse ouverte ; Calendar+ nomme les mêmes | Sur un autre Grist, app seule : les initiales, et « Joindre » grisé avec sa raison. Dans la suite, GFS joint le PDF partout |
 | Une personne chargée est un nom et une adresse dans `Style.who` | Marche avec n'importe quelle table de personnes, l'annuaire de la suite ou un nom libre | Renommer la personne dans sa table ne change pas la pastille |
 
 Le format Excalidraw est lu et écrit ; son moteur n'est pas utilisé. tldraw est écarté (licence).
