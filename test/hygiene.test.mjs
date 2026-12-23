@@ -108,6 +108,19 @@ test('le manifeste nomme de vraies tables et colonnes, à la version du paquet',
   }
   for (const id of Object.keys(SCHEMA)) assert.ok(id.startsWith(m.tables.prefixe));
 });
+// Consigne 001 de GFS : une table de contenu oubliée ici laisserait ses lignes dans le document quand le tableau est supprimé pour de bon, ou manquerait à un partage.
+test('chaque table de contenu suit son tableau : supprimé pour de bon, et partagé', () => {
+  const [file] = JSON.parse(read('gfs.json')).fichiers;
+  const content = Object.keys(SCHEMA).filter(id => SCHEMA[id].some(c => c.id === 'BoardKey')).sort();
+  assert.deepEqual(file.suppression.liees.map(l => l.table).sort(), content);
+  for (const l of file.suppression.liees) assert.deepEqual([l.colonne, l.fichier], ['BoardKey', 'Key']);
+  // Une version nommée peut contenir ce qui a été retiré avant le partage : elle reste chez son auteur.
+  assert.deepEqual(file.partage.liees.map(l => l.table).sort(), content.filter(id => id !== 'Board_Versions'));
+});
+test('le poids annoncé de chaque extension est celui de son dossier, en Ko', () => {
+  const bytes = dir => readdirSync(dir, { withFileTypes: true }).reduce((n, f) => n + (f.isDirectory() ? bytes(join(dir, f.name)) : statSync(join(dir, f.name)).size), 0);
+  for (const e of JSON.parse(read('gfs.json')).extensions) { assert.match(e.dossier, /^extensions\/\w+\/$/); assert.equal(e.poids, Math.round(bytes(join(root, e.dossier)) / 1000), e.id); }
+});
 test('le catalogue des modèles suit js/core/templates.js, avec une vignette légère chacun', async () => {
   const { TEMPLATES } = await import('../js/core/templates.js');
   const list = JSON.parse(read('modeles/modeles.json'));

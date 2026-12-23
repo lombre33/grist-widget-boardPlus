@@ -1,6 +1,5 @@
 // Les graphiques d'un rapport de Grist BI, dessinés dans leur carte sur les données du moment. Le dessin est celui du module commun du kit (le même que dans Grist BI et Publipostage+) ; son moteur vient de
 // l'extension « graphique » de la suite. La carte ne garde que l'adresse du graphique : { kind: 'chart', app: 'bi', id, tile, name }.
-import { h } from '../../kit/js/dom.js';
 import { GfsLink } from '../../kit/js/gfs-link.js';
 import { chartBox, chartSource } from '../core/apps.js';
 import { isActive, loadLibrary, reasonOf } from './extensions.js';
@@ -39,8 +38,16 @@ export class Charts {
     this.line = this.line.then(() => new Promise(resolve => { setTimeout(resolve, this.app.gesture ? 250 : 0); })).then(() => { this.pending.delete(key); return this.draw(key); }).catch(error => { console.warn('Board+ : graphique non dessiné', error); });
   }
   async module() {
-    const [echarts, kit] = await Promise.all([loadLibrary('graphique'), import('../../kit/js/graphique/index.js')]);
-    return kit.creerGraphique({ echarts, langue: this.app.lang, theme: kit.THEME_CLAIR }); // clair partout : l'image part telle quelle à l'export
+    const [echarts, { drawer }] = await Promise.all([loadLibrary('graphique'), import('../../extensions/graphique/index.js')]);
+    return drawer(echarts, this.app.lang);
+  }
+  // Avant un export : tous les graphiques de la liste, dessinés ou refusés.
+  async ready(list) {
+    const charts = list.filter(el => el.link?.kind === 'chart');
+    if (!charts.length) return;
+    await this.app.apps.refresh();
+    for (const el of charts) this.view(el);
+    await this.line;
   }
   async draw(key) {
     const { app } = this;
@@ -58,8 +65,8 @@ export class Charts {
         next.sig = JSON.stringify([source.lignes, app.lang]);
         if (was?.data === next.sig && was.box === next.box && was.definition === chart.definition) { was.sig = next.sig; return; }
         this.kit ??= this.module().catch(error => { this.kit = null; throw error; });
-        const made = (await this.kit).image(chart.definition, source, { largeur: w, hauteur: tall, ratio: 2, element: h('div') });
-        if (made.ok) next.src = made.url; else next.why = this.why(made.raison);
+        const made = (await this.kit)(chart.definition, source, { w, h: tall });
+        if (made.src) next.src = made.src; else next.why = this.why(made.reason);
       }
     } catch (error) { next.why = this.why('moteur'); next.sig = 'failed'; }
     next.data = next.sig;

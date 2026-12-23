@@ -36,7 +36,8 @@ export class BoardSync {
   }
 
   // Ouvre un tableau : { id, name, settings }.
-  open(board, model) {
+  // `mend` : rattacher au passage les lignes que Grist a détachées (jamais quand on ne fait que lire pour un fichier).
+  open(board, model, { mend = true } = {}) {
     return this.#queue(async () => {
       this.board = board;
       this.base = new Map();
@@ -45,7 +46,7 @@ export class BoardSync {
       this.answering = model.some(t => t.id === TABLES.answers);
       this.columns = new Set(model.find(t => t.id === TABLES.elements).columns.map(c => c.id));
       const rows = this.#mine(await this.port.rows(TABLES.elements));
-      if (rows.some(r => r.Board !== board.id)) await this.#reattach().catch(() => {});
+      if (mend && rows.some(r => r.Board !== board.id)) await this.#reattach().catch(() => {});
       const list = pullPlan(this.base, rows, () => null).map(([, el]) => el);
       this.store.load(list);
       await this.#extras();

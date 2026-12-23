@@ -8,6 +8,7 @@ import { Ambiance } from '../kit/js/ambiance.js';
 import { Correcteurs } from '../kit/js/correcteurs.js';
 import { TEXTS } from './texts.js';
 import { App } from './app.js';
+import { Maker } from './ui/making.js';
 import { TEMPLATES } from './core/templates.js';
 import { createGristPort } from './grist/port.js';
 import { demoPort, demoStart } from './demo.js';
@@ -39,21 +40,26 @@ function connect(app) {
   GfsLink.onOpen(request => openRequest(app, request));
   GfsLink.onClose(async () => { if (app.editing) app.editor.stop(); const saved = await app.autosave.flush(); if (saved) await app.live.stop(); return saved === true; });
   GfsLink.onStay(() => { if (app.board?.id) app.live.start(app.board.id); return true; });
+  const maker = new Maker(app);
+  GfsLink.onFabriquer(request => maker.make(request));
   GfsLink.onDuplicate(async ({ fichier, nom }) => {
     const board = (await app.listing.list()).find(b => String(b.id) === String(fichier.id));
     if (!board) return { dit: I18n.t('board.gone') };
     const copy = await app.listing.duplicate(board, nom || board.name);
     return { id: copy.id, nom: copy.name };
   });
+  return maker;
 }
 async function start() {
   await GfsLink.ready;
   if (inGrist) window.grist.ready({ requiredAccess: 'full' });
   const port = inGrist ? createGristPort(window.grist, { hosted: GfsLink.hosted }) : demoPort({ hosted: GfsLink.hosted });
   const app = new App(document.getElementById('board'), port);
-  connect(app);
-  if (!inGrist) { await demoStart(app); return; }
+  const maker = connect(app);
+  if (!inGrist) { await demoStart(app); maker.start(); return; }
   await app.start();
+  maker.start();
+  if (app.quiet) return; // un cadre caché, là pour fabriquer un fichier : il n'ouvre rien de lui-même
   if (GfsLink.opening()) { await openRequest(app, GfsLink.opening()); return; }
   const pinned = port.setting('board_open');
   if (pinned && app.boards?.some(b => b.id === pinned)) await app.openId(pinned);

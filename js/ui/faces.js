@@ -15,13 +15,14 @@ async function square(blob) {
   return canvas.toDataURL('image/png');
 }
 export class Faces {
-  constructor(app) { this.app = app; this.photos = new Map(); this.people = new Map(); }
+  constructor(app) { this.app = app; this.photos = new Map(); this.people = new Map(); this.reading = new Set(); }
   // La photo d'une pièce jointe : null tant qu'elle n'est pas lue, ou si elle ne se lit pas. À l'arrivée, ce qui la montre se redessine une fois pour toutes les photos.
   photo(id) {
     if (!id) return null;
     if (!this.photos.has(id)) {
       this.photos.set(id, null);
-      this.app.port.files.read(id).then(blob => blob && square(blob)).then(data => { if (data) { this.photos.set(id, data); this.again(); } }).catch(() => {});
+      const read = this.app.port.files.read(id).then(blob => blob && square(blob)).then(data => { if (data) { this.photos.set(id, data); this.again(); } }).catch(() => {}).finally(() => this.reading.delete(read));
+      this.reading.add(read);
     }
     return this.photos.get(id);
   }
@@ -43,6 +44,8 @@ export class Faces {
     if (this.people.size) this.again();
   }
   of({ name = '', email = '' } = {}) { return this.photo(this.people.get(String(email).toLowerCase()) ?? this.people.get(String(name).toLowerCase())); }
+  // Avant un fichier fabriqué sans écran : les photos des cartes, lues ou refusées.
+  async ready(list) { for (const el of list) if (el.type === 'card') this.app.renderer.cardContent(el); await Promise.all(this.reading); }
   // Ce que porte un rond : la photo ou les initiales.
   inside(person) { const data = this.of(person); return data ? h('img', { src: data, alt: '', draggable: 'false' }) : initials(person.name); }
 }
