@@ -273,4 +273,63 @@ module.exports = test => {
     await press(button); assert.ok(await inside() < all, `${await inside()} sur ${all}`);
     await press(button); assert.equal(await inside(), all);
   });
+  // ---------- ajouter, depuis chaque sorte de sujet et par chaque chemin ----------
+  const DRAWN = `[...document.querySelectorAll('.bp-stage [d], .bp-stage [style]')].filter(n => /NaN|undefined|Infinity/.test((n.getAttribute('d') ?? '') + (n.getAttribute('style') ?? ''))).length`;
+  // Un sujet qu'on vient d'ajouter : à l'écran, à la bonne taille, choisi, relié à son parent par un trait dont les deux bouts les touchent, sans rien recouvrir.
+  async function healthy(t, parent, add, text, why) {
+    const count = await seen(t); const lines = await t.count('line');
+    await add(); await t.page.waitForTimeout(350);
+    const during = t.page.locator('.bp-editing'); assert.equal(await during.count(), 1, `${why} : on écrit tout de suite`);
+    const near = async when => { const [n, s] = [await boxOf(t.page.locator('.bp-node.bp-selected')), await boxOf(t.page.locator('.bp-sel'))]; for (const k of ['x', 'y', 'width', 'height']) assert.ok(Math.abs(n[k] - s[k]) < 4, `${why}, ${when} : le cadre bleu est sur le sujet (${k} ${n[k]} et ${s[k]})`); };
+    await near('en écrivant');
+    await write(t, text); await t.page.waitForTimeout(350); await near('après');
+    assert.equal(await seen(t), count + 1, why); assert.equal(await t.count('line'), lines + 1, why); assert.equal(await t.page.evaluate(DRAWN), 0, `${why} : aucun tracé impossible`);
+    const [p, c] = [await boxOf(parent), await boxOf(named(t, text))];
+    assert.ok(c.width > c.height, `${why} : ${c.width} x ${c.height}`);
+    const line = await t.page.evaluate(() => { const all = [...document.querySelectorAll('.bp-node[data-type="line"] .bp-line-path')]; return all.map(n => { const m = n.getScreenCTM(); return [0, n.getTotalLength()].map(l => { const q = n.getPointAtLength(l).matrixTransform(m); return [q.x, q.y]; }); }); });
+    const on = (b, [x, y]) => x > b.x - 6 && x < b.x + b.width + 6 && y > b.y - 6 && y < b.y + b.height + 6;
+    assert.ok(line.some(([a, b]) => (on(p, a) && on(c, b)) || (on(p, b) && on(c, a))), `${why} : un trait les relie (${JSON.stringify([p, c, line])})`);
+    for (const o of await Promise.all((await t.page.locator('.bp-node[data-type="shape"]:visible').all()).map(boxOf))) if (Math.abs(o.x - c.x) + Math.abs(o.y - c.y) > 1) assert.ok(c.x + c.width <= o.x + 1 || o.x + o.width <= c.x + 1 || c.y + c.height <= o.y + 1 || o.y + o.height <= c.y + 1, `${why} : il ne recouvre rien`);
+  }
+  // Le tableau reste vivant : la molette appuyée déplace tout, depuis le fond comme depuis un sujet ou son « + » ; le zoom agrandit sujets et traits ensemble, et revient pareil.
+  async function alive(t, why) {
+    await t.page.waitForTimeout(350);
+    const { width, height } = t.page.viewportSize(); const centre = named(t, '').first();
+    const spots = { fond: [width * 0.6, height - 40], sujet: await boxOf(centre).then(b => [b.cx, b.cy]) }; const plus = t.page.locator('.bp-add:visible').first(); if (await plus.count()) { const b = await boxOf(plus); if (await t.page.evaluate(([x, y]) => Boolean(document.elementFromPoint(x, y)?.closest('.bp-add')), [b.cx, b.cy])) spots['+'] = [b.cx, b.cy]; } // un volet peut passer devant
+    for (const spot of Object.keys(spots)) for (const way of [1, -1]) {
+      const [x, y] = spots[spot];
+      const was = await boxOf(centre); await t.page.mouse.move(x, y); await t.page.mouse.down({ button: 'middle' }); await t.page.mouse.move(x + 20 * way, y + 12 * way, { steps: 3 }); await t.page.mouse.up({ button: 'middle' });
+      const now = await boxOf(centre); assert.ok(Math.abs(now.x - was.x - 20 * way) < 1.5 && Math.abs(now.y - was.y - 12 * way) < 1.5, `${why} : la molette appuyée déplace le tableau, depuis ${spot}`);
+      if (spot !== 'fond') { spots[spot][0] += 20 * way; spots[spot][1] += 12 * way; }
+    }
+    const size = async () => [(await boxOf(centre)).width, (await boxOf(t.page.locator('.bp-node[data-type="line"] .bp-line-path').first())).width]; const was = await size(); const z = await t.page.locator('[data-id="zoom"]').innerText();
+    await t.page.click('[data-id="zoom-in"]'); await t.page.waitForTimeout(350); const big = await size(); big.forEach((n, i) => assert.ok(n > was[i] * 1.1, `${why} : le zoom agrandit tout (${was} puis ${big})`));
+    await t.page.click('[data-id="zoom-out"]'); await t.page.waitForTimeout(350); assert.equal(await t.page.locator('[data-id="zoom"]').innerText(), z); (await size()).forEach((n, i) => assert.ok(Math.abs(n - was[i]) < 1.5, `${why} : revenu pareil`));
+    assert.equal(await t.page.evaluate(DRAWN), 0); assert.deepEqual(t.errors, [], why);
+  }
+  const WAYS = {
+    'le + en pointillé': t => press(t.page.locator('.bp-add:visible').first()), 'la barre': t => t.page.click('.bp-context [data-id="child"]'), Tab: t => t.page.keyboard.press('Tab'),
+    'le clic droit': async (t, n) => { const b = await boxOf(n); await t.page.mouse.click(b.cx, b.cy, { button: 'right' }); await t.page.keyboard.press('ArrowRight'); await t.page.keyboard.press('Enter'); },
+  };
+  for (const [name, options] of [['clair', {}], ['700 x 400 sombre', { width: 700, height: 400, theme: 'dark' }]]) test(`modèle de carte mentale ${name} : chaque chemin ajoute un enfant entier et relié`, { hash: '#home', ...options }, async t => {
+    await t.page.locator('.bp-tpl, .bp-home button', { hasText: 'Carte mentale' }).first().click(); await t.page.waitForSelector('.bp-node'); await t.page.waitForTimeout(400);
+    let i = 0;
+    for (const [way, add] of Object.entries(WAYS)) { const idea = named(t, `Idée ${i + 1}`); await t.page.keyboard.press('Escape'); await t.page.keyboard.press('Shift+Digit1'); await t.page.waitForTimeout(350); await pick(t, `Idée ${i + 1}`); i += 1; await healthy(t, idea, () => add(t, idea), `Enfant ${i}`, `Idée ${i}, ${way}`); }
+    await t.shot(`modele-carte-${name}`); await alive(t, 'après quatre ajouts');
+    await t.page.keyboard.press('Escape'); await t.page.keyboard.press('Shift+Digit1'); await t.page.waitForTimeout(350);
+    await pick(t, 'Enfant 1'); await healthy(t, named(t, 'Enfant 1'), () => t.page.keyboard.press('Tab'), 'Petit', 'enfant d\'un enfant');
+    await t.page.keyboard.press('Escape'); await t.page.keyboard.press('Shift+Digit1'); await t.page.waitForTimeout(350);
+    await pick(t, 'Idée 2'); await healthy(t, named(t, 'Sujet central'), () => t.page.click('.bp-context [data-id="sibling"]'), 'Voisin', 'sujet à côté');
+  });
+  for (const shape of ['rect', 'round', 'ellipse', 'diamond', 'hexagon']) test(`forme ${shape} tracée à la main : Tab en fait une carte, puis chaque chemin y ajoute`, async t => {
+    await t.clear(); await t.page.mouse.click(640, 400, { button: 'right' }); await t.page.keyboard.press('ArrowRight'); await t.page.locator(`.bp-menu-sub [data-shape="${shape}"]`).click(); await write(t, 'Départ');
+    const n = named(t, 'Départ');
+    await pick(t, 'Départ'); await healthy(t, n, () => t.page.keyboard.press('Tab'), 'Premier', `${shape}, Tab`);
+    let i = 0; for (const [way, add] of Object.entries(WAYS)) { i += 1; await pick(t, 'Premier'); await healthy(t, named(t, 'Premier'), () => add(t, named(t, 'Premier')), `Suite ${i}`, `${shape}, ${way}`); } await alive(t, shape);
+  });
+  test('taille du texte sur « Auto » : le sujet pousse toujours des enfants entiers', async t => {
+    await sides(t);
+    await pick(t, 'Droite 1'); await t.page.click('.bp-context [data-id="size"]'); await t.page.getByRole('button', { name: 'Taille automatique' }).click(); await t.page.keyboard.press('Escape');
+    await pick(t, 'Droite 1'); await healthy(t, named(t, 'Droite 1'), () => t.page.keyboard.press('Tab'), 'Sous auto', 'taille automatique'); await alive(t, 'taille automatique');
+  });
 };

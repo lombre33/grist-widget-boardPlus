@@ -5,6 +5,7 @@ import { foldState, hiddenOf, kinship } from './branch.js';
 import { mergeText } from './textmerge.js';
 
 const LIMIT = 200;
+const PLACE = ['x', 'y', 'w', 'h', 'rot', 'z'];
 
 export class Store {
   #els = new Map();
@@ -83,6 +84,7 @@ export class Store {
         const el = this.#els.get(key);
         if (!el) continue;
         const next = { ...el, ...patch, key };
+        for (const f of PLACE) if (!Number.isFinite(next[f])) next[f] = el[f]; // un calcul raté ne rend jamais un élément impossible à placer
         if (patch.style) next.style = canon({ ...el.style, ...patch.style });
         if (patch.link) next.link = canon(patch.link);
         if (same(next, el)) continue;

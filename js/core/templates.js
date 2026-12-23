@@ -3,6 +3,7 @@ import { cloneAll, newKey, normalize } from './model.js';
 import { DESIGNS } from './designs.js';
 import { defOf, heightFor, WIDTH } from './activity.js';
 import { estimate } from './textfit.js';
+import { kinship, movesOf } from './branch.js';
 
 const frame = (x, y, w, h, text, color = 'gray') => normalize({ type: 'frame', x, y, w, h, text, color });
 const note = (x, y, text, color = 'yellow', extra = {}) => normalize({ type: 'note', x, y, w: 160, h: 160, text, color, ...extra });
@@ -36,7 +37,10 @@ function mindmap(t) {
   const root = shape('round', 0, 0, 240, 90, t('tpl.mindmap.root'), 'blue', { fill: 'solid', bold: true, size: 18 });
   const places = [[360, -160, 'green'], [360, 100, 'orange'], [-340, -160, 'purple'], [-340, 100, 'pink']];
   const ideas = places.map(([x, y, c], i) => shape('round', x, y, 200, 70, `${t('tpl.mindmap.idea')} ${i + 1}`, c));
-  return lay([root, ...ideas, ...ideas.map((el, i) => link(root, el, { route: 'curve', end: 'none', s1: i < 2 ? 'e' : 'w', s2: i < 2 ? 'w' : 'e' }))]);
+  const list = [root, ...ideas, ...ideas.map((el, i) => link(root, el, { route: 'curve', end: 'none', s1: i < 2 ? 'e' : 'w', s2: i < 2 ? 'w' : 'e' }))];
+  // Rangée comme l'app range : la carte se réarrange alors toute seule à chaque sujet ajouté.
+  const at = new Map(movesOf(kinship(list), root.key).map(m => [m.key, m]));
+  return lay(list.map(el => ({ ...el, ...at.get(el.key) })));
 }
 function flow(t) {
   const a = shape('round', 0, 0, 180, 70, t('tpl.flow.start'), 'green');

@@ -10,7 +10,7 @@ import { canHoldLink, isKnown, isLocked, normalize, round } from './core/model.j
 import { sizeOf, textHeight } from './core/textfit.js';
 import { settle } from './core/settle.js';
 import { isScreen } from './core/design.js';
-import { contains, scaleAt } from './core/geometry.js';
+import { scaleAt } from './core/geometry.js';
 import { OPTION_MAX } from './core/activity.js';
 import { TEMPLATES, fromTemplate } from './core/templates.js';
 import { Store } from './core/store.js';
@@ -318,7 +318,14 @@ export class App {
   #write(el) { this.store.begin(); this.store.add(el); this.setTool('select'); this.select([el.key]); this.editor.start(el.key); }
   // Pose un élément au point `p` (son centre) et s'y met à écrire.
   writeAt(el, p) { if (this.canEdit()) this.#write({ ...el, x: round(p.x - el.w / 2), y: round(p.y - el.h / 2) }); }
-  keepInView(el) { if (!contains(this.camera.view(), el)) this.camera.centerOn({ x: el.x + el.w / 2, y: el.y + el.h / 2 }); }
+// Le moins de mouvement possible : le tableau glisse juste assez pour montrer l'élément, il ne se recentre pas dessus.
+  keepInView(el) {
+    const { x, y, z, rect } = this.camera;
+    const p = this.camera.toScreen(el);
+    const slide = (at, size, room, low, high) => (size > room - low - high ? (room - size) / 2 - at : Math.max(0, low - at) || Math.min(0, room - high - at - size));
+    const [dx, dy] = [slide(p.x, el.w * z, rect.width, 90, 60), slide(p.y, el.h * z, rect.height, 120, 90)];
+    if (dx || dy) this.camera.goto(x + dx, y + dy, z);
+  }
   addNote(p, like = null) { if (this.canEdit()) this.#write(this.noteAt(p, like)); }
   addText(p) { if (this.canEdit()) this.#write(normalize({ type: 'text', x: round(p.x), y: round(p.y - 17 * this.scale), w: 280 * this.scale, h: 34 * this.scale, style: this.scale === 1 ? {} : { size: round(20 * this.scale) }, z: this.store.topZ() + 1, by: this.me.name })); }
   // Un texte libre : tirer un côté change sa largeur, tirer le coin change aussi la taille des lettres.

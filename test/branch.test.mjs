@@ -7,7 +7,9 @@ import { cloneAll, normalize } from '../js/core/model.js';
 import { settle } from '../js/core/settle.js';
 import { Store } from '../js/core/store.js';
 import { estimate } from '../js/core/textfit.js';
-import { toElements, toMap } from '../js/core/tree.js';
+import { sized, toElements, toMap } from '../js/core/tree.js';
+import { fromTemplate } from '../js/core/templates.js';
+import { SHAPES } from '../js/core/model.js';
 
 const node = (key, x, y, style = {}) => normalize({ key, type: 'shape', x, y, w: 100, h: 40, text: key, style });
 const link = (from, to, style = {}) => normalize({ key: `${from}-${to}`, type: 'line', from, to, style: { end: 'none', route: 'curve', s1: 'e', ...style } });
@@ -119,3 +121,13 @@ test('un cadre plié pour un seul écran cache aussi son contenu, sans rien écr
   assert.deepEqual(heldBy(s.get('f'), s.list()).sort(), ['g', 'm', 'n']); s.update(foldFrame(s.get('f'), s.list(), true)); assert.deepEqual(heldBy(s.get('f'), s.list()).sort(), ['g', 'm', 'n']);
 });
 test('ranger ne déplace jamais un sujet verrouillé', () => { const list = tree({ a: { locked: true } }).map(el => ({ ...el, y: el.y + (el.key === 'r' ? 200 : 0) })); const moves = movesOf(kinship(list), 'r').map(m => m.key); assert.ok(moves.includes('b') && !moves.includes('a')); });
+
+test('une forme sans taille de texte se mesure quand même : celles des modèles et de la barre d\'outils n\'en ont pas', () => {
+  for (const shape of SHAPES) for (const text of ['', 'Un sujet']) for (const style of [{ shape }, { shape, bold: true }, { shape, size: 20 }]) { const s = sized(normalize({ type: 'shape', text, style }), estimate, 240); assert.ok(s.w >= 70 && s.h >= 40 && Number.isFinite(s.w + s.h), `${shape} ${JSON.stringify(style)} ${s.w} ${s.h}`); }
+});
+test('un calcul raté ne rend jamais un élément impossible à placer', () => { const s = new Store(); s.load([node('a', 10, 20)]); s.set('a', { x: NaN, y: 30, w: undefined, h: Infinity }); const { x, y, w, h } = s.get('a'); assert.deepEqual([x, y, w, h], [10, 30, 100, 40]); });
+test('le modèle de carte mentale est un arbre déjà rangé, sans chevauchement', () => {
+  const list = fromTemplate('mindmap', k => k); const kin = kinship(list); const root = rootOf(kin, list.find(el => el.text === 'tpl.mindmap.root').key);
+  assert.equal(kin.kids.get(root).length, 4); assert.deepEqual(sidesOf(kin, root), ['e', 'w']); assert.ok(isTidy(kin, root));
+  const boxes = list.filter(el => el.type === 'shape'); boxes.forEach((a, i) => boxes.slice(i + 1).forEach(b => assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y)));
+});
