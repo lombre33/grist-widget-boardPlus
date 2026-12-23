@@ -1,10 +1,10 @@
 # GFS-ETAT : Board+
 
-Mis à jour le 2026-12-23, pour la 0.18.0 (kit 0.52.0).
+Mis à jour le 2026-12-23, pour la 0.18.1 (kit 0.52.0).
 
 ## Consignes
 - 001 · faite · 0.15.0 · « Télécharger » joué dans une copie jetable de GFS (`8c5ca67`, vrai Grist, 700 × 400) : le ZIP porte le `.json` et le PDF, rien n'est écrit dans le document pendant la fabrication (ni élément, ni date, ni présence)
-- 002 · faite · 0.18.0 · mesuré par `test/browser/composants.cjs` à 700 × 400, clair français et sombre anglais : au plus un bleu plein par écran, un seul grisé (tirets, aucune transparence, 4,5:1 au moins, la raison en infobulle et au clic), plus aucun bouton `disabled`. Pas rejoué dans GFS même
+- 002 · faite · 0.18.0 · mesuré par `test/browser/composants.cjs` à 700 × 400, clair français et sombre anglais : au plus un bleu plein par écran, un seul grisé (tirets, aucune transparence, 4,5:1 au moins, la raison en infobulle et au clic), plus aucun bouton `disabled`. Rejoué dans une copie jetable de GFS (`a3bdc4a3`, 700 × 400, clair français et sombre anglais) : mêmes mesures sur l'accueil, le tableau, l'atelier, « Insérer » et « Faire participer », aucun refus du courtier
 
 ### Ce que Board+ garde de différent (002) : au porteur de décider
 - **La fenêtre « Faire participer » et ses cartes** : une couleur par sorte (sondage, quiz…), sur la liste de gauche, les pastilles et le bouton « Lancer » de la carte, qui n'est donc pas le bleu plein. Demande du porteur : l'ancienne fenêtre était terne. **Décidé par le porteur le 23/12** : les couleurs restent, moins fortes et harmonisées avec les autres fenêtres (changement en cours).
@@ -57,6 +57,7 @@ Rejoué dans une copie jetable de GFS (`82f6d4a`, grist-static, 700 × 400, vrai
 - 001, point 3 · `Board_Versions` est dans `suppression.liees` mais pas dans `partage.liees`, exprès : une version nommée peut contenir ce qui a été retiré avant le partage. D'accord ?
 
 ## Demandes à GFS
+- labo · `run-board-app.mjs` attend sept tables `Board_` ; il y en a huit depuis la 0.11.0 (`Board_Versions`). Ses deux vérifications « sept tables » et « sept pages » échouent pour cette seule raison ; les 43 autres passent avec la 0.18.0, avec l'ancien manifeste comme avec le nouveau.
 - `actions` · 0.9.0 · Calendar+ : une action « créer des événements » (titre, début, fin, agenda) qu'une autre app puisse demander. D'ici là, dans GFS, des notes ne deviennent pas des événements de Calendar+. Accordée par le porteur le 23/12 : la 003 est attendue.
 - kit · 0.51.0 · `js/gfs-link.js` · `context()` laisse de côté `lecteurs` (absent de `FIXED`) : l'app ne peut pas savoir quels sites GFS joue. L'ajouter, avec l'événement `lecteurs`. D'ici là, Board+ se fie à sa propre déclaration.
 - kit · 0.52.0 · `css/composants.css` · un état enfoncé (`aria-pressed="true"`) pour `.gf-btn`, et une rangée de choix exclusifs : chaque app qui a une barre d'outils l'écrira sinon de son côté.

@@ -37,8 +37,9 @@ export class ActivityForm {
     this.side = h('div', { class: 'bp-insert-side', role: 'tablist' });
     this.main = h('div', { class: 'bp-insert-main bp-act-edit' });
     this.win.body.replaceChildren(h('div', { class: 'bp-insert' }, this.side, this.main));
+    this.win.show(); // d'abord ouverte : la question se mesure pour prendre sa hauteur
     this.show(this.def.kind);
-    this.win.show(this.main.querySelector('textarea'));
+    this.main.querySelector('textarea').focus();
   }
   show(kind) {
     const { t } = this.app;
