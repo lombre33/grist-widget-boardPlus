@@ -17,10 +17,12 @@ export function sized(el, measure, max) {
 }
 const shift = (items, dx, dy) => items.map(b => ({ ...b, x: b.x + dx, y: b.y + dy }));
 
+const within = node => [node.id, ...node.children.flatMap(within)];
 // options : { measure, layout: 'tree' (vers la droite) | 'radial' (des deux côtés), imageOf(nom) → { key, w, h }, by, colors }. Rend des éléments autour de l'origine.
 export function toElements(map, { measure, layout = 'tree', imageOf = () => null, by = '', colors = CYCLE } = {}) {
   const boxes = new Map(); // nœud → élément
   const lines = [];
+  const tucked = new Set(); // les sujets que cache une branche repliée
   const join = (a, b, left, dash) => lines.push(normalize({ type: 'line', from: a.key, to: b.key, color: b.type === 'note' ? 'gray' : b.color, by, style: { route: 'curve', end: 'none', s1: left ? 'w' : 'e', s2: left ? 'e' : 'w', ...(dash ? { dash: true } : {}) } }));
   // Une branche posée avec son coin haut gauche à 0 : ses éléments, sa hauteur ; `edge` : le bord d'où partent ses enfants.
   function branch(node, color, depth, left) {
@@ -34,8 +36,11 @@ export function toElements(map, { measure, layout = 'tree', imageOf = () => null
     const side = (list, toLeft) => stack([...(toLeft === left || !root ? extras.map(x => ({ items: [x.el], top: x.el, h: x.el.h, dash: x.dash })) : []), ...list.map((c, i) => branch(c, root ? colors[(i + (toLeft ? 3 : 0)) % colors.length] : own, depth + 1, toLeft))], el, toLeft);
     const [right, other] = !root ? [node.children, []] : layout === 'radial' ? halves(node.children) : [node.children, []];
     const parts = root ? [side(right, false), other.length ? side(other, true) : null] : [side(node.children, left)];
-    const h = Math.max(el.h, ...parts.map(p => p?.h ?? 0));
-    const top = { ...el, x: 0, y: (h - el.h) / 2 };
+    // Repliée dans le fichier, une branche ne prend que la place de son sujet ; ce qu'elle cache est centré dessus, prêt à se rouvrir.
+    const shut = Boolean(node.folded && !root && node.children.length);
+    const h = shut ? el.h : Math.max(el.h, ...parts.map(p => p?.h ?? 0));
+    const top = { ...el, x: 0, y: (h - el.h) / 2, ...(shut ? { style: { ...el.style, fold: true } } : {}) };
+    if (shut) for (const id of node.children.flatMap(within)) tucked.add(id);
     boxes.set(node.id, top.key);
     return { top, h, items: [top, ...parts.flatMap(p => (p ? shift(p.items, 0, (h - p.h) / 2) : []))] };
   }
@@ -67,7 +72,7 @@ export function toElements(map, { measure, layout = 'tree', imageOf = () => null
     const out = a.x < b.x + b.w && b.x < a.x + a.w ? { s1: a.x < 0 ? 'w' : 'e', s2: a.x < 0 ? 'w' : 'e' } : {};
     return normalize({ type: 'line', from: a.key, to: b.key, text: r.text, color: 'gray', by, style: { route: 'curve', dash: true, ...out } });
   });
-  const frames = map.groups.map(g => { const u = union(g.ids.map(id => at.get(boxes.get(id))).filter(Boolean)); return u && normalize({ key: newKey(), type: 'frame', x: u.x - 14, y: u.y - 14, w: u.w + 28, h: u.h + 28, text: g.text, color: 'gray', by }); }).filter(Boolean).sort((a, b) => b.w * b.h - a.w * a.h);
+  const frames = map.groups.map(g => { const u = union(g.ids.filter(id => !tucked.has(id)).map(id => at.get(boxes.get(id))).filter(Boolean)); return u && normalize({ key: newKey(), type: 'frame', x: u.x - 14, y: u.y - 14, w: u.w + 28, h: u.h + 28, text: g.text, color: 'gray', by }); }).filter(Boolean).sort((a, b) => b.w * b.h - a.w * a.h);
   return [...frames, ...lines, ...cross, ...items].map((el, i) => ({ ...el, x: Math.round(el.x), y: Math.round(el.y), z: i + 1 }));
 }
 
@@ -98,7 +103,7 @@ export function toMap(elements, { textOf = el => el.text, linkOf = el => el.link
   const reach = key => { const seen = new Set([key]); const todo = [key]; while (todo.length) for (const [k] of next.get(todo.pop()) ?? []) if (!seen.has(k)) { seen.add(k); todo.push(k); } return seen.size; };
   const seen = new Set(notes.keys());
   const used = new Set();
-  const make = key => { const el = nodes.get(key); return { id: key, text: textOf(el), color: el.color, link: linkOf(el), note: [...notes].filter(([, of]) => of === key).map(([k]) => nodes.get(k).text).join('\n'), side: '', children: [] }; };
+  const make = key => { const el = nodes.get(key); return { id: key, text: textOf(el), color: el.color, link: linkOf(el), note: [...notes].filter(([, of]) => of === key).map(([k]) => nodes.get(k).text).join('\n'), side: '', ...(el.style.fold ? { folded: true } : {}), children: [] }; };
   function grow(key) {
     const root = make(key);
     const center = nodes.get(key).x + nodes.get(key).w / 2;

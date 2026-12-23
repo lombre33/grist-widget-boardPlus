@@ -1,5 +1,5 @@
 // Lire une carte mentale : OPML, plan en Markdown, FreeMind et Freeplane, XMind (nouveau et ancien), Mermaid. Le format se reconnaît au contenu, pas à l'extension. Tous rendent la même carte :
-// { title, roots: [nœud], relations: [{ from, to, text }], groups: [{ ids, text }], ignored: { sorte: nombre }, folded, images: Map } ; nœud : { id, text, color, note, link, image, side, children }.
+// { title, roots: [nœud], relations: [{ from, to, text }], groups: [{ ids, text }], ignored: { sorte: nombre }, images: Map } ; nœud : { id, text, color, note, link, image, side, children }.
 import { safeUrl } from './clipboard.js';
 import { htmlText, kid, kids, parseXml, rawText } from './xml.js';
 import { isZip, unzip } from './zip.js';
@@ -7,7 +7,7 @@ import { isZip, unzip } from './zip.js';
 const DEEP = 200;
 const hex = v => (/^#[0-9a-f]{6}/i.test(v ?? '') ? v.slice(0, 7) : '');
 class Reading {
-  constructor(title = '') { this.title = title; this.roots = []; this.relations = []; this.groups = []; this.ignored = {}; this.folded = 0; this.images = new Map(); this.next = 0; }
+  constructor(title = '') { this.title = title; this.roots = []; this.relations = []; this.groups = []; this.ignored = {}; this.images = new Map(); this.next = 0; }
   skip(kind, n = 1) { if (n) this.ignored[kind] = (this.ignored[kind] ?? 0) + n; }
   node(text, { id, ...more } = {}) { this.next += 1; return { id: id || `n${this.next}`, text: String(text ?? '').replace(/\r\n?/g, '\n').trim(), color: '', note: '', link: '', image: '', side: '', children: [], ...more }; }
   link(value) { if (!value) return ''; const url = safeUrl(value); if (!url) this.skip('links'); return url ?? ''; }
@@ -34,7 +34,7 @@ function readFreemind(doc, title) {
     const el = map.node(a.TEXT || rich('NODE'), { id: a.ID, color: hex(kid(n, 'edge')?.attrs.COLOR) || hex(a.BACKGROUND_COLOR), note: [rich('DETAILS'), rich('NOTE')].filter(Boolean).join('\n'), side: ({ left: 'left', right: 'right' })[a.POSITION] ?? '' });
     if (a.LINK?.startsWith('#')) map.relations.push({ from: el.id, to: a.LINK.slice(1), text: '' }); else el.link = map.link(a.LINK);
     for (const r of kids(n, 'arrowlink')) map.relations.push({ from: el.id, to: r.attrs.DESTINATION, text: r.attrs.MIDDLE_LABEL ?? '' });
-    if (a.FOLDED === 'true') map.folded += 1;
+    if (a.FOLDED === 'true') el.folded = true;
     map.skip('icons', kids(n, 'icon').length);
     map.skip('attributes', kids(n, 'attribute').length);
     map.skip('images', kids(n, 'hook').filter(x => /ExternalObject/.test(x.attrs.NAME)).length);
@@ -60,7 +60,7 @@ function readXmind(sheets, files, title) {
     if (x.href?.startsWith('xmind:#')) map.relations.push({ from: el.id, to: x.href.slice(7), text: '' }); else el.link = map.link(x.href);
     const src = x.image?.src?.replace(/^xap:/, '');
     if (src && files.has(src)) { el.image = src; map.images.set(src, files.get(src)); } else if (src) map.skip('images');
-    if (x.branch === 'folded') map.folded += 1;
+    if (x.branch === 'folded') el.folded = true;
     map.skip('icons', x.markers?.length ?? 0);
     map.skip('labels', x.labels?.length ?? 0);
     map.skip('summaries', x.children?.summary?.length ?? 0);
@@ -106,10 +106,9 @@ export function readMarkdown(source, title = '') {
   const open = []; // { level, el } : les titres de 1 à 6, puis les listes selon leur retrait
   let fence = '';
   const put = (level, line) => {
-    const task = /^\[[ xX]\]\s+/.test(line);
-    if (task) map.skip('checks');
+    const task = /^\[([ xX])\]\s+/.exec(line); // une case reste une case
     const { text, link } = plain(task ? line.slice(4) : line);
-    const el = map.node(text, { link: map.link(link) });
+    const el = map.node(task ? `[${task[1].trim() && 'x' || ' '}] ${text}` : text, { link: map.link(link) });
     while (open.length && open[open.length - 1].level >= level) open.pop();
     const parent = open.length <= DEEP ? open[open.length - 1]?.el : open[DEEP].el;
     (parent ? parent.children : top).push(el);
