@@ -2,6 +2,8 @@
 import { align, boxOf, distribute, frameOf, lineEnds, tidy } from '../core/geometry.js';
 import { canon, cloneAll, isLocked, newKey, normalize } from '../core/model.js';
 import { extentOf } from '../core/svg.js';
+import { descendants } from '../core/stack.js';
+import { masterParts } from '../core/components.js';
 import { fromText, pack, unpack } from '../core/clipboard.js';
 
 export class Commands {
@@ -20,11 +22,12 @@ export class Commands {
       const el = this.store.get(key);
       if (!el || isLocked(el)) continue;
       out.add(key);
+      if (el.type === 'stack') for (const k of descendants(key, all)) out.add(k);
       if (el.type === 'frame') for (const o of all) if (!isLocked(o) && o.type !== 'line' && frameOf(o, frames)?.key === key) out.add(o.key);
     }
     return out;
   }
-  #endpoint = (line, end) => { const [a, b] = lineEnds(line, k => this.store.get(k)); const p = (end === 'from' ? a : b).p; return [p.x, p.y]; };
+  endpoint = (line, end) => { const [a, b] = lineEnds(line, k => this.store.get(k)); const p = (end === 'from' ? a : b).p; return [p.x, p.y]; };
   #withContents(list) {
     const keys = new Set(list.map(el => el.key));
     for (const k of this.moving(keys)) keys.add(k);
@@ -32,6 +35,7 @@ export class Commands {
     return [...keys].map(k => this.store.get(k)).filter(Boolean);
   }
 
+  uses = id => masterParts(id, this.store.list()).length;
   moveBy(dx, dy) {
     const keys = this.moving();
     if (!this.#can() || !keys.size) return;
@@ -45,15 +49,16 @@ export class Commands {
     if (!el.to && el.style.p2) style.p2 = [el.style.p2[0] + dx, el.style.p2[1] + dy];
     return { key: el.key, style };
   }
+  // Retirer une pile retire ce qu'elle range.
   remove() {
-    const keys = this.free.map(el => el.key);
+    const keys = [...new Set(this.free.flatMap(el => (el.type === 'stack' ? [...descendants(el.key, this.store.list())] : [el.key])))];
     if (!this.#can() || !keys.length) return;
     this.store.remove(keys);
     this.app.select([]);
   }
   duplicate() {
     if (!this.#can() || !this.free.length) return;
-    const copies = cloneAll(this.#withContents(this.free), { dx: 24, dy: 24, zFrom: this.store.topZ(), endpoint: this.#endpoint });
+    const copies = cloneAll(this.#withContents(this.free), { dx: 24, dy: 24, zFrom: this.store.topZ(), endpoint: this.endpoint, uses: this.uses });
     this.store.addAll(copies);
     this.app.select(copies.map(el => el.key));
   }
@@ -89,7 +94,7 @@ export class Commands {
   copy(event) {
     const list = this.#withContents(this.list);
     if (!list.length) return false;
-    const plain = list.map(el => { const c = { ...el }; if (el.type === 'line') { c.style = { ...el.style, p1: this.#endpoint(el, 'from'), p2: this.#endpoint(el, 'to') }; } return c; });
+    const plain = list.map(el => { const c = { ...el }; if (el.type === 'line') { c.style = { ...el.style, p1: this.endpoint(el, 'from'), p2: this.endpoint(el, 'to') }; } return c; });
     this.shelf = pack(plain);
     event?.clipboardData?.setData('text/plain', list.map(el => el.text).filter(Boolean).join('\n') || ' ');
     event?.clipboardData?.setData('application/x-boardplus', this.shelf);
@@ -101,7 +106,7 @@ export class Commands {
     const files = [...(data.files ?? [])].filter(f => f.type.startsWith('image/'));
     if (files.length) { await this.app.files.addImages(files); return; }
     const own = unpack(data.getData('application/x-boardplus')) ?? null;
-    if (own) { this.drop(cloneAll(own, { endpoint: this.#endpoint })); return; }
+    if (own) { this.drop(cloneAll(own, { endpoint: this.endpoint, uses: this.uses })); return; }
     this.drop(fromText(data.getData('text/plain'), { color: this.app.options.noteColor, by: this.app.me.name }));
   }
   // Pose une liste d'éléments au milieu de l'écran (ou autour de `at`), et la choisit.
@@ -125,7 +130,7 @@ export class Commands {
     if (!this.#can()) return null;
     const [dx, dy] = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] }[side];
     const gap = 80;
-    const card = el.type === 'card' || el.type === 'image' || el.type === 'frame' || el.type === 'text';
+    const card = el.type === 'card' || el.type === 'image' || ['frame', 'text', 'ui', 'icon', 'stack'].includes(el.type);
     const base = card ? { type: 'note', w: 180, h: 180, color: this.app.options.noteColor, style: {} } : { type: el.type, w: el.w, h: el.h, color: el.color, style: { ...el.style, locked: undefined } };
     const box = { ...base, x: el.x + el.w / 2 - base.w / 2 + dx * (el.w / 2 + base.w / 2 + gap), y: el.y + el.h / 2 - base.h / 2 + dy * (el.h / 2 + base.h / 2 + gap) };
     const busy = b => this.store.list().some(o => o.type !== 'frame' && o.type !== 'line' && Math.abs(boxOf(o).x - b.x) < b.w * 0.6 && Math.abs(boxOf(o).y - b.y) < b.h * 0.6);

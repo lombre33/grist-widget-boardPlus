@@ -87,6 +87,22 @@ const step = name => process.stdout.write(`ok   ${name}\n`);
     step('une note devient une ligne de la table et une carte reliée');
     await page.screenshot({ path: path.join(shots, 'carte.png') });
 
+    // La V2 : une maquette et ses vraies lignes, la marque et sa table facultative, puis la relecture depuis Grist.
+    assert.ok(!(await api.tables(doc.id)).includes('Board_Brand'), 'la table de la marque ne se crée pas toute seule');
+    await f.click('[data-id="tool-studio"]');
+    await f.click('[data-id="tab-models"]');
+    await f.locator('.bp-studio').getByRole('button', { name: 'Widget Grist' }).click();
+    const screens = await until('la maquette dans Grist', async () => { const r = (await api.table(doc.id, 'Board_Elements')).filter(x => x.fields.Type === 'frame' && x.fields.Style.includes('"screen"')); return r.length === 2 && r; });
+    await until('ses éléments, rangés sous leur cadre', async () => (await api.table(doc.id, 'Board_Elements')).filter(x => x.fields.Type === 'ui' && screens.some(s => s.fields.Key === x.fields.Frame)).length >= 9);
+    await f.click('[data-id="tab-brand"]');
+    await f.locator('.bp-studio select').first().selectOption('serif');
+    await f.click('[data-id="brand-save"]');
+    await f.locator('.pp-modal .pp-modal-primary:visible').click();
+    await until('la marque dans Grist', async () => (await api.tables(doc.id)).includes('Board_Brand') && (await api.table(doc.id, 'Board_Brand'))[0]?.fields.HeadingFont === 'serif');
+    await page.screenshot({ path: path.join(shots, 'maquette.png') });
+    await f.click('[data-id="studio-close"]');
+    step('une maquette et la marque s\'enregistrent ; la table de la marque demande l\'accord');
+
     // La corbeille de la suite retire la ligne du tableau puis la remet au même numéro : Grist vide les références entre-temps.
     await f.click('[data-id="home"]');
     await f.waitForSelector('.bp-board');

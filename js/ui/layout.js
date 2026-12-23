@@ -3,6 +3,7 @@ import { h } from '../../kit/js/dom.js';
 import { GfsLink } from '../../kit/js/gfs-link.js';
 import { Camera } from './camera.js';
 import { Commands } from './commands.js';
+import { Design } from './design.js';
 import { Comments } from './comments.js';
 import { ContextBar } from './contextbar.js';
 import { Editor } from './editor.js';
@@ -43,6 +44,7 @@ export function buildLayout(app, root) {
   app.overlay = new Overlay(app, layer);
   app.stage.append(layer, app.hint);
   app.commands = new Commands(app);
+  app.design = new Design(app);
   app.editor = new Editor(app);
   app.files = new Files(app);
   app.pointer = new Pointer(app, app.stage);

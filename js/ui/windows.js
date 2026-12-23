@@ -4,10 +4,9 @@ import { ModalBase } from '../../kit/js/modal-base.js';
 import { GfsLink } from '../../kit/js/gfs-link.js';
 import { cellText, dateText } from '../core/cards.js';
 import { safeUrl } from '../core/clipboard.js';
-import { fromTemplate } from '../core/templates.js';
 import { button, say } from './widgets.js';
 import { closeFloating, openMenu, openPanel } from './menu.js';
-import { templateCards } from './home.js';
+import { templateGroups } from './home.js';
 
 const windows = new Map();
 // Une fenêtre par usage, avec un seul bouton « Fermer ».
@@ -23,15 +22,16 @@ export function help({ t }) {
   win.title.textContent = t('top.help');
   const rows = (title, list) => h('section', null, h('h3', null, t(title)), h('dl', { class: 'bp-keys' }, list.map(([keys, label]) => h('div', null, h('dt', null, h('kbd', null, keys)), h('dd', null, t(label))))));
   win.body.replaceChildren(h('div', { class: 'bp-help' },
-    rows('bar.tools', [['V', 'tool.select'], ['H', 'tool.hand'], ['N', 'tool.note'], ['T', 'tool.text'], ['R', 'tool.shape'], ['L', 'tool.line'], ['F', 'tool.frame'], ['P', 'tool.pen'], ['M', 'tool.marker'], ['E', 'tool.eraser'], ['C', 'tool.comment'], ['I', 'tool.insert']]),
-    rows('help.edit', [[t('key.dbl'), 'help.dbl'], ['Tab', 'help.tab'], [t('key.arrows'), 'help.sprout'], ['Alt + ↔', 'help.alt'], [t('key.duplicate'), 'do.duplicate'], [t('key.undo'), 'tool.undo'], [t('key.redo'), 'tool.redo'], [t('key.group'), 'do.group'], [t('key.lock'), 'do.lock'], ['[  ]', 'help.stack'], [t('key.paste'), 'help.paste']]),
+    rows('bar.tools', [['V', 'tool.select'], ['H', 'tool.hand'], ['N', 'tool.note'], ['T', 'tool.text'], ['R', 'tool.shape'], ['L', 'tool.line'], ['F', 'tool.frame'], ['P', 'tool.pen'], ['M', 'tool.marker'], ['E', 'tool.eraser'], ['C', 'tool.comment'], ['I', 'tool.insert'], ['D', 'tool.studio']]),
+    rows('help.edit', [[t('key.dbl'), 'help.dbl'], ['Tab', 'help.tab'], [t('key.arrows'), 'help.sprout'], ['Alt + ↔', 'help.alt'], [t('key.duplicate'), 'do.duplicate'], [t('key.undo'), 'tool.undo'], [t('key.redo'), 'tool.redo'], [t('key.group'), 'do.group'], [t('key.stack'), 'help.stack2'], [t('key.lock'), 'do.lock'], ['[  ]', 'help.stack'], [t('key.paste'), 'help.paste']]),
     rows('help.move', [[t('key.space'), 'help.pan'], [t('key.wheel'), 'help.wheel'], [t('key.fit'), 'zoom.fit'], [t('key.fitSelection'), 'zoom.selection'], [t('key.search'), 'top.search'], ['?', 'top.help']])));
   win.show(win.close);
 }
 export function pickTemplate(app) {
   const win = reader('templates', 'lg', app.t);
   win.title.textContent = app.t('board.templates');
-  win.body.replaceChildren(h('div', { class: 'bp-tpls' }, templateCards(app.t, id => { win.hide(); app.commands.drop(fromTemplate(id, app.t)); app.fit(app.selected()); })));
+  const pick = id => { win.hide(); app.design.addTemplate(id); };
+  win.body.replaceChildren(h('div', { class: 'bp-groups' }, templateGroups(app.t, pick)));
   win.show();
 }
 export function search(app, anchor) {

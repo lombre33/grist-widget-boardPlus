@@ -166,5 +166,197 @@
     ],
     "vignette": "empathy.webp",
     "tables": true
+  },
+  {
+    "id": "poster",
+    "type": "tableau",
+    "nom": {
+      "fr": "Affiche",
+      "en": "Poster"
+    },
+    "description": {
+      "fr": "Annoncer un événement, en A4",
+      "en": "Announce an event, in A4"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "affiche",
+        "en": "poster"
+      }
+    ],
+    "vignette": "poster.webp",
+    "tables": true
+  },
+  {
+    "id": "invitation",
+    "type": "tableau",
+    "nom": {
+      "fr": "Invitation",
+      "en": "Invitation"
+    },
+    "description": {
+      "fr": "Une carte A5 à envoyer ou imprimer",
+      "en": "An A5 card to send or print"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "invitation",
+        "en": "invitation"
+      }
+    ],
+    "vignette": "invitation.webp",
+    "tables": true
+  },
+  {
+    "id": "post",
+    "type": "tableau",
+    "nom": {
+      "fr": "Publication",
+      "en": "Social post"
+    },
+    "description": {
+      "fr": "Un visuel carré pour les réseaux",
+      "en": "A square visual for social media"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "réseaux",
+        "en": "social"
+      }
+    ],
+    "vignette": "post.webp",
+    "tables": true
+  },
+  {
+    "id": "story",
+    "type": "tableau",
+    "nom": {
+      "fr": "Story",
+      "en": "Story"
+    },
+    "description": {
+      "fr": "Un visuel plein écran de téléphone",
+      "en": "A full-screen phone visual"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "réseaux",
+        "en": "social"
+      }
+    ],
+    "vignette": "story.webp",
+    "tables": true
+  },
+  {
+    "id": "cover",
+    "type": "tableau",
+    "nom": {
+      "fr": "Couverture de rapport",
+      "en": "Report cover"
+    },
+    "description": {
+      "fr": "La première page d'un document",
+      "en": "The first page of a document"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "rapport",
+        "en": "report"
+      }
+    ],
+    "vignette": "cover.webp",
+    "tables": true
+  },
+  {
+    "id": "badge",
+    "type": "tableau",
+    "nom": {
+      "fr": "Badge",
+      "en": "Badge"
+    },
+    "description": {
+      "fr": "Un badge par personne, depuis une table",
+      "en": "One badge per person, from a table"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "publipostage",
+        "en": "mail merge"
+      }
+    ],
+    "vignette": "badge.webp",
+    "tables": true
+  },
+  {
+    "id": "app",
+    "type": "tableau",
+    "nom": {
+      "fr": "Application mobile",
+      "en": "Mobile app"
+    },
+    "description": {
+      "fr": "Trois écrans reliés, à lire au clic",
+      "en": "Three linked screens to click through"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "maquette",
+        "en": "mockup"
+      }
+    ],
+    "vignette": "app.webp",
+    "tables": true
+  },
+  {
+    "id": "widget",
+    "type": "tableau",
+    "nom": {
+      "fr": "Widget Grist",
+      "en": "Grist widget"
+    },
+    "description": {
+      "fr": "Une liste et son formulaire, en 700 × 400",
+      "en": "A list and its form, at 700 × 400"
+    },
+    "etiquettes": [
+      {
+        "fr": "tableau blanc",
+        "en": "whiteboard"
+      },
+      {
+        "fr": "maquette",
+        "en": "mockup"
+      }
+    ],
+    "vignette": "widget.webp",
+    "tables": true
   }
 ]

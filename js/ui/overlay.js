@@ -1,10 +1,12 @@
 // Ce qui se dessine par-dessus le tableau, à l'échelle de l'écran : le cadre de sélection et ses poignées, les repères d'alignement, le lasso, les curseurs des autres.
 import { h } from '../../kit/js/dom.js';
 import { icon, svg } from './icons.js';
-import { boxOf, center, lineEnds, rotate, union, SIDES } from '../core/geometry.js';
+import { boxOf, center, frameOf, lineEnds, rotate, union, SIDES } from '../core/geometry.js';
 import { extentOf } from '../core/svg.js';
 import { PALETTE } from '../core/palette.js';
 import { isLocked } from '../core/model.js';
+import { isScreen, isSheet, marginBox } from '../core/design.js';
+import { goOf } from '../core/proto.js';
 
 const HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
 const place = (n, p) => { n.style.transform = `translate(${p.x}px, ${p.y}px)`; return n; };
@@ -18,7 +20,9 @@ export class Overlay {
     this.peers = h('div', { class: 'bp-peers', 'aria-hidden': 'true' });
     this.pins = h('div', { class: 'bp-pins' });
     this.cursors = new Map();
-    root.append(this.pins, this.frame, this.guides, this.lasso, this.peers);
+    this.margins = h('div', { 'aria-hidden': 'true' });
+    this.wires = svg('svg', { class: 'bp-wires', width: 1, height: 1, 'aria-hidden': 'true' });
+    root.append(this.margins, this.wires, this.pins, this.frame, this.guides, this.lasso, this.peers);
   }
   screenBox(b) { const p = this.app.camera.toScreen(b); return { ...p, w: b.w * this.app.camera.z, h: b.h * this.app.camera.z }; }
   put(node, b) { Object.assign(place(node, b).style, { width: `${b.w}px`, height: `${b.h}px` }); }
@@ -27,6 +31,7 @@ export class Overlay {
   drawSelection() {
     const { app } = this;
     const list = app.selected();
+    this.drawSheets(list);
     this.frame.replaceChildren();
     this.frame.hidden = !list.length || app.mode !== 'edit';
     this.frame.style.rotate = '';
@@ -43,10 +48,29 @@ export class Overlay {
       this.frame.append(h('span', { class: 'bp-sel-count' }, String(list.length)));
     }
   }
+  // Les marges des cadres à format, et les liens entre écrans de ce qui est choisi (un écran entier montre tous les siens).
+  drawSheets(list) {
+    const { app } = this;
+    const { store, camera } = app;
+    const edit = app.mode === 'edit';
+    this.margins.replaceChildren(...(edit ? store.frames().filter(isSheet).map(marginBox).filter(Boolean).map(b => { const n = h('div', { class: 'bp-margin' }); this.put(n, this.screenBox(b)); return n; }) : []));
+    const screens = edit ? store.frames().filter(isScreen) : [];
+    const chosen = new Set(list.map(el => el.key));
+    const links = !list.length || !screens.length ? [] : store.list().map(el => ({ el, own: el.type === 'frame' ? null : frameOf(el, screens), to: el.type === 'frame' ? null : store.get(goOf(el, () => null)?.to) })).filter(l => l.to && isScreen(l.to) && (chosen.has(l.el.key) || (l.own && chosen.has(l.own.key))));
+    this.wires.replaceChildren(...links.flatMap(({ el, to }) => {
+      const right = to.x > el.x;
+      const a = camera.toScreen({ x: right ? el.x + el.w : el.x, y: el.y + el.h / 2 });
+      const b = camera.toScreen({ x: right ? to.x : to.x + to.w, y: to.y + to.h * 0.12 });
+      const s = right ? 1 : -1;
+      const pull = Math.max(30, Math.abs(b.x - a.x) / 2) * s;
+      return [svg('path', { d: `M${a.x} ${a.y}C${a.x + pull} ${a.y} ${b.x - pull} ${b.y} ${b.x} ${b.y}M${b.x - 8 * s} ${b.y - 6}L${b.x} ${b.y}L${b.x - 8 * s} ${b.y + 6}` }), svg('circle', { cx: a.x, cy: a.y, r: 4 })];
+    }));
+  }
   boxHandles(el) {
     const small = el.w * this.app.camera.z < 40 || el.h * this.app.camera.z < 40;
-    const names = small ? ['se'] : el.type === 'text' ? ['e', 'w', 'se'] : HANDLES;
-    this.frame.append(...names.map(d => h('span', { class: `bp-handle bp-handle-${d}`, dataset: { handle: d } })), h('span', { class: 'bp-rotate', dataset: { handle: 'rotate' }, title: this.app.t('sel.rotate') }));
+    // Une pile prend la taille de ce qu'elle range : elle n'a pas de poignées.
+    const names = el.type === 'stack' ? [] : small ? ['se'] : el.type === 'text' ? ['e', 'w', 'se'] : HANDLES;
+    this.frame.append(...names.map(d => h('span', { class: `bp-handle bp-handle-${d}`, dataset: { handle: d } })), ...(isSheet(el) || el.type === 'stack' ? [] : [h('span', { class: 'bp-rotate', dataset: { handle: 'rotate' }, title: this.app.t('sel.rotate') })]));
     if (el.type !== 'pen') this.frame.append(...Object.keys(SIDES).map(s => h('button', { type: 'button', tabindex: -1, class: `bp-anchor bp-anchor-${s}`, dataset: { anchor: s }, title: this.app.t('sel.anchor') })));
   }
   lineHandles(line) {

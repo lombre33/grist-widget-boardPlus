@@ -2,6 +2,7 @@
 import { h } from '../../kit/js/dom.js';
 import { extentOf } from '../core/svg.js';
 import { canHoldText, isLocked } from '../core/model.js';
+import { hexOr, isScreen, isSheet } from '../core/design.js';
 import { button, divider, refill } from './widgets.js';
 import { closeFloating, openPanel, openMenu } from './menu.js';
 import { caps, dashes, fills, group, routes, shapeIcon, shapes, sizes, swatches, widths } from './styles.js';
@@ -16,6 +17,7 @@ export class ContextBar {
     app.on('state', () => this.render());
     app.on('language', () => this.render());
     app.on('camera', () => this.place());
+    app.on('drawers', () => this.render());
   }
   render() {
     const { app } = this;
@@ -40,7 +42,10 @@ export class ContextBar {
     let y = p.y - tall - 22;
     if (y < safeTop) y = p.y + u.h * app.camera.z + 30;
     if (y > r.height - tall - 8) y = Math.max(safeTop, Math.min(p.y + 8, r.height - tall - 8));
-    const x = Math.max(Math.min(safeLeft, r.width - w - 8), Math.min(p.x + (u.w * app.camera.z - w) / 2, r.width - w - 8));
+    // Entre les volets ouverts quand la barre y tient, sinon n'importe où.
+    const room = [app.studio?.open ? app.studio.node.offsetLeft + app.studio.node.offsetWidth + 6 : safeLeft, r.width - 8 - (app.props?.open ? app.props.node.offsetWidth + 6 : 0)];
+    const [low, high] = room[1] - room[0] >= w ? [room[0], room[1] - w] : [Math.min(safeLeft, r.width - w - 8), r.width - w - 8];
+    const x = Math.max(low, Math.min(p.x + (u.w * app.camera.z - w) / 2, high));
     this.node.style.transform = `translate(${Math.round(Math.max(4, x))}px, ${Math.round(y)}px)`;
   }
   locked() { const { app } = this; return [button({ id: 'unlock', icon: 'unlock', text: app.t('do.unlock'), run: () => app.commands.lock(false) }), this.more()]; }
@@ -56,16 +61,18 @@ export class ContextBar {
     if (only('shape')) parts.push(this.pop('shape', shapeIcon(all(list, el => el.style.shape) ?? 'rect'), t('style.shape'), () => [shapes(t, all(list, el => el.style.shape), shape => app.commands.style({ shape })), fills(t, all(list, el => el.style.fill), fill => app.commands.style({ fill })), widths(t, all(list, el => el.style.width ?? 2), width => app.commands.style({ width })), dashes(t, all(list, el => el.style.dash), dash => app.commands.style({ dash }))]));
     if (only('line')) parts.push(this.pop('route', all(list, el => el.style.route) ?? 'elbow', t('style.line'), () => [routes(t, all(list, el => el.style.route), route => app.commands.style({ route })), caps(t, 'start', all(list, el => el.style.start), start => app.commands.style({ start })), caps(t, 'end', all(list, el => el.style.end), end => app.commands.style({ end })), widths(t, all(list, el => el.style.width ?? 2), width => app.commands.style({ width })), dashes(t, all(list, el => el.style.dash), dash => app.commands.style({ dash }))]));
     if (only('pen')) parts.push(this.pop('width', 'width', t('style.width'), () => [widths(t, all(list, el => el.style.width), width => app.commands.style({ width }))]));
-    const painted = list.filter(el => !['card', 'image'].includes(el.type));
-    if (painted.length) parts.push(this.pop('color', null, t('style.color'), () => [swatches(t, all(painted, el => el.color), color => app.commands.patch(() => ({ color }), el => !['card', 'image'].includes(el.type)), !painted.every(el => el.type === 'note'))], all(painted, el => el.color) ?? 'gray'));
-    const written = list.filter(el => canHoldText(el) && !['frame', 'line'].includes(el.type));
+    // Une couleur de la palette remplace la couleur libre choisie dans les réglages.
+    const paints = el => !['card', 'image', 'ui', 'stack'].includes(el.type) && !isSheet(el);
+    const painted = list.filter(paints);
+    if (painted.length) parts.push(this.pop('color', null, t('style.color'), () => [swatches(t, all(painted, el => (hexOr(el.style.paint) ? null : el.color)), color => app.commands.patch(() => ({ color, style: { paint: undefined } }), paints), !painted.every(el => el.type === 'note'))], all(painted, el => el.color) ?? 'gray'));
+    const written = list.filter(el => canHoldText(el) && !['frame', 'line', 'ui'].includes(el.type));
     if (written.length) parts.push(...this.text(written));
     if (single && ['frame', 'image'].includes(single.type)) parts.push(...this.special(single));
     const notes = list.filter(el => ['note', 'text', 'shape'].includes(el.type) && el.text.trim());
     if (notes.length) parts.push(button({ id: 'tasks', icon: 'task', label: t('do.tasks', { n: notes.length }), run: () => app.makeTasks(notes) }));
     if (list.length > 1) parts.push(divider(), this.arrange(), button({ id: 'group', icon: 'group', ...(list[0].group && list.every(el => el.group === list[0].group) ? { label: t('do.ungroup'), key: t('key.ungroup'), active: true, run: () => app.commands.ungroup() } : { label: t('do.group'), key: t('key.group'), run: () => app.commands.group() }) }));
     if (single && single.type !== 'line') parts.push(button({ id: 'comment', icon: 'comment', label: t('tool.comment'), run: () => app.comments.compose({ x: single.x + single.w, y: single.y }, single.key) }));
-    parts.push(divider(), this.more());
+    parts.push(divider(), button({ id: 'props', icon: 'settings', label: t('props.open'), active: Boolean(app.props?.open), run: () => app.openProps(!app.props?.open) }), this.more());
     return parts;
   }
   pop(id, look, label, content, dot = null) {
@@ -88,7 +95,7 @@ export class ContextBar {
   special(el) {
     const { app } = this;
     if (el.type === 'image') return [button({ id: 'alt', icon: 'edit', label: app.t('do.alt'), run: () => app.describeImage(el) })];
-    return [button({ id: 'present', icon: 'play', label: app.t('do.presentFrom'), run: () => app.presenter.start(el.key) })];
+    return [isScreen(el) ? button({ id: 'play', icon: 'play', label: app.t('proto.play'), run: () => app.play(el.key) }) : button({ id: 'present', icon: 'play', label: app.t('do.presentFrom'), run: () => app.presenter.start(el.key) })];
   }
   card(el) {
     const { app } = this;

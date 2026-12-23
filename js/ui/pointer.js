@@ -1,6 +1,7 @@
 // Les gestes de la souris, du stylet et des doigts sur le tableau. Un geste est un objet { move, up, cancel } créé à l'appui ; l'outil choisi dit lequel.
 import { boundsOfPoints, boxOf, center, contains, linePath, penFrom, resizeBox, rotate, snap, union } from '../core/geometry.js';
 import { isLocked, normalize, round } from '../core/model.js';
+import { marginBox } from '../core/design.js';
 
 const SLOP = 4; // px d'écran avant qu'un appui devienne un glisser
 const point = p => [round(p.x), round(p.y)];
@@ -140,7 +141,7 @@ export class Pointer {
       const boxes = start.filter(el => el.type !== 'line').map(boxOf);
       whole = union(boxes);
       const view = app.camera.view();
-      others = app.options.snap && whole ? this.store.list().filter(el => !keys.has(el.key) && el.type !== 'line' && el.type !== 'pen').map(boxOf).filter(b => b.x < view.x + view.w && b.x + b.w > view.x && b.y < view.y + view.h && b.y + b.h > view.y).slice(0, 300) : [];
+      others = app.options.snap && whole ? this.store.list().filter(el => !keys.has(el.key) && el.type !== 'line' && el.type !== 'pen').flatMap(el => [boxOf(el), marginBox(el)]).filter(b => b && b.x < view.x + view.w && b.x + b.w > view.x && b.y < view.y + view.h && b.y + b.h > view.y).slice(0, 300) : [];
       return true;
     };
     const g = { writes: false, move: ev => {
@@ -166,7 +167,7 @@ export class Pointer {
   resize(handle) {
     const el = this.app.selected()[0];
     this.store.begin();
-    const keep = ['image', 'pen'].includes(el.type);
+    const keep = ['image', 'pen', 'icon'].includes(el.type);
     return { writes: true, move: ev => {
       const box = resizeBox(el, handle, this.at(ev), { ratio: keep !== ev.shiftKey && handle.length === 2, min: el.type === 'pen' ? 4 : 24 });
       if (el.type === 'text') { const patch = this.app.textBoxFor(el, handle, box); this.store.set(el.key, patch); return; }

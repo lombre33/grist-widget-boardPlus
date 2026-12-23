@@ -21,6 +21,8 @@ export const SCHEMA = Object.freeze({
   [TABLES.votes]: [...board, text('Element'), text('Voter')],
   [TABLES.live]: [...board, text('Client'), text('Name'), text('Email'), text('State'), { id: 'Seq', type: 'Int' }, { id: 'SeenAt', type: 'DateTime:UTC' }],
 });
+// La marque : une table facultative, jamais exigée pour ouvrir un tableau.
+export const BRAND = Object.freeze({ id: 'Board_Brand', columns: [text('Colors'), text('HeadingFont'), text('BodyFont')] });
 
 // fetchTable rend des colonnes ; on lit des lignes.
 export function rowsOf(table) {

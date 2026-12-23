@@ -7,32 +7,44 @@
 <meta name="description" content="Board+ : un tableau blanc à plusieurs dans Grist (notes, formes, connecteurs, votes, présentation), relié à vos tables. / A collaborative whiteboard inside Grist (sticky notes, shapes, connectors, voting, presenting), linked to your tables.">
 <!-- Politique de sécurité stricte : aucun style ni script en ligne, hors la carte d'importation citée par son empreinte (tools/version.mjs la recalcule). 'unsafe-eval' reste pour le fichier d'API des
      widgets que Grist sert, un bundle qui s'évalue par eval(). Les images du tableau sont des données (data:) ; blob: sert à lire un fichier choisi par la personne. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-KJ/CXfG7LhBIxKac9JRxD0MX2CG0zreA7Bi6b4FDcGU='; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-uEDoLiKISgfEVIcCgJoBibj8ROftUSjAk8NdRFv/B5s='; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'">
 <link rel="icon" href="img/grist-factory-logo.jpg?v=0.2.0" data-sans-marque>
 <link rel="stylesheet" href="kit/css/tokens.css?v=0.2.0">
 <link rel="stylesheet" href="kit/css/windows.css?v=0.2.0">
+<link rel="stylesheet" href="kit/css/color-picker.css?v=0.2.0">
 <link rel="stylesheet" href="css/palette.css?v=0.2.0">
 <link rel="stylesheet" href="css/app.css?v=0.2.0">
 <link rel="stylesheet" href="css/canvas.css?v=0.2.0">
 <link rel="stylesheet" href="css/panels.css?v=0.2.0">
+<link rel="stylesheet" href="css/design.css?v=0.2.0">
 <script type="importmap">
 {
   "imports": {
     "./js/app.js": "./js/app.js?v=0.2.0",
     "./js/core/cards.js": "./js/core/cards.js?v=0.2.0",
     "./js/core/clipboard.js": "./js/core/clipboard.js?v=0.2.0",
+    "./js/core/components.js": "./js/core/components.js?v=0.2.0",
+    "./js/core/design.js": "./js/core/design.js?v=0.2.0",
+    "./js/core/designs.js": "./js/core/designs.js?v=0.2.0",
     "./js/core/excalidraw.js": "./js/core/excalidraw.js?v=0.2.0",
     "./js/core/geometry.js": "./js/core/geometry.js?v=0.2.0",
+    "./js/core/glyphs.js": "./js/core/glyphs.js?v=0.2.0",
+    "./js/core/merge.js": "./js/core/merge.js?v=0.2.0",
     "./js/core/model.js": "./js/core/model.js?v=0.2.0",
     "./js/core/palette.js": "./js/core/palette.js?v=0.2.0",
     "./js/core/pdf.js": "./js/core/pdf.js?v=0.2.0",
+    "./js/core/proto.js": "./js/core/proto.js?v=0.2.0",
     "./js/core/rows.js": "./js/core/rows.js?v=0.2.0",
+    "./js/core/settle.js": "./js/core/settle.js?v=0.2.0",
+    "./js/core/stack.js": "./js/core/stack.js?v=0.2.0",
     "./js/core/store.js": "./js/core/store.js?v=0.2.0",
     "./js/core/svg.js": "./js/core/svg.js?v=0.2.0",
     "./js/core/templates.js": "./js/core/templates.js?v=0.2.0",
     "./js/core/textfit.js": "./js/core/textfit.js?v=0.2.0",
+    "./js/core/uikit.js": "./js/core/uikit.js?v=0.2.0",
     "./js/demo.js": "./js/demo.js?v=0.2.0",
     "./js/grist/boards.js": "./js/grist/boards.js?v=0.2.0",
+    "./js/grist/brand.js": "./js/grist/brand.js?v=0.2.0",
     "./js/grist/cards.js": "./js/grist/cards.js?v=0.2.0",
     "./js/grist/live.js": "./js/grist/live.js?v=0.2.0",
     "./js/grist/memory.js": "./js/grist/memory.js?v=0.2.0",
@@ -40,13 +52,17 @@
     "./js/grist/refs.js": "./js/grist/refs.js?v=0.2.0",
     "./js/grist/sync.js": "./js/grist/sync.js?v=0.2.0",
     "./js/main.js": "./js/main.js?v=0.2.0",
+    "./js/texts-design.js": "./js/texts-design.js?v=0.2.0",
     "./js/texts.js": "./js/texts.js?v=0.2.0",
     "./js/ui/camera.js": "./js/ui/camera.js?v=0.2.0",
     "./js/ui/commands.js": "./js/ui/commands.js?v=0.2.0",
     "./js/ui/comments.js": "./js/ui/comments.js?v=0.2.0",
     "./js/ui/contextbar.js": "./js/ui/contextbar.js?v=0.2.0",
+    "./js/ui/controls.js": "./js/ui/controls.js?v=0.2.0",
+    "./js/ui/design.js": "./js/ui/design.js?v=0.2.0",
     "./js/ui/editor.js": "./js/ui/editor.js?v=0.2.0",
     "./js/ui/files.js": "./js/ui/files.js?v=0.2.0",
+    "./js/ui/fuse.js": "./js/ui/fuse.js?v=0.2.0",
     "./js/ui/home.js": "./js/ui/home.js?v=0.2.0",
     "./js/ui/icons.js": "./js/ui/icons.js?v=0.2.0",
     "./js/ui/insert.js": "./js/ui/insert.js?v=0.2.0",
@@ -55,9 +71,12 @@
     "./js/ui/menu.js": "./js/ui/menu.js?v=0.2.0",
     "./js/ui/minimap.js": "./js/ui/minimap.js?v=0.2.0",
     "./js/ui/overlay.js": "./js/ui/overlay.js?v=0.2.0",
+    "./js/ui/player.js": "./js/ui/player.js?v=0.2.0",
     "./js/ui/pointer.js": "./js/ui/pointer.js?v=0.2.0",
     "./js/ui/present.js": "./js/ui/present.js?v=0.2.0",
+    "./js/ui/props.js": "./js/ui/props.js?v=0.2.0",
     "./js/ui/render.js": "./js/ui/render.js?v=0.2.0",
+    "./js/ui/studio.js": "./js/ui/studio.js?v=0.2.0",
     "./js/ui/styles.js": "./js/ui/styles.js?v=0.2.0",
     "./js/ui/tasks.js": "./js/ui/tasks.js?v=0.2.0",
     "./js/ui/toolbar.js": "./js/ui/toolbar.js?v=0.2.0",

@@ -12,6 +12,7 @@ export class Toolbar {
     this.node = h('div', { class: 'bp-toolbar bp-float-bar', role: 'toolbar', 'aria-orientation': 'vertical', 'aria-label': app.t('bar.tools') });
     app.on('tool', () => this.render());
     app.on('state', () => this.render());
+    app.on('drawers', () => this.render());
     app.on('language', () => { this.node.setAttribute('aria-label', app.t('bar.tools')); this.render(); });
     app.on('history', () => this.history());
   }
@@ -24,7 +25,7 @@ export class Toolbar {
       if (!tool) return divider();
       const [id, key] = tool;
       return button({ id: `tool-${id}`, icon: id, label: t(`tool.${id}`), key, active: app.tool === id, reason: ['select', 'hand'].includes(id) ? null : reason, run: node => this.choose(id, node) });
-    }), button({ id: 'tool-insert', icon: 'insert', label: t('tool.insert'), key: 'I', reason, run: () => app.insert() }), divider(),
+    }), button({ id: 'tool-insert', icon: 'insert', label: t('tool.insert'), key: 'I', reason, run: () => app.insert() }), button({ id: 'tool-studio', icon: 'studio', label: t('tool.studio'), key: 'D', active: app.studioOpen, run: () => app.openStudio(!app.studioOpen) }), divider(),
     button({ id: 'undo', icon: 'undo', label: t('tool.undo'), key: t('key.undo'), reason: reason ?? (app.store.canUndo ? null : t('why.undo')), run: () => app.commands.undo() }),
     button({ id: 'redo', icon: 'redo', label: t('tool.redo'), key: t('key.redo'), reason: reason ?? (app.store.canRedo ? null : t('why.redo')), run: () => app.commands.redo() }));
   }

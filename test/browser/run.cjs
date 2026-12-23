@@ -306,6 +306,8 @@ for (const [name, options] of [['700 x 400', { width: 700, height: 400 }], ['700
   });
 }
 
+require('./design.cjs')(test);
+
 (async () => {
   const server = await serve();
   const browser = await chromium.launch();

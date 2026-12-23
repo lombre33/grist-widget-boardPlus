@@ -100,7 +100,7 @@ export class BoardSync {
 
   // Les images ont leur table : la relecture des éléments ne les transporte pas à chaque fois.
   async #loadImages() {
-    const missing = this.store.list().filter(el => el.type === 'image' && el.style.image && !this.images.has(el.style.image));
+    const missing = this.store.list().filter(el => el.style.image && !this.images.has(el.style.image));
     if (!missing.length) return;
     for (const r of await this.port.rows(TABLES.images)) if (/^data:image\/(png|jpeg|webp|gif);base64,/.test(r.Data ?? '')) this.images.set(r.Key, r.Data);
     for (const el of missing) if (!this.images.has(el.style.image)) this.images.set(el.style.image, null);
