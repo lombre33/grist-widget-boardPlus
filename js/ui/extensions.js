@@ -4,15 +4,19 @@ import { GfsLink } from '../../kit/js/gfs-link.js';
 import { loadScript } from '../../kit/js/script-loader.js';
 import { button, say } from './widgets.js';
 
-const LIBRARIES = { graphique: { id: 'echarts', version: '6.1.0', name: 'echarts' } }; // extension -> la bibliothèque qu'elle demande, et le nom qu'elle pose dans la page
+// extension -> la bibliothèque qu'elle demande, et où la trouver une fois chargée : un nom dans la page, ou un module d'un fichier de la suite.
+const LIBRARIES = {
+  graphique: { id: 'echarts', version: '6.1.0', read: () => window.echarts },
+  pdf: { id: 'pdfjs', version: '1.0.0', read: () => window.GfsPaquets?.pdfjs?.modules?.['pdfjs-dist/build/pdf.min.mjs'] },
+};
 const loading = new Map();
 export const isActive = extension => GfsLink.hosted && GfsLink.extensions().includes(extension) && Boolean(GfsLink.library(LIBRARIES[extension].id));
 // La raison d'être grisé, ou null quand l'extension est là.
 export const reasonOf = (extension, t) => (isActive(extension) ? null : t(GfsLink.hosted ? `extension.${extension}.off` : `extension.${extension}.alone`));
 export function loadLibrary(extension) {
-  const { id, version, name } = LIBRARIES[extension];
-  if (window[name]) return Promise.resolve(window[name]);
-  if (!loading.has(extension)) loading.set(extension, loadScript(GfsLink.library(id), { secours: GfsLink.secours(id, version) }).then(() => window[name]).finally(() => loading.delete(extension)));
+  const { id, version, read } = LIBRARIES[extension];
+  if (read()) return Promise.resolve(read());
+  if (!loading.has(extension)) loading.set(extension, loadScript(GfsLink.library(id), { secours: GfsLink.secours(id, version) }).then(() => read() ?? Promise.reject(new Error(id))).finally(() => loading.delete(extension)));
   return loading.get(extension);
 }
 // « Ajouter l'extension » : la fenêtre des apps de la suite s'ouvre sur sa ligne. Seule, l'app n'a rien à ouvrir : le bouton dit pourquoi.

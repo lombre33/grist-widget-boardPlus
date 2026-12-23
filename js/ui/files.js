@@ -11,11 +11,12 @@ import { canPicture, pictured } from '../core/video.js';
 import { toSvg } from '../core/svg.js';
 import { isSheet } from '../core/design.js';
 import { measure } from './render.js';
+import { isPdf, PdfWindow } from './pdf-in.js';
 import { say } from './widgets.js';
 
 const SIDE = 1600; // une photo est réduite : elle vit dans une cellule de Grist
 const HEAVY = 1_400_000; // signes de la donnée écrite
-const TYPES = 'image/*,.excalidraw,.json,application/json,.opml,.xmind,.mm,.mmd,.md,.markdown';
+const TYPES = 'image/*,.excalidraw,.json,application/json,.opml,.xmind,.mm,.mmd,.md,.markdown,.pdf,application/pdf';
 const MAP = /\.(opml|xmind|mm|mmd|mermaid|md|markdown|txt|xml)$/i;
 const PIXELS = 6000; // le plus grand côté d'un PNG exporté
 const slug = name => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'board';
@@ -50,20 +51,23 @@ export class Files {
     this.app = app;
     this.input = h('input', { type: 'file', class: 'bp-hidden', multiple: true, accept: TYPES, tabindex: -1, 'aria-hidden': 'true', on: { change: () => { const list = [...this.input.files]; this.input.value = ''; this.dropped(list, this.at); } } });
   }
-  pick(kind = '', at = null) { this.at = at; this.input.accept = kind === 'image' ? 'image/*' : TYPES; this.input.click(); }
+  pick(kind = '', at = null) { this.at = at; this.input.accept = kind === 'image' ? 'image/*' : kind === 'pdf' ? '.pdf,application/pdf' : TYPES; this.input.click(); }
 
   async dropped(files, at = null) {
     const { app } = this;
     if (app.readOnly) { say(app.t('state.readOnlyWhy')); return; }
     const images = files.filter(f => f.type.startsWith('image/'));
     if (files.some(f => /^(video|audio)\//.test(f.type))) say(app.t('video.file'), { bad: true, sticky: true });
-    const others = files.filter(f => !images.includes(f) && !/^(video|audio)\//.test(f.type));
+    const pdf = files.find(isPdf);
+    if (pdf) this.addPdf(pdf, at);
+    const others = files.filter(f => !images.includes(f) && !isPdf(f) && !/^(video|audio)\//.test(f.type));
     if (!images.length && !others.length) return;
     if (app.mode === 'home') { if (!images.length && others.length) { await this.importBoard(others.shift()); } else if (!(await app.newBoard(null))) return; }
     if (!app.board) return;
     if (images.length) await this.addImages(images, at);
     for (const f of others) await this.importFile(f, at);
   }
+  addPdf(file, at = null) { this.pdfWindow ??= new PdfWindow(this.app); return this.pdfWindow.open(file, at); }
   async addImages(files, at = null) {
     const { app } = this;
     const { t } = app;

@@ -2,6 +2,7 @@
 import { normalize, round, SHAPES } from '../core/model.js';
 import { shapeIcon } from './styles.js';
 import { h } from '../../kit/js/dom.js';
+import { reasonOf } from './extensions.js';
 import { openMenu } from './menu.js';
 
 export class Adding {
@@ -26,7 +27,7 @@ export class Adding {
       ...(el ? [one(t('map.child'), 'child', 'Tab', () => app.map.child(el)), ...(app.store.kin.parents.has(el.key) ? [one(t('map.sibling'), 'sibling', app.map.isTopic(el) ? t('key.enter') : '', () => app.map.sibling(el))] : []), null] : []),
       one(t('tool.note'), 'note', 'N', () => app.addNote(p)), one(t('tool.text'), 'text', 'T', () => app.addText(p)), { node: tiles, pick: b => this.shape(p, b.dataset.shape), reason },
       one(t('tool.frame'), 'frame', 'F', () => this.frame(p)), one(t('map.new'), 'map', 'D', () => app.map.root(p)), one(t('tool.line'), 'line', 'L', () => app.setTool('line')), null,
-      one(t('insert.image'), 'image', 'U', () => app.files.pick('image', p)), one(t('add.link'), 'link', 'K', () => app.insert('link', p)), one(t('board.templates'), 'grid', 'W', () => app.pickTemplate(p)), one(t('activity.add'), 'words', 'Q', () => { app.commands.next = p; app.activities.create(); }), null,
+      one(t('insert.image'), 'image', 'U', () => app.files.pick('image', p)), { ...one(t('insert.pdf'), 'document', '', () => app.files.pick('pdf', p)), ...(!reason && reasonOf('pdf', t) ? { reason: reasonOf('pdf', t), explain: () => app.files.addPdf(null, p) } : {}) }, one(t('add.link'), 'link', 'K', () => app.insert('link', p)), one(t('board.templates'), 'grid', 'W', () => app.pickTemplate(p)), one(t('activity.add'), 'words', 'Q', () => { app.commands.next = p; app.activities.create(); }), null,
       insert('task', 'task', 'J'), insert('event', 'event'), insert('calendar', 'agenda'), insert('person', 'person'), insert('row', 'row'), insert('file', 'document', 'I'), insert('chart', 'rapport'), null,
       one(t('tool.comment'), 'comment', 'C', () => app.comments.compose(p, el?.key ?? null)),
     ];

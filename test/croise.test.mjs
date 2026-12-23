@@ -38,7 +38,7 @@ const KINDS = {
   'graphique de Grist BI': { type: 'card', w: 420, h: 320, link: { kind: 'chart', app: 'bi', id: '1', tile: 'c1', name: 'Tâches par statut' } },
   'cadre calendrier': { type: 'card', w: 700, h: 560, link: { kind: 'calendar', table: 'Calendrier_Events', month: '2026-12', cols: { title: 'Title', start: 'Start' } } },
   'note confiée, triée': { type: 'note', text: '• un\n• deux', style: { who: { name: 'Zoé Durand', email: 'z@exemple.fr' }, align: 'left' } }, 'titre de tri': { type: 'text', text: 'Rouge', style: { sorted: true, bold: true } },
-  'élément à venir': { type: 'hologram', text: 'futur', style: { beam: 3 } }, 'tourné, verrouillé, groupé': { type: 'shape', text: 'x', rot: 30, group: 'g1', style: { shape: 'rect', locked: true } },
+  'page de PDF': { type: 'image', w: 480, h: 679, text: 'Plan (3)', style: { image: 'img1' } },   'élément à venir': { type: 'hologram', text: 'futur', style: { beam: 3 } }, 'tourné, verrouillé, groupé': { type: 'shape', text: 'x', rot: 30, group: 'g1', style: { shape: 'rect', locked: true } },
 };
 const make = name => normalize({ key: 'k1', type: name, x: 40, y: 60, by: 'Camille', ...KINDS[name] });
 const other = () => normalize({ key: 'k2', type: 'shape', x: 700, y: 60, w: 160, h: 60, text: 'Voisin' });

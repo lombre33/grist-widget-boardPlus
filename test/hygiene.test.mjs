@@ -85,7 +85,7 @@ test('politique de sécurité : tout fermé par défaut, aucune adresse ouverte 
 // La seule bibliothèque est celle d'une extension que la suite porte : même version dans le manifeste, dans le code et dans la politique ; l'adresse ne s'écrit nulle part dans le code.
 test('extensions : une bibliothèque ne vient que de la suite, à la version des autres apps', () => {
   const wanted = JSON.parse(read('gfs.json')).extensions.flatMap(e => (e.bibliotheques ?? []).map(b => [e.id, b.id, b.version]));
-  assert.deepEqual(wanted, [['graphique', 'echarts', '6.1.0']]);
+  assert.deepEqual(wanted, [['graphique', 'echarts', '6.1.0'], ['pdf', 'pdfjs', '1.0.0']]);
   const text = read('js/ui/extensions.js');
   for (const [extension, id, version] of wanted) assert.ok(text.includes(`${extension}: { id: '${id}', version: '${version}'`));
   assert.ok(policy.get('script-src').includes(ECHARTS));
