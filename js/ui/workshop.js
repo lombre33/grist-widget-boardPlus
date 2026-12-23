@@ -121,7 +121,7 @@ export class Workshop {
     const { t, readOnly } = this.app;
     const reason = readOnly ? t('state.readOnlyWhy') : undefined;
     const { timer } = this.settings;
-    return [{ title: t('timer.label') }, ...(timer ? [{ label: t('timer.more'), icon: 'plus', reason, run: () => this.save({ timer: { ...timer, end: Math.max(now(), timer.end) + 60 } }) }, { label: t('timer.stop'), icon: 'close', reason, run: () => this.save({ timer: null }) }] : [1, 3, 5, 10, 15].map(n => ({ label: t('timer.minutes', { n }), icon: 'timer', reason, run: () => this.startTimer(n) })))];
+    return [{ title: t('timer.label') }, ...(timer ? [{ label: t('timer.more'), icon: 'plus', reason, run: () => this.save({ timer: { ...timer, end: Math.max(now(), timer.end) + 60 } }) }, { label: t('timer.stop'), icon: 'close', reason, run: () => this.save({ timer: null }) }] : [{ reason, pick: b => this.startTimer(Number(b.dataset.minutes)), node: () => h('div', { class: 'bp-menu-tiles', role: 'group', 'aria-label': t('timer.label') }, [1, 3, 5, 10, 15].map(n => h('button', { type: 'button', class: 'bp-tile bp-tile-text', role: 'menuitem', title: t('timer.minutes', { n }), 'aria-label': t('timer.minutes', { n }), dataset: { minutes: n } }, t('activity.min', { n })))) }])];
   }
   menu() {
     const { app } = this;

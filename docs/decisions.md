@@ -60,6 +60,9 @@ Les choix pris en autonomie le 23/12/2026, avec leur raison. Chacun peut être r
 | Une personne chargée est un nom et une adresse dans `Style.who` | Marche avec n'importe quelle table de personnes, l'annuaire de la suite ou un nom libre | Renommer la personne dans sa table ne change pas la pastille |
 | « Télécharger » dans GFS : l'app cachée passe en lecture seule, sans présence | Fabriquer un fichier ne doit ni écrire dans le document ni montrer quelqu'un sur le tableau | Des lignes à rattacher après une restauration ne le sont qu'à la vraie ouverture |
 | Boutons, grisés, écrans vides, onglets et titres viennent du kit ; « Présenter » est le seul bleu plein du tableau | Un seul jeu dans la suite, et une seule action mise en avant | « Envoyer » un commentaire est un bouton ordinaire ; « Lancer » prend la couleur de sa carte |
+| Les infobulles sont dessinées par l'app (`js/ui/tips.js`) à partir du `title` de chaque bouton | Le navigateur attend une seconde et n'en montre pas la touche : les outils restaient des icônes muettes | Au survol, le `title` quitte le bouton, puis y revient |
+| La vignette d'un tableau, à l'accueil, est dessinée sans aucun texte (`js/ui/mini.js`, comme la carte en bas à droite) | Une séance privée ne se trahit pas ; rien n'est gardé dans le document | Une lecture de `Board_Elements` par ouverture de l'accueil, après la liste |
+| « Faire participer » : la couleur de la sorte ne reste que sur la pastille, le filet et les lettres (Antoine, 23/12/2026) | Garder une touche de couleur, en accord avec les autres fenêtres | Aucun |
 
 Le format Excalidraw est lu et écrit ; son moteur n'est pas utilisé. tldraw est écarté (licence).
 

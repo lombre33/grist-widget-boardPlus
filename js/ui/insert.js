@@ -13,7 +13,7 @@ import { normalize } from '../core/model.js';
 import { icon } from './icons.js';
 import { button, empty, field, grey, say, select } from './widgets.js';
 
-const SOURCES = [['file', 'document'], ['chart', 'rapport'], ['task', 'task'], ['event', 'event'], ['calendar', 'agenda'], ['person', 'person'], ['row', 'row'], ['image', 'image'], ['link', 'link'], ['activity', 'words']];
+const SOURCES = [['file', 'document'], ['chart', 'rapport'], ['task', 'task'], ['event', 'event'], ['calendar', 'month'], ['person', 'person'], ['row', 'row'], ['image', 'image'], ['link', 'link'], ['activity', 'words']];
 const LIMIT = 200;
 export class InsertWindow {
   constructor(app) { this.app = app; this.source = 'file'; this.tableOf = {}; }

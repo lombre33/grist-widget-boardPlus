@@ -11,8 +11,9 @@ const ROWS = [
 
   // ---------- le tableau ----------
   ['stage.label', 'Tableau blanc. Tabulation pour passer d\'un élément à l\'autre, « ? » pour les raccourcis.', 'Whiteboard. Tab moves from one item to the next, “?” shows the shortcuts.'],
-  ['hint.title', 'Double-cliquez pour poser une note', 'Double-click to add a sticky note'],
-  ['hint.text', 'ou choisissez un outil à gauche, collez du texte, une image ou un tableau.', 'or pick a tool on the left, or paste text, an image or a table.'],
+  ['hint.title', 'Par quoi commencer ?', 'Where would you like to start?'],
+  ['hint.text', 'Un double-clic pose une note. Vous pouvez aussi coller du texte, une image ou un tableau.', 'Double-click to add a sticky note. You can also paste text, an image or a table.'],
+  ['start.note', 'Une note', 'A sticky note'], ['start.map', 'Une carte mentale', 'A mind map'], ['start.activity', 'Un sondage', 'A poll'], ['start.template', 'Un modèle', 'A template'], ['start.import', 'Un fichier', 'A file'],
   ['el.note', 'Note', 'Sticky note'], ['el.text', 'Texte', 'Text'], ['el.frame', 'Cadre', 'Frame'], ['el.pen', 'Dessin', 'Drawing'], ['el.line', 'Connecteur', 'Connector'], ['el.image', 'Image', 'Image'], ['el.card', 'Carte', 'Card'], ['el.activity', 'Sondage ou quiz', 'Poll or quiz'],
   ['el.unknown', 'Élément d\'une version plus récente', 'Item from a newer version'],
   ['shape.rect', 'Rectangle', 'Rectangle'], ['shape.round', 'Rectangle arrondi', 'Rounded rectangle'], ['shape.ellipse', 'Ellipse', 'Ellipse'], ['shape.diamond', 'Losange', 'Diamond'], ['shape.triangle', 'Triangle', 'Triangle'],

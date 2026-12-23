@@ -8,6 +8,7 @@ import { Ambiance } from '../kit/js/ambiance.js';
 import { Correcteurs } from '../kit/js/correcteurs.js';
 import { TEXTS } from './texts.js';
 import { App } from './app.js';
+import { startTips } from './ui/tips.js';
 import { Maker } from './ui/making.js';
 import { TEMPLATES } from './core/templates.js';
 import { createGristPort } from './grist/port.js';
@@ -20,6 +21,7 @@ I18n.init({ storageKey: 'boardplus_lang' });
 GfsLink.onLanguage(language => I18n.setLanguage(language));
 Ambiance.start();
 Correcteurs.start();
+startTips();
 
 // Ouverte hors de Grist, la page montre une démonstration en mémoire : rien n'y est gardé, et elle le dit.
 const inGrist = typeof window.grist === 'object' && window.parent !== window;

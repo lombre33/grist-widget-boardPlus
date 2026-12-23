@@ -3,6 +3,8 @@ import { h } from '../../kit/js/dom.js';
 import { TEMPLATES, fromTemplate, templatesOf } from '../core/templates.js';
 import { isSheet } from '../core/design.js';
 import { extentOf, toSvg } from '../core/svg.js';
+import { Store } from '../core/store.js';
+import { drawMini } from './mini.js';
 import { measure } from './render.js';
 import { icon } from './icons.js';
 import { ago, button, empty, grey, heading } from './widgets.js';
@@ -26,6 +28,22 @@ export const templateGroups = (app, pick, reason = null) => [['board', 'home.tem
   return h('section', null, heading(app.t(title), 2), off && h('p', { class: 'bp-muted' }, off), h('div', { class: 'bp-tpls' }, templateCards(app.t, pick, reason ?? off, templatesOf(kind), off ? () => app.design.explain() : undefined)));
 });
 
+const THUMB = [560, 240];
+// Le tableau en petit. Un tableau vide garde l'icône.
+function thumbnail(canvas, elements) {
+  const store = new Store();
+  store.load(elements);
+  const list = store.seen();
+  const get = k => store.get(k);
+  const box = extentOf(list, get);
+  if (!box) return;
+  const k = Math.min(THUMB[0] / Math.max(box.w, 600), THUMB[1] / Math.max(box.h, 300)) * 0.9;
+  const g = canvas.getContext('2d');
+  g.setTransform(k, 0, 0, k, THUMB[0] / 2 - (box.x + box.w / 2) * k, THUMB[1] / 2 - (box.y + box.h / 2) * k);
+  drawMini(g, list, get, k / 2, getComputedStyle(canvas).backgroundColor);
+  canvas.parentNode.classList.add('bp-drawn');
+}
+
 export class Home {
   constructor(app) {
     this.app = app;
@@ -33,6 +51,15 @@ export class Home {
     this.query = '';
     app.on('state', () => this.render());
     app.on('language', () => this.render());
+  }
+  // Les vignettes arrivent après la liste : la lecture des éléments ne la retarde pas, et son échec laisse l'icône.
+  async paint(grid, boards) {
+    if (this.looks?.of !== boards) {
+      this.looks = { of: boards, lists: null };
+      try { this.looks.lists = await this.app.listing.contents(boards); } catch (error) { return; }
+    }
+    if (!this.looks.lists || !grid.isConnected) return;
+    for (const canvas of grid.querySelectorAll('canvas')) thumbnail(canvas, this.looks.lists.get(Number(canvas.dataset.board)) ?? []);
   }
   render() {
     const { app } = this;
@@ -59,7 +86,8 @@ export class Home {
       grid.replaceChildren(...(list.length ? list.map(b => this.card(b, t, reason)) : [h('p', { class: 'bp-muted' }, t('home.none', { q: this.query }))]));
     };
     fill();
-    const search = h('input', { class: 'bp-input bp-home-search', type: 'search', placeholder: t('home.search'), 'aria-label': t('home.search'), value: this.query, on: { input: e => { this.query = e.target.value; fill(); } } });
+    requestAnimationFrame(() => this.paint(grid, app.boards));
+    const search = h('input', { class: 'bp-input bp-home-search', type: 'search', placeholder: t('home.search'), 'aria-label': t('home.search'), value: this.query, on: { input: e => { this.query = e.target.value; fill(); this.paint(grid, app.boards); } } });
     return h('section', null, h('div', { class: 'bp-row bp-home-bar' }, heading(t('home.boards'), 2), h('span', { class: 'bp-space' }), app.boards.length > 6 && search, button({ icon: 'import', text: t('board.import'), reason, run: () => app.files.pick() }), create), grid);
   }
   card(b, t, reason) {
@@ -67,6 +95,6 @@ export class Home {
     const more = button({ icon: 'more', label: t('home.more', { name: b.name }), menu: true, run: n => openMenu(n, [
       { label: t('board.rename'), icon: 'edit', reason: reason ?? undefined, run: () => app.renameBoard(b) }, { label: t('board.duplicate'), icon: 'copy', reason: reason ?? undefined, run: () => app.duplicateBoard(b) }, null,
       { label: t('board.delete'), icon: 'trash', danger: true, reason: reason ?? undefined, run: () => app.deleteBoard(b) }]) });
-    return h('div', { class: 'bp-board' }, h('button', { type: 'button', class: 'bp-board-open', on: { click: () => app.openBoard(b) } }, h('span', { class: 'bp-board-icon' }, icon('tableau', 22)), h('span', { class: 'bp-board-text' }, h('b', null, b.name || t('board.untitled')), h('small', null, [ago(b.modifiedAt, app.lang), b.modifiedBy].filter(Boolean).join(' · ')))), more);
+    return h('div', { class: 'bp-board' }, h('button', { type: 'button', class: 'bp-board-open', on: { click: () => app.openBoard(b) } }, h('span', { class: 'bp-board-view' }, h('canvas', { width: THUMB[0], height: THUMB[1], 'aria-hidden': 'true', dataset: { board: b.id } }), h('span', { class: 'bp-board-icon' }, icon('tableau', 22))), h('span', { class: 'bp-board-text' }, h('b', null, b.name || t('board.untitled')), h('small', null, [ago(b.modifiedAt, app.lang), b.modifiedBy].filter(Boolean).join(' · ')))), more);
   }
 }
