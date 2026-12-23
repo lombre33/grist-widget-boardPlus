@@ -1,9 +1,10 @@
 // Replier et déplier, garder un arbre rangé, cocher.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { below, boxLines, foldFrame, hasBoxes, hiddenOf, isTidy, kinship, layTree, movesOf, rootOf, shownText, tick } from '../js/core/branch.js';
+import { below, boxLines, foldBut, foldFrame, foldTo, hasBoxes, heldBy, hiddenOf, isTidy, kinship, layTree, movesOf, rootOf, shownText, sidesOf, tick } from '../js/core/branch.js';
 import { frameOf } from '../js/core/geometry.js';
 import { cloneAll, normalize } from '../js/core/model.js';
+import { settle } from '../js/core/settle.js';
 import { Store } from '../js/core/store.js';
 import { estimate } from '../js/core/textfit.js';
 import { toElements, toMap } from '../js/core/tree.js';
@@ -69,3 +70,52 @@ test('les cases : reconnues, cochées une par une, le reste du texte intact', ()
   assert.equal(tick(text, 1), 'Courses\n[x] pain\n- [x] lait\n  [] sel\n[lien] non'); assert.equal(tick(tick(text, 2), 2), text); assert.equal(tick(text, 0), text); assert.equal(tick(text, 3), 'Courses\n[ ] pain\n- [x] lait\n  [x] sel\n[lien] non');
   assert.equal(shownText('[ ] pain\n- [x] lait'), '☐ pain\n☑ lait');
 });
+
+// ---------- un bouton par côté ----------
+// Une racine avec des branches des deux côtés : à droite a (a1, a2) et b, à gauche c (c1) et d.
+const both = (more = {}) => [...tree(more), node('c', -180, -28, more.c), node('d', -180, 28, more.d), node('c1', -360, -28, more.c1), link('r', 'c', { s1: 'w', s2: 'e' }), link('r', 'd', { s1: 'w', s2: 'e' }), link('c', 'c1', { s1: 'w', s2: 'e' })];
+const [RIGHT, LEFT] = [['a', 'a1', 'a2', 'b'], ['c', 'c1', 'd']];
+test('chaque côté du sujet central se replie seul ; les deux ensemble font la carte entière', () => {
+  assert.deepEqual(sidesOf(kinship(both()), 'r'), ['e', 'w']); assert.deepEqual(sidesOf(kinship(both()), 'a'), ['e']); assert.deepEqual(sidesOf(kinship(both()), 'c'), ['w']);
+  assert.deepEqual(names(hiddenOf(both({ r: { fold: 'e' } }))), RIGHT); assert.deepEqual(names(hiddenOf(both({ r: { fold: 'w' } }))), LEFT);
+  for (const fold of [true, 'ew', 'we']) assert.deepEqual(names(hiddenOf(both({ r: { fold } }))), [...RIGHT, ...LEFT].sort());
+  assert.ok(hiddenOf(both({ r: { fold: 'w' } })).has('r-c') && !hiddenOf(both({ r: { fold: 'w' } })).has('r-a'), 'les traits suivent leur côté');
+});
+test('les boutons s\'ajoutent : replier l\'un puis l\'autre, puis en rouvrir un, ne touche jamais l\'autre côté', () => {
+  const k = kinship(both()); let now = false; const press = side => { now = foldTo(k, 'r', now, null, side); return now; };
+  assert.equal(press('e'), 'e'); assert.equal(press('w'), true); assert.equal(press('e'), 'w'); assert.equal(press('w'), false);
+  assert.equal(foldTo(k, 'r', 'e', true), true, '« − » au clavier replie tout'); assert.equal(foldTo(k, 'r', 'e', false), false); assert.equal(foldTo(k, 'a', false, null, 'e'), true);
+});
+test('une branche garde son propre état quand l\'autre côté, ou sa racine, se replie et se déplie', () => {
+  const s = new Store(); s.load(both({ a: { fold: true } }));
+  const set = fold => s.set('r', { style: { fold: fold || undefined } });
+  set('w'); assert.deepEqual(names(s.hidden), ['a1', 'a2', ...LEFT]); set('e'); assert.deepEqual(names(s.hidden), RIGHT); set(false); assert.deepEqual(names(s.hidden), ['a1', 'a2']);
+});
+test('un état écrit pour un côté qui n\'a plus d\'enfants ne compte pas ; un nouvel enfant n\'y naît jamais caché', () => {
+  const s = new Store(); s.load(tree({ r: { fold: 'w' }, b: { fold: true } }));
+  assert.equal(s.folded(s.get('r')), false); assert.equal(s.folded(s.get('b')), false); assert.equal(s.hidden.size, 0);
+  const k = kinship(both()); assert.equal(foldBut(k, 'r', true, 'w'), 'e'); assert.equal(foldBut(k, 'r', 'w', 'w'), undefined); assert.equal(foldBut(kinship(tree()), 'r', true, 'w'), 'e');
+});
+test('replier un côté range ce côté seulement, et déplier rend exactement la même carte', () => {
+  const s = new Store(); s.load(toElements(map(5), { measure: estimate, layout: 'radial' })); const root = s.list().find(el => el.text === 'Racine').key;
+  s.update(movesOf(s.kin, root)); // l'import arrondit à un pixel près
+  const nodes = () => s.list().filter(el => el.type !== 'line'); const middle = s.get(root).x + s.get(root).w / 2; const right = el => el.x + el.w / 2 > middle;
+  const places = keep => JSON.stringify(nodes().filter(keep).map(el => [el.key, el.x, el.y]).sort()); const [all, others] = [places(() => true), places(right)];
+  for (const fold of ['w', undefined]) { s.set(root, { style: { fold } }); s.update(movesOf(s.kin, root, el => s.folded(el))); assert.ok(isTidy(s.kin, root)); if (fold) { assert.equal(places(right), others); assert.ok([...s.hidden].filter(k => s.get(k).type !== 'line').every(k => !right(s.get(k)))); assert.ok(s.hidden.size); } }
+  assert.equal(places(() => true), all);
+});
+test('un sujet passé de l\'autre côté : son trait change de bord dans la même étape, et le bouton le suit', () => {
+  const s = new Store(); s.settle = settle; s.load(both());
+  s.set('b', { x: -400, y: 200 }); assert.deepEqual([s.get('r-b').style.s1, s.get('r-b').style.s2], ['w', undefined]);
+  assert.deepEqual(names(hiddenOf(s.list().map(el => (el.key === 'r' ? { ...el, style: { ...el.style, fold: 'w' } } : el)))), ['b', ...LEFT]);
+  s.undo(); assert.equal(s.get('b').x, 180); assert.equal(s.get('r-b').style.s1, 'e', 'une seule annulation');
+  s.set('c', { x: 400 }); assert.deepEqual([s.get('r-c').style.s1, s.get('r-c').style.s2], ['e', 'w']); s.undo();
+  s.set('b', { y: 300 }); assert.equal(s.get('r-b').style.s1, 'e'); s.set('r', { x: 20 }); assert.equal(s.get('r-b').style.s1, 'e');
+});
+test('un cadre plié pour un seul écran cache aussi son contenu, sans rien écrire', () => {
+  const s = new Store(); s.load([normalize({ key: 'f', type: 'frame', w: 600, h: 400 }), normalize({ key: 'n', type: 'note', x: 50, y: 50 }), normalize({ key: 'g', type: 'frame', x: 300, y: 20, w: 200, h: 200 }), normalize({ key: 'm', type: 'note', x: 320, y: 30, w: 50, h: 50 }), normalize({ key: 'out', type: 'note', x: 900 })]);
+  const before = JSON.stringify(s.list()); s.peek('f', true); assert.deepEqual([...s.hidden].sort(), ['g', 'm', 'n']); assert.equal(JSON.stringify(s.list()), before);
+  s.unpeek(); assert.equal(s.hidden.size, 0);
+  assert.deepEqual(heldBy(s.get('f'), s.list()).sort(), ['g', 'm', 'n']); s.update(foldFrame(s.get('f'), s.list(), true)); assert.deepEqual(heldBy(s.get('f'), s.list()).sort(), ['g', 'm', 'n']);
+});
+test('ranger ne déplace jamais un sujet verrouillé', () => { const list = tree({ a: { locked: true } }).map(el => ({ ...el, y: el.y + (el.key === 'r' ? 200 : 0) })); const moves = movesOf(kinship(list), 'r').map(m => m.key); assert.ok(moves.includes('b') && !moves.includes('a')); });

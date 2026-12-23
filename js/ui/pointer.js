@@ -57,7 +57,7 @@ export class Pointer {
     app.video.stop();
     app.commands.next = null;
     const link = e.button === 0 && ['select', 'hand'].includes(app.tool) && this.spot(e);
-    if (link) { const el = this.store.get(link.closest('.bp-node').dataset.key); if (el && link.matches('.bp-fold')) app.map.toggle(el); else if (el && link.matches('.bp-tick')) app.map.check(el, Number(link.dataset.line)); else if (el && link.matches('.bp-page-show')) app.pages.show(el); else if (el) app.openCard(el); return null; }
+    if (link) { const el = this.store.get(link.closest('.bp-node').dataset.key); if (el && link.matches('.bp-fold')) app.map.toggle(el, null, el.type === 'frame' ? null : link.dataset.side); else if (el && link.matches('.bp-tick')) app.map.check(el, Number(link.dataset.line)); else if (el && link.matches('.bp-page-show')) app.pages.show(el); else if (el) app.openCard(el); return null; }
     if (e.button === 1 || e.button === 2 || this.space || app.tool === 'hand' || app.mode === 'present') return e.button === 2 ? this.menu(e) : this.pan(e);
     if (e.button !== 0) return null;
     const act = e.target.closest('[data-act]')?.dataset.act;

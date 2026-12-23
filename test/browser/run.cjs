@@ -12,7 +12,7 @@ const tests = [];
 const test = (name, options, fn) => tests.push({ name, options: fn ? options : {}, fn: fn ?? options });
 
 // L'app expose son état aux essais seulement ici : la page est servie telle quelle, on retrouve l'objet par la page de test.
-async function open(browser, base, { width = 1280, height = 760, theme = 'light', lang = 'fr-FR', hash = '', gfs = null } = {}) {
+async function open(browser, base, { width = 1280, height = 760, theme = 'light', lang = 'fr-FR', hash = '', gfs = null, reader = false } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: Number(process.env.SCALE) || 1, locale: lang, colorScheme: theme, acceptDownloads: true });
   await context.route('https://docs.getgrist.com/**', r => r.fulfill({ contentType: 'text/javascript', body: '' }));
   const page = await context.newPage();
@@ -20,7 +20,7 @@ async function open(browser, base, { width = 1280, height = 760, theme = 'light'
   page.on('pageerror', e => errors.push(e.stack));
   // Chromium annonce lui-même le script qu'il a refusé dans l'aperçu fermé d'une page : c'est ce qu'on veut.
   page.on('console', m => { if (/^Blocked script execution in 'https:\/\/example\.org/.test(m.text())) return; if (['error', 'warning'].includes(m.type())) errors.push(m.text()); });
-  if (gfs) await page.addInitScript(host, { lang: lang.slice(0, 2), extensions: gfs });
+  if (gfs) await page.addInitScript(host, { lang: lang.slice(0, 2), extensions: gfs, reader });
   await page.goto(`${base}/${gfs ? '?gfs=0' : ''}${hash}`);
   await page.waitForSelector(hash === '#home' ? '.bp-board' : '.bp-node');
   await page.waitForTimeout(350);
@@ -38,14 +38,14 @@ async function open(browser, base, { width = 1280, height = 760, theme = 'light'
 }
 
 // Une suite de théâtre : le cadre parent de l'app est remplacé par un objet qui répond au contrat (contexte, stockage, installation). `window.gfsPlay.extensions([...])` en allume ou en éteint.
-function host({ lang, extensions }) {
+function host({ lang, extensions, reader }) {
   const port = new MessageChannel().port1;
   const send = data => setTimeout(() => window.dispatchEvent(new MessageEvent('message', { source: port, data: { gfs: 0, ...data } })));
   window.gfsPlay = { calls: [], told: {}, extensions: list => send({ type: 'evenement', nom: 'extensions', data: { extensions: list } }) };
   port.postMessage = message => {
     window.gfsPlay.calls.push(message.nom);
     window.gfsPlay.told[message.nom] = message.args;
-    if (message.type === 'appel' && message.id !== undefined) send({ type: 'reponse', id: message.id, data: message.nom === 'contexte' ? { langue: lang, extensions, stockage: {} } : null });
+    if (message.type === 'appel' && message.id !== undefined) send({ type: 'reponse', id: message.id, data: message.nom === 'contexte' ? { langue: lang, extensions, stockage: {}, lectureSeule: reader } : null });
   };
   Object.defineProperty(window, 'parent', { configurable: true, get: () => port });
 }

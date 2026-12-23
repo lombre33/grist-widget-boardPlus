@@ -111,7 +111,11 @@
 .bp-anchor { position: absolute; width: 12px; height: 12px; padding: 0; margin: -6px; border: 2px solid var(--surface); border-radius: 50%; background: var(--accent-solid); opacity: .75; pointer-events: auto; cursor: crosshair; }
 .bp-anchor::after { content: ''; position: absolute; inset: -7px; }
 .bp-anchor:hover { opacity: 1; scale: 1.5; }
-.bp-anchor-n { left: 50%; top: -18px; } .bp-anchor-s { left: 50%; bottom: -18px; } .bp-anchor-e { right: -18px; top: 50%; } .bp-anchor-w { left: -18px; top: 50%; }
+.bp-anchor-n { left: 50%; top: calc(-18px - var(--out, 0px)); } .bp-anchor-s { left: 50%; bottom: calc(-18px - var(--out, 0px)); } .bp-anchor-e { right: calc(-18px - var(--out, 0px)); top: 50%; } .bp-anchor-w { left: calc(-18px - var(--out, 0px)); top: 50%; }
+/* Ajouter un sujet : l'ombre du sujet à venir. Un rectangle en pointillé, pour ne pas le prendre pour le rond − ou + qui plie. */
+.bp-add { display: grid; place-items: center; width: 28px; height: 22px; margin: -11px -14px; border: 1.5px dashed var(--accent); border-radius: var(--radius-sm); background: var(--surface); color: var(--accent-ink); opacity: 1; cursor: pointer; } .bp-add:hover { scale: 1; border-style: solid; background: var(--accent-soft); } .bp-anchor[hidden] { display: none; }
+.bp-add-up { translate: 0 -30px; }
+.bp-add.bp-anchor-e { right: calc(-22px - var(--out, 0px)); } .bp-add.bp-anchor-w { left: calc(-22px - var(--out, 0px)); }
 .bp-target { outline: 2px solid var(--accent); outline-offset: 3px; }
 .bp-guide { position: absolute; top: 0; left: 0; background: var(--danger); } .bp-guide-x { width: 1px; } .bp-guide-y { height: 1px; }
 .bp-lasso { position: absolute; top: 0; left: 0; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }

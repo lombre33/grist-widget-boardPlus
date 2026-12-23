@@ -1,6 +1,7 @@
-// Ce qui suit un geste, dans la même étape d'annulation : la hauteur d'un texte, les piles qui se rangent, les copies d'un composant qui suivent leur modèle. Pur.
+// Ce qui suit un geste, dans la même étape d'annulation : la hauteur d'un texte, les piles qui se rangent, les copies d'un composant qui suivent leur modèle, le trait d'un sujet passé de l'autre côté. Pur.
 import { canon, same } from './model.js';
 import { adopt, propagate } from './components.js';
+import { turned } from './branch.js';
 import { layoutStacks, stackUnder } from './stack.js';
 
 const TEXTUAL = ['size', 'bold', 'italic', 'font', 'leading'];
@@ -51,6 +52,7 @@ export function settle(before, els, { textHeight = null } = {}) {
       layoutStacks(live, put, key => laid.get(key));
     }
   }
+  for (const line of turned(before, live)) put(line);
   for (const [key, el] of out) if (same(el, els.get(key) ?? null)) out.delete(key);
   return out;
 }

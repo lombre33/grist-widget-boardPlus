@@ -1,5 +1,6 @@
 // La barre de la sélection : ce qu'on peut faire de ce qui est choisi, au-dessus de lui. Elle ne montre que ce qui a un sens pour ces éléments.
 import { h } from '../../kit/js/dom.js';
+import { below, rootOf } from '../core/branch.js';
 import { extentOf } from '../core/svg.js';
 import { canHoldLink, canHoldText, isLocked } from '../core/model.js';
 import { defOf, isWritten } from '../core/activity.js';
@@ -46,13 +47,29 @@ export class ContextBar {
     const [w, tall] = [this.node.offsetWidth, this.node.offsetHeight];
     const [safeTop, safeLeft] = [56, 60];
     let y = p.y - tall - 22;
+    if (list.length === 1 && app.map.grows(list[0])) y = Math.min(y, p.y + u.h * app.camera.z / 2 - 46 - tall); // au-dessus des « + » de ses bords
     if (y < safeTop) y = p.y + u.h * app.camera.z + 30;
+    y = this.beside(list, w, tall, y, p, u) ?? y;
     if (y > r.height - tall - 8) y = Math.max(safeTop, Math.min(p.y + 8, r.height - tall - 8));
     // Entre les volets ouverts quand la barre y tient, sinon n'importe où.
     const room = [app.studio?.open ? app.studio.node.offsetLeft + app.studio.node.offsetWidth + 6 : safeLeft, r.width - 8 - (app.props?.open ? app.props.node.offsetWidth + 6 : 0)];
     const [low, high] = room[1] - room[0] >= w ? [room[0], room[1] - w] : [Math.min(safeLeft, r.width - w - 8), r.width - w - 8];
     const x = Math.max(low, Math.min(p.x + (u.w * app.camera.z - w) / 2, high));
     this.node.style.transform = `translate(${Math.round(Math.max(4, x))}px, ${Math.round(y)}px)`;
+  }
+  // Sur une carte mentale, la barre laisse voir et toucher les sujets voisins : au-dessus de la carte, ou au-dessous, quand ce n'est pas trop loin. Null : sa place ordinaire.
+  beside(list, w, tall, y, p, u) {
+    const { app } = this;
+    const { kin, hidden } = app.store;
+    const root = list.length === 1 && app.map.isTopic(list[0]) && rootOf(kin, list[0].key);
+    if (!root) return null;
+    const { z } = app.camera;
+    const x = p.x + (u.w * z - w) / 2;
+    const near = [root, ...below(kin, root)].filter(k => !hidden.has(k) && k !== list[0].key).map(k => kin.nodes.get(k)).map(o => ({ ...app.camera.toScreen(o), w: o.w * z, h: o.h * z })).filter(b => b.x < x + w && b.x + b.w > x);
+    const free = at => near.every(b => b.y >= at + tall || b.y + b.h <= at);
+    if (free(y)) return null;
+    const spots = [Math.min(...near.map(b => b.y)) - tall - 14, Math.max(p.y + u.h * z + 16, ...near.map(b => b.y + b.h)) + 14];
+    return spots.filter(at => at >= 56 && at + tall <= app.camera.rect.height - 8 && Math.abs(at - p.y) < 280).sort((a, b) => Math.abs(a - p.y) - Math.abs(b - p.y))[0] ?? null;
   }
   locked() { const { app } = this; return [button({ id: 'unlock', icon: 'unlock', text: app.t('do.unlock'), run: () => app.commands.lock(false) }), this.more()]; }
   more() { const { app } = this; return button({ id: 'more', icon: 'more', label: app.t('do.more'), menu: true, run: n => openMenu(n, app.selectionMenu(), { label: app.t('do.more') }) }); }
@@ -66,6 +83,7 @@ export class ContextBar {
     if (single?.type === 'card') parts.push(...this.card(single));
     if (single?.link?.kind === 'url' && canHoldLink(single)) parts.push(button({ id: 'open', icon: 'open', label: t('do.openLink'), run: () => app.openCard(single) }));
     if (single?.type === 'activity') parts.push(...this.activity(single));
+    if (single && app.map.isTopic(single)) parts.push(...this.topic(single));
     if (only('shape')) parts.push(this.pop('shape', shapeIcon(all(list, el => el.style.shape) ?? 'rect'), t('style.shape'), () => [shapes(t, all(list, el => el.style.shape), shape => app.commands.style({ shape })), fills(t, all(list, el => el.style.fill), fill => app.commands.style({ fill })), widths(t, all(list, el => el.style.width ?? 2), width => app.commands.style({ width })), dashes(t, all(list, el => el.style.dash), dash => app.commands.style({ dash }))]));
     if (only('line')) parts.push(this.pop('route', all(list, el => el.style.route) ?? 'elbow', t('style.line'), () => [routes(t, all(list, el => el.style.route), route => app.commands.style({ route })), caps(t, 'start', all(list, el => el.style.start), start => app.commands.style({ start })), caps(t, 'end', all(list, el => el.style.end), end => app.commands.style({ end })), widths(t, all(list, el => el.style.width ?? 2), width => app.commands.style({ width })), dashes(t, all(list, el => el.style.dash), dash => app.commands.style({ dash }))]));
     if (only('pen')) parts.push(this.pop('width', 'width', t('style.width'), () => [widths(t, all(list, el => el.style.width), width => app.commands.style({ width }))]));
@@ -120,6 +138,11 @@ export class ContextBar {
     if (!def) return [];
     return [button({ id: 'edit', icon: 'edit', text: t('activity.edit'), run: () => activities.edit(el) }), button({ id: 'answers', icon: 'rapport', label: t('activity.answers'), run: () => activities.results(el.key) }),
       isWritten(def.kind) && button({ id: 'tonotes', icon: 'note', label: t('activity.toNotes'), run: () => activities.toNotes(el.key) })].filter(Boolean);
+  }
+  topic(el) {
+    const { t, map, store } = this.app;
+    return [button({ id: 'child', icon: 'child', text: t('map.childShort'), label: t('map.child'), key: 'Tab', run: () => map.child(store.get(el.key)) }),
+      store.kin.parents.has(el.key) && button({ id: 'sibling', icon: 'sibling', text: t('map.siblingShort'), label: t('map.sibling'), key: t('key.enter'), run: () => map.sibling(store.get(el.key)) }), divider()].filter(Boolean);
   }
   // Trier par une valeur que personne n'a remplie ne servirait à rien : on dit laquelle manque.
   noSort(by) {
