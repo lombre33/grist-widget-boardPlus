@@ -2,7 +2,7 @@
 import { h } from '../../kit/js/dom.js';
 import { ModalBase } from '../../kit/js/modal-base.js';
 import { Dialogs } from '../../kit/js/dialogs.js';
-import { canManage, emailOf, MODES } from '../core/rights.js';
+import { canManage, emailOf, isGuarded, MODES } from '../core/rights.js';
 import { Rights } from '../grist/rights.js';
 import { peopleOf } from './who.js';
 import { button, field, grey, say, select } from './widgets.js';
@@ -11,7 +11,7 @@ export class RightsWindow {
   constructor(app) { this.app = app; this.rights = new Rights(app.port); }
   // Pourquoi l'entrée du menu est grisée : dans la suite, le partage du fichier s'en charge ; dans la démonstration, il n'y a personne d'autre.
   static reason(app) {
-    if (app.port.hosted) return app.t(app.model?.some(x => x.id === 'Board_Elements' && x.columns.some(c => c.id === 'BoardWriters')) ? 'rights.hostedPosed' : 'rights.hosted');
+    if (app.port.hosted) return app.t(isGuarded(app.model) ? 'rights.hostedPosed' : 'rights.hosted');
     return app.port.demo ? app.t('rights.demo') : undefined;
   }
   async open() {
@@ -47,7 +47,7 @@ export class RightsWindow {
     const { t } = this.app;
     const { closed, missing, prepared } = this.state;
     const box = h('input', { type: 'checkbox', checked: this.structure, on: { change: () => { this.structure = box.checked; } } });
-    return [t('rights.pose'), null, [
+    return [t('rights.pose'), this.app.readOnly ? t('rights.owner') : null, [
       h('p', null, t('rights.why')),
       h('ul', { class: 'bp-task-list' }, [t('rights.adds'), missing.length && t('rights.tables', { names: missing.join(', ') }), t(prepared ? 'rights.sameAgain' : 'rights.same'), t('rights.keeps'), t('rights.reload')].filter(Boolean).map(x => h('li', null, x))),
       !closed && h('label', { class: 'bp-check' }, box, h('span', null, t('rights.structure'), h('small', null, t('rights.structureWhy')))),

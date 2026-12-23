@@ -77,6 +77,9 @@ export const COLUMNS = Object.freeze({
 });
 
 // ---------- le plan ----------
+const holds = (model, table, column) => Boolean(model?.find(t => t.id === table)?.columns.some(c => c.id === column));
+// Les droits par tableau sont-ils posés, d'après les seules colonnes ? Sûr pour tous : elles partent avec les règles.
+export const isGuarded = model => holds(model, TABLES.elements, 'BoardWriters');
 const ours = item => String(item.memo ?? '').startsWith(NOTE);
 const top = rows => rows.reduce((max, r) => Math.max(max, r.id), 0);
 const isAll = res => res?.tableId === '*' && res.colIds === '*';
@@ -87,9 +90,8 @@ const spells = item => String(item.permissionsText ?? '');
 export function rightsState({ model, resources, rules }) {
   const tables = new Map(resources.map(r => [r.id, r.tableId]));
   const foreign = [...new Set(rules.filter(r => !ours(r) && String(tables.get(r.resource)).startsWith('Board_')).map(r => tables.get(r.resource)))];
-  const holds = (table, column) => Boolean(model.find(t => t.id === table)?.columns.some(c => c.id === column));
-  const prepared = holds(TABLES.boards, 'Writers'); // les choix sont là, même quand les règles ont été retirées
-  const on = rules.some(ours) || (holds(TABLES.elements, 'BoardWriters') && !rules.length);
+  const prepared = holds(model, TABLES.boards, 'Writers'); // les choix sont là, même quand les règles ont été retirées
+  const on = rules.some(ours) || (isGuarded(model) && !rules.length);
   const closed = rules.some(r => isAll(resources.find(x => x.id === r.resource)) && /-[A-Z]*S/.test(spells(r)));
   return { state: on ? 'on' : foreign.length ? 'foreign' : 'off', foreign, closed, prepared };
 }
@@ -130,6 +132,6 @@ export function unplan({ model, resources, rules }) {
   if (!mine.length) return { actions: [] };
   const gone = new Set(mine.map(r => r.id));
   const empty = [...new Set(mine.map(r => r.resource))].filter(id => resources.some(r => r.id === id) && !rules.some(r => r.resource === id && !gone.has(r.id)));
-  const columns = LINKED.flatMap(table => Object.keys(COLUMNS[table]).filter(id => model.find(t => t.id === table)?.columns.some(c => c.id === id)).map(id => ['RemoveColumn', table, id]));
+  const columns = LINKED.flatMap(table => Object.keys(COLUMNS[table]).filter(id => holds(model, table, id)).map(id => ['RemoveColumn', table, id]));
   return { actions: [['BulkRemoveRecord', '_grist_ACLRules', [...gone]], ...(empty.length ? [['BulkRemoveRecord', '_grist_ACLResources', empty]] : []), ...columns] };
 }

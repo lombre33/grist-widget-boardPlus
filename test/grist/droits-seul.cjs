@@ -1,4 +1,4 @@
-// Les droits par tableau dans un vrai Grist (`MULTI=1 test/grist/start-grist.sh`), attaqués par l'API sous le compte de chacun : ce qui n'est pas ouvert ne se lit ni ne s'écrit, et tout se retire.
+// Les droits par tableau dans un vrai Grist (`BOARD_COMPTES=1 sh test/grist/start-grist.sh`), attaqués par l'API sous le compte de chacun : ce qui n'est pas ouvert ne se lit ni ne s'écrit, et tout se retire.
 const assert = require('node:assert/strict');
 const { session, sharedDoc, mail } = require('./comptes.cjs');
 

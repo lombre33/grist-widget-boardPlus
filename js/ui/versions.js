@@ -3,6 +3,7 @@ import { h } from '../../kit/js/dom.js';
 import { ModalBase } from '../../kit/js/modal-base.js';
 import { Dialogs } from '../../kit/js/dialogs.js';
 import { isOf, ownedBy, TABLES, unguarded } from '../core/rows.js';
+import { isGuarded } from '../core/rights.js';
 import { compare, pack, restore, unpack } from '../core/versions.js';
 import { extentOf, toSvg } from '../core/svg.js';
 import { measure } from './render.js';
@@ -29,7 +30,7 @@ export class VersionWindow {
     try {
       if (!this.has) await app.readModel(); // une autre personne a pu créer la table
       this.rows = this.has && app.board.id ? (await app.port.rows(TABLES.versions)).filter(r => isOf(r, app.board)).sort((a, b) => b.CreatedAt - a.CreatedAt || b.id - a.id) : [];
-      this.failed = false;
+      this.failed = app.readOnly && !this.rows.length && isGuarded(app.model); // un lecteur d'un tableau aux droits réglés reçoit une liste vide, pas un refus
     } catch (error) { this.rows = []; this.failed = true; }
     if (this.win.isOpen()) this.draw();
   }

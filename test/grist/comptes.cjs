@@ -1,4 +1,4 @@
-// Plusieurs personnes à la fois sur un vrai Grist lancé par `MULTI=1 test/grist/start-grist.sh` : chacune garde sa session, et passe par l'API comme le ferait un curieux, sans l'écran.
+// Plusieurs personnes à la fois sur un vrai Grist lancé par `BOARD_COMPTES=1 sh test/grist/start-grist.sh` : chacune garde sa session, et passe par l'API comme le ferait un curieux, sans l'écran.
 const GRIST = process.env.BOARD_GRIST || 'http://localhost:8484';
 const mail = name => `${name}@example.com`;
 
