@@ -1,6 +1,6 @@
 # GFS-ETAT : Board+
 
-Mis à jour le 2026-12-23, pour la 0.26.0 (kit 0.53.0).
+Mis à jour le 2026-12-23, pour la 0.29.0 (kit 0.53.0).
 
 ## Consignes
 - 001 · faite · 0.15.0 · « Télécharger » joué dans une copie jetable de GFS (`8c5ca67`, vrai Grist, 700 × 400) : le ZIP porte le `.json` et le PDF, rien n'est écrit dans le document pendant la fabrication (ni élément, ni date, ni présence)
@@ -18,7 +18,8 @@ Mis à jour le 2026-12-23, pour la 0.26.0 (kit 0.53.0).
 - **Un bouton enfoncé** (`aria-pressed`) : fond `--accent-soft`, le kit n'ayant pas cet état.
 
 ## Changements qui touchent GFS
-- 2026-12-23 · 0.26.0 · une table de Grist et un kanban vivants sur un tableau : lisent et écrivent les tables de la personne, avec les droits déjà déclarés, au geste seulement (case corrigée, ligne ajoutée, carte glissée). La table d'une autre app se montre sans s'écrire (cadenas et raison). Ni table, ni droit, ni adresse de plus. Joué dans un vrai Grist 1.7.19 (`test/grist/tables.cjs`), pas dans une copie de GFS
+- 2026-12-23 · 0.29.0 · mise en forme de quelques mots, étiquettes et icônes, liens entre éléments, connecteurs coudés, citations, préparation d'une présentation, calendrier en semaines et en chronologie : interface et `Style` seulement (une citation est dans le texte du commentaire). Ni table, ni droit, ni adresse de plus. Pas joué dans une copie de GFS
+- 2026-12-23 · 0.29.0 · une table de Grist et un kanban vivants sur un tableau : lisent et écrivent les tables de la personne, avec les droits déjà déclarés, au geste seulement (case corrigée, ligne ajoutée, carte glissée). La table d'une autre app se montre sans s'écrire (cadenas et raison). Ni table, ni droit, ni adresse de plus. Joué dans un vrai Grist 1.7.19 (`test/grist/tables.cjs`), pas dans une copie de GFS
 - 2026-12-23 · 0.25.0 · fenêtre « Insérer » : pour afficher la liste des fichiers des autres apps, Board+ lit seulement leurs colonnes de nom, de type et de date, par l'API du serveur (`/sql`, une lecture, avec le jeton en lecture seule déjà déclaré), au lieu de charger le contenu de tous les documents par le courtier. Seulement des tables que `lit` nomme, et seulement sur les serveurs que `connect-src` nomme ; sinon, ou si Grist refuse, `fetchTable` comme avant. `gfs.json` : la raison de `permissions.jeton` le dit. **Dites-nous si vous préférez que cela passe par le courtier** (il faudrait pouvoir lire quelques colonnes d'une table)
 - 2026-12-23 · 0.24.0 · une page entière de Grist BI, vivante et filtrable, sur un tableau : lit `BI_Dashboard_Config` et les tables que le rapport nomme, avec les droits déjà déclarés. L'image d'une page de Publipostage+ garde son origine (`Style.page`) et se refait par `GfsLink.fabriquer` (`png`), au clic seulement. `gfs.json` : poids `design` 97, `graphique` 4. Ni table, ni droit, ni adresse de plus. Rejoué dans un vrai Grist 1.7.19 (sans l'extension) et dans une fausse suite (avec) ; **pas rejoué** dans une copie de GFS
 - 2026-12-23 · 0.23.0 · cacher un élément (œil) : interface et `Style` seulement. Ni table, ni droit, ni adresse de plus

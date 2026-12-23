@@ -15,6 +15,7 @@ Au premier tableau, Board+ demande votre accord avant de créer ses tables (`Boa
 ## Ce qu'on y fait
 
 - **Poser et relier** : double-clic pour une note, Tab pour la suivante ; formes, textes, cadres, images, crayon et surligneur ; un point bleu tiré vers un autre élément le relie.
+- **Des connecteurs précis** : couder un trait à la main, écrire à chaque bout, choisir une pointe de diagramme (losange, triangle, cercle) ou une cardinalité.
 - **Tout ajouter d'un clic droit** : « Ajouter » ouvre son deuxième volet au survol, et l'élément se pose à cet endroit. La touche A ouvre le même menu.
 - **Cacher avec l'œil** : dans la barre de la sélection, au clic droit ou Ctrl+Maj+H. C'est caché pour tout le monde, et absent de la présentation, des images et des PDF. Un bouton œil avec le nombre d'éléments cachés reste alors près du zoom : en réafficher un, tous, ou les voir en transparence sur son écran
 - **Replier et déplier** : un bouton − ou + sur chaque sujet qui a des branches et sur chaque cadre, avec le nombre d'éléments cachés ; la carte se resserre et se rouvre à l'identique.
@@ -24,6 +25,9 @@ Au premier tableau, Board+ demande votre accord avant de créer ses tables (`Boa
 - **Trier et confier** : confier une note à une personne (sa pastille s'affiche, et la tâche créée depuis la note la reprend), trier la sélection en colonnes par couleur, auteur, personne ou votes.
 - **Garder des versions** : donner un nom à l'état du tableau, le revoir, le restaurer. L'état d'avant est gardé, et la restauration s'annule d'un geste.
 - **Écrire des listes** : à puces, numérotées ou à cocher ; Entrée continue la liste.
+- **Mettre en forme quelques mots** : en écrivant, choisissez des mots, puis gras (Ctrl+B), italique (Ctrl+I), barré, couleur ou lien. Tout le texte choisi, le réglage vaut pour l'élément entier.
+- **Étiqueter et marquer** (touche #) : des étiquettes et des icônes (priorité, avancement, drapeau…) sur les notes, les sujets et les cartes ; trier par étiquette, filtrer sur son écran seulement.
+- **Copier la mise en forme** d'un élément (Ctrl+Alt+C) et l'appliquer à d'autres (Ctrl+Alt+V).
 - **À plusieurs** : écrire en même temps dans la même note, curseurs et sélections en direct, suivre une personne, appeler tout le monde à un endroit, réactions.
 - **Faire participer** : sondage, quiz chronométré avec points et classement, nuage de mots, échelle, question ouverte. Tout le monde répond en direct, y compris pendant une présentation ; les réponses écrites deviennent des notes.
 - **Animer** : tirage au sort d'une personne, vote à nombre de voix limité et résultats, minuteur commun, commentaires avec réponses, écriture privée (chacun ne voit que ses notes jusqu'à ce qu'on les révèle) et notes sans nom.
@@ -31,13 +35,14 @@ Au premier tableau, Board+ demande votre accord avant de créer ses tables (`Boa
 - **Une table sur le tableau** : une vraie table de Grist, à jour, avec les colonnes, le tri et le filtre que vous choisissez. Un double clic corrige une case ; une note lâchée dessus devient une ligne ; une ligne tirée dehors devient une carte.
 - **Une table libre** (touche G) : des cases à remplir au clavier, sans rien créer dans Grist. Un tableau copié d'un tableur s'y colle tel quel.
 - **Un kanban vivant** : les lignes d'une table rangées par statut, par personne ou par toute colonne de choix. Glisser une carte change sa valeur dans Grist.
-- **Un calendrier sur le tableau** : un mois de n'importe quelle table datée ou d'un agenda. Une note glissée sur un jour devient un événement ; un événement se glisse d'un jour à l'autre, ou se pose en carte.
+- **Un calendrier sur le tableau** : un mois, quelques semaines ou une chronologie (trimestre, année) de n'importe quelle table datée ou d'un agenda. Une note glissée sur un jour devient un événement ; un événement se glisse d'un jour à l'autre, ou se pose en carte.
 - **Un organigramme en deux clics** : des personnes (ou toute table dont une colonne désigne la ligne au-dessus) posées en cartes reliées.
 - **La photo des personnes** sur leur carte, leurs pastilles et leurs présences, quand la table des personnes a une colonne de pièces jointes. Sans photo, les initiales.
 - **Joindre le PDF à une ligne** : la sélection ou le tableau entier va dans une cellule « Pièces jointes » de votre document.
 - **Un PDF posé page par page** : choisir ses pages, une image chacune à annoter, ou une par cadre pour les présenter. Demande l'extension « Lecture de PDF », que GFS porte.
 - **Au doigt et au clavier** : un appui long ouvre le menu du clic droit, deux doigts zooment ; Tab passe d'un élément à l'autre, les flèches le déplacent, Entrée l'ouvre.
-- **Présenter** : chaque cadre est un écran.
+- **Présenter** : chaque cadre est un écran. « Préparer la présentation » choisit leur ordre, en saute et garde des notes que votre écran seul montre ; un pointeur laser (L) se voit chez les autres.
+- **Citer une personne** : « @ » dans un commentaire ; les commentaires qui l'attendent se comptent en haut de son écran.
 - **Voir une vidéo** : collez un lien YouTube ou Vimeo (ou son code « intégrer ») ; elle se lit sur le tableau, et rien n'est demandé à ces sites avant votre clic.
 - **Voir un site** : sur la carte d'un lien, « Aperçu de la page » montre le site figé, sans ses scripts. Certains sites le refusent : collez alors une capture sur la carte.
 - **Travailler avec les autres apps** : poser des tâches ou des événements rangés par statut, par personne ou par mois ; corriger une ligne depuis sa carte ; changer des notes en tâches ou en événements d'un agenda.
@@ -45,7 +50,7 @@ Au premier tableau, Board+ demande votre accord avant de créer ses tables (`Boa
 - **Une page entière de Grist BI, vivante** : « Insérer », « Graphique », « Rapports entiers ». Chiffres, tableaux et graphiques suivent les données ; un clic sur une valeur filtre les autres tuiles, chacun pour soi. Sans l'extension « Graphique », les chiffres et les tableaux restent.
 - **Dans Grist Factory Suite** : les graphiques de Grist BI (extension « Graphique ») et l'image d'une page remplie par Publipostage+, qui prévient quand sa ligne a changé et se refait d'un clic.
 - **Télécharger depuis l'explorateur de la suite** : un tableau donne son fichier Board+ (`.json`, que « Importer » rouvre) et son PDF, seul ou avec tout un dossier.
-- **Relier au web** : une adresse sur une note, une forme, un texte ou une image ; sa pastille l'ouvre.
+- **Relier au web ou à un élément** : un autre élément du même tableau, ou une adresse sur une note, une forme, un texte ou une image ; sa pastille l'ouvre.
 - **Exporter et importer** : PNG, PDF, SVG, fichier Board+, format Excalidraw. Le PDF est fait de tracés et de lettres : net à toute taille, ses textes se cherchent et se copient, ses liens se cliquent.
 - **Cartes mentales** : importer et exporter OPML, Markdown, FreeMind et Freeplane, XMind (récent, et 8 en lecture), Mermaid. Un plan collé devient une carte ; à l'export, l'arbre se retrouve dans les connecteurs. À la souris : le « + » en pointillé au bord d'un sujet, ou « Sous-sujet » et « Sujet à côté » dans la barre ; le rond − ou + replie les enfants de son côté seulement. Au clavier : D pour une carte, Tab pour un enfant, Entrée pour un frère, F2 pour écrire, − et + pour replier et déplier ; l'arbre reste rangé tant que vous ne déplacez rien à la main.
 - **Zoomer** de 1 % à 1600 % : ce qu'on crée garde une taille lisible au zoom du moment.
