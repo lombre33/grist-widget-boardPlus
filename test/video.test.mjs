@@ -1,7 +1,7 @@
 // Les vidéos et les liens : reconnaître une adresse, ne monter que celles des deux lecteurs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isImageUrl, linkCard, parseVideo, playerUrl, videoOf, watchUrl } from '../js/core/video.js';
+import { canPicture, canPreview, isImageUrl, linkCard, pageOf, parseVideo, pictured, playerUrl, videoOf, watchUrl, withPage } from '../js/core/video.js';
 import { fromText } from '../js/core/clipboard.js';
 import { normalize } from '../js/core/model.js';
 import { toSvg } from '../js/core/svg.js';
@@ -33,4 +33,20 @@ test('le dessin exporté montre une vignette, jamais une adresse chargée ailleu
   const el = normalize(linkCard(`https://youtu.be/${ID}`, { text: 'La visite' }));
   const { svg } = toSvg([el], { get: () => null, measure: estimate, cardOf: () => ({ kind: 'Vidéo YouTube', title: 'La visite', lines: [el.link.url], poster: true }) });
   assert.match(svg, /<circle/); assert.doesNotMatch(svg, /href=|<image|youtube\.com/);
+});
+test('l\'aperçu d\'une page : https seulement, jamais une vidéo, se pose et se retire', () => {
+  const [el] = fromText('https://example.org/page');
+  assert.ok(canPreview(el)); assert.equal(pageOf(el), null, 'rien sans qu\'on le demande');
+  const on = normalize({ ...el, ...withPage(el, true) }); assert.equal(pageOf(on), 'https://example.org/page'); assert.ok(on.w >= 480);
+  const off = normalize({ ...on, ...withPage(on, false) }); assert.equal(pageOf(off), null); assert.deepEqual(off.link, el.link);
+  for (const url of ['http://example.org', `https://youtu.be/${ID}`, 'mailto:a@example.org']) assert.ok(!canPreview({ type: 'card', link: { kind: 'url', url } }), url);
+});
+test('une capture collée illustre la carte d\'un lien ou d\'une vidéo, jusque dans l\'export', () => {
+  const [el] = fromText('https://example.org/page');
+  assert.ok(canPicture(el)); assert.ok(!canPicture({ type: 'card', link: { kind: 'row' } })); assert.ok(!canPicture({ type: 'image' }));
+  const on = normalize({ ...el, ...pictured({ ...el, link: { ...el.link, page: true } }, 'k1') });
+  assert.equal(on.style.image, 'k1'); assert.equal(pageOf(on), null, 'l\'image prend la place de l\'aperçu');
+  const data = 'data:image/png;base64,AAAA';
+  const { svg } = toSvg([on], { get: () => null, measure: estimate, cardOf: () => ({ kind: 'Lien', title: 'x', lines: [], picture: data }) });
+  assert.ok(svg.includes(data)); assert.doesNotMatch(svg, /<circle/);
 });

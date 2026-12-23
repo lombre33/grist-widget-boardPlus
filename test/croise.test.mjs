@@ -20,6 +20,8 @@ const KINDS = {
   pen: { style: { pts: [[0, 0], [30, 20], [60, 5]], pw: 60, ph: 20, width: 4 }, w: 60, h: 20 }, image: { text: 'Un plan', style: { image: 'img1' }, link: url }, card: { text: 'Un lien', link: url }, 'carte de ligne': { type: 'card', link: { kind: 'row', table: 'Tasks', row: 3, as: 'task', name: 'Une tâche' } },
   sondage: { type: 'activity', w: 360, h: 220, text: 'On y va ?', style: { act: 'poll', options: [{ id: 'a', text: 'Oui' }, { id: 'b', text: 'Non' }] } }, 'nuage de mots': { type: 'activity', w: 360, h: 260, text: 'Un mot ?', style: { act: 'words' } },
   'vidéo': { type: 'card', w: 400, h: 288, text: 'La visite', link: { kind: 'url', url: 'https://www.youtube.com/watch?v=abcdefghijk&t=90s' } },
+  'lien illustré': { type: 'card', w: 320, h: 268, text: 'Une page', style: { image: 'img1' }, link: { kind: 'url', url: 'https://example.org/page' } },
+  'lien avec aperçu': { type: 'card', w: 480, h: 400, text: 'Une page', link: { kind: 'url', url: 'https://example.org/page', page: true } },
   'élément à venir': { type: 'hologram', text: 'futur', style: { beam: 3 } }, 'tourné, verrouillé, groupé': { type: 'shape', text: 'x', rot: 30, group: 'g1', style: { shape: 'rect', locked: true } },
 };
 const make = name => normalize({ key: 'k1', type: name, x: 40, y: 60, by: 'Camille', ...KINDS[name] });

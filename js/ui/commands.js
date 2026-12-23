@@ -6,6 +6,13 @@ import { isMermaid, isOutline, readMap } from '../core/mindread.js';
 import { isImageUrl } from '../core/video.js';
 import { fromText, pack, unpack } from '../core/clipboard.js';
 
+// Un lien copié ou glissé depuis une page porte son titre : `<a href>titre</a>`. Lu dans un document à part, où rien ne s'exécute ni ne se charge.
+export function linkName(html, url) {
+  if (!html || !/^https?:\/\/\S+$/i.test(url.trim())) return '';
+  const a = new DOMParser().parseFromString(html, 'text/html').querySelector('a[href]');
+  const name = a?.textContent.replace(/\s+/g, ' ').trim() ?? '';
+  return /^https?:/i.test(name) ? '' : name.slice(0, 300);
+}
 export class Commands {
   constructor(app) { this.app = app; this.shelf = ''; }
   get store() { return this.app.store; }
@@ -106,12 +113,14 @@ export class Commands {
     if (own) { this.drop(cloneAll(own, { endpoint: this.#endpoint })); return; }
     const text = data.getData('text/plain');
     if (isMermaid(text) || isOutline(text)) { const map = await readMap(new TextEncoder().encode(text), '.md'); if (map) { await this.app.files.placeMap(map, this.app.t('mind.pasted')); return; } }
-    this.dropText(text);
+    this.dropText(text, null, linkName(data.getData('text/html'), text));
   }
   // Un texte ou une adresse, collé ou glissé depuis une autre page.
-  dropText(text, at = null) {
+  dropText(text, at = null, name = '') {
     if (!this.#can()) return;
-    this.drop(fromText(text, { color: this.app.options.noteColor, by: this.app.me.name }), at);
+    const list = fromText(text, { color: this.app.options.noteColor, by: this.app.me.name });
+    if (name && list.length === 1 && list[0].type === 'card') list[0].text = name;
+    this.drop(list, at);
     if (isImageUrl(text.trim())) this.app.say(this.app.t('image.byLink'), { sticky: true });
   }
   // Le milieu de la place libre à droite de ce qui est déjà là : un fichier ou un modèle ne se pose pas par-dessus le travail en cours.

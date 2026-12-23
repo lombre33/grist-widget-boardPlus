@@ -36,9 +36,11 @@ const DRAW = {
   activity(el, c) { const a = c.activityOf ? c.activityOf(el) : { view: viewOf(el), labels: { kind: '', status: '' } }; return a?.view ? drawActivity(el, a, c.measure, { esc, ink: INK, soft: soft(el), strong: strong(el), textLines: (text, box, style) => textLines(text, box, style, c.measure) }) : ''; },
   card(el, c) {
     const card = c.cardOf(el);
-    const tall = card.poster ? Math.max(0, el.h - 38 - 14 * LINE - 14) : 0; // la vignette d'une vidéo, au-dessus de son titre
+    const tall = card.poster || card.picture ? Math.max(0, el.h - 38 - 14 * LINE - 14) : 0; // la vignette d'une vidéo ou la capture d'une page, au-dessus de son titre
     const [cx, cy] = [el.w / 2, 30 + tall / 2];
-    const poster = tall > 40 ? `<rect x="12" y="30" width="${n(el.w - 24)}" height="${n(tall)}" rx="6" fill="${INK}"/><circle cx="${n(cx)}" cy="${n(cy)}" r="24" fill="#ffffff"/><path d="M${n(cx - 7)} ${n(cy - 11)}L${n(cx + 12)} ${n(cy)}L${n(cx - 7)} ${n(cy + 11)}Z" fill="${INK}"/>` : '';
+    const view = `x="12" y="30" width="${n(el.w - 24)}" height="${n(tall)}"`;
+    const disk = card.poster ? `<circle cx="${n(cx)}" cy="${n(cy)}" r="24" fill="#ffffff"/><path d="M${n(cx - 7)} ${n(cy - 11)}L${n(cx + 12)} ${n(cy)}L${n(cx - 7)} ${n(cy + 11)}Z" fill="${INK}"/>` : '';
+    const poster = tall > 40 ? `${card.picture ? `<image ${view} preserveAspectRatio="xMidYMin slice" href="${esc(card.picture)}"/>` : `<rect ${view} rx="6" fill="${INK}"/>`}${disk}` : '';
     const down = poster ? tall + 8 : 0;
     const box = { x: 12, y: 30 + down, w: el.w - 24, h: el.h - 38 - down };
     const title = wrap(card.title, box.w, 14, c.measure, true).slice(0, 2).join('\n');

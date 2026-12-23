@@ -7,8 +7,9 @@
 <meta name="description" content="Board+ : un tableau blanc à plusieurs dans Grist (notes, formes, connecteurs, votes, présentation), relié à vos tables. / A collaborative whiteboard inside Grist (sticky notes, shapes, connectors, voting, presenting), linked to your tables.">
 <!-- Politique de sécurité stricte : aucun style ni script en ligne, hors la carte d'importation citée par son empreinte (tools/version.mjs la recalcule). 'unsafe-eval' reste pour le fichier d'API des
      widgets que Grist sert, un bundle qui s'évalue par eval(). Les images du tableau sont des données (data:) ; blob: sert à lire un fichier choisi par la personne.
-     Les deux cadres ouverts sont les lecteurs de YouTube et de Vimeo, posés seulement au clic et seulement hors de la suite (js/ui/video.js). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-N+GzQY3t5fyVdBGapAI2n45T9DriBKZSNaj+YBLVolk='; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; form-action 'none'">
+     frame-src https: : un cadre peut montrer n'importe quel site, pour l'aperçu d'un lien (js/ui/pages.js, accord du porteur, exception à S3) : au clic, sans script, sans
+     cookie quand le navigateur le permet. Le même droit sert aux lecteurs de YouTube et de Vimeo hors de la suite (js/ui/video.js). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js 'sha256-KDjO7T1FJ0FIpCx4IqXK3HssnBGZ8hitajy/lVvDscc='; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-src https:; form-action 'none'">
 <link rel="icon" href="img/grist-factory-logo.jpg?v=0.5.0" data-sans-marque>
 <link rel="stylesheet" href="kit/css/tokens.css?v=0.5.0">
 <link rel="stylesheet" href="kit/css/windows.css?v=0.5.0">
@@ -69,6 +70,7 @@
     "./js/ui/mindmap.js": "./js/ui/mindmap.js?v=0.5.0",
     "./js/ui/minimap.js": "./js/ui/minimap.js?v=0.5.0",
     "./js/ui/overlay.js": "./js/ui/overlay.js?v=0.5.0",
+    "./js/ui/pages.js": "./js/ui/pages.js?v=0.5.0",
     "./js/ui/pointer.js": "./js/ui/pointer.js?v=0.5.0",
     "./js/ui/present.js": "./js/ui/present.js?v=0.5.0",
     "./js/ui/render.js": "./js/ui/render.js?v=0.5.0",

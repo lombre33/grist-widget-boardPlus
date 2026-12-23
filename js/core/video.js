@@ -48,4 +48,12 @@ export function linkCard(url, more = {}) {
   const video = parseVideo(url);
   return { type: 'card', ...(video ? { w: 400, h: 288 } : { w: 260, h: 84 }), link: { kind: 'url', url: video ? watchUrl(video) : url }, ...more };
 }
+// L'aperçu d'une page : la carte porte `link.page`, la page elle-même ne se charge que chez la personne qui clique. En https seulement : le navigateur bloque le reste.
+export const PAGE = Object.freeze({ w: 480, h: 400, wide: 1280 });
+export const canPreview = el => el?.type === 'card' && el.link?.kind === 'url' && /^https:\/\//i.test(el.link.url) && !parseVideo(el.link.url);
+export const pageOf = el => (canPreview(el) && el.link.page && el.h >= 140 ? el.link.url : null);
+// Une capture collée sur la carte d'un lien ou d'une vidéo en devient l'image : `style.image`, comme pour un élément image.
+export const canPicture = el => el?.type === 'card' && el.link?.kind === 'url';
+export const pictured = (el, key) => ({ link: { ...el.link, page: undefined }, w: Math.max(el.w, 320), h: Math.max(el.h, 268), style: { image: key } });
+export const withPage = (el, on) => (on ? { link: { ...el.link, page: true }, w: Math.max(el.w, PAGE.w), h: Math.max(el.h, PAGE.h) } : { link: { ...el.link, page: undefined }, w: 260, h: 84 });
 export const isImageUrl = url => /^https?:\/\/[^?#]+\.(png|jpe?g|gif|webp|avif|svg)(?:[?#]|$)/i.test(url);

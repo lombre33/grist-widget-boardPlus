@@ -6,6 +6,7 @@ import { cloneAll, newKey, normalize } from '../core/model.js';
 import { MARK, unpack } from '../core/clipboard.js';
 import { fromExcalidraw, toExcalidraw } from '../core/excalidraw.js';
 import { inFrame, readingOrder } from '../core/geometry.js';
+import { canPicture, pictured } from '../core/video.js';
 import { toPdf } from '../core/pdf.js';
 import { toSvg } from '../core/svg.js';
 import { measure } from './render.js';
@@ -77,7 +78,11 @@ export class Files {
       made.push(normalize({ type: 'image', x, y: 0, w: Math.max(24, img.w * k), h: Math.max(24, img.h * k), text: f.name.replace(/\.\w+$/, ''), style: { image: key }, by: app.me.name }));
       x += img.w * k + 20;
     }
-    if (made.length && await this.store(items)) app.commands.drop(made, at);
+    if (!made.length || !(await this.store(items))) return;
+    // Une image collée quand la carte d'un lien est choisie en devient l'illustration ; sinon elle se pose à part.
+    const [card, other] = app.selected();
+    if (!at && made.length === 1 && !other && canPicture(card) && app.canEdit()) { app.store.update([{ key: card.key, ...pictured(card, items[0].key) }]); app.emit('selection'); return; }
+    app.commands.drop(made, at);
   }
   async store(items) {
     const { app } = this;
