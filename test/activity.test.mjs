@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cleanValue, cloud, defOf, fold, heightFor, KINDS, latest, layoutOf, missingIn, nextRun, phaseOf, pointsFor, rankingOf, runKey, runOf, styleOf, viewOf, WIDTH, wordsOf } from '../js/core/activity.js';
+import { canSuggest, IDEAS, readIdea, stamp } from '../js/core/ideas.js';
 import { cloneAll, merge, normalize, TYPES } from '../js/core/model.js';
 import { Store } from '../js/core/store.js';
 import { fromRow, OPTIONAL, SCHEMA, TABLES, toRow } from '../js/core/rows.js';
@@ -13,6 +14,7 @@ import { frameOf, resizeBox } from '../js/core/geometry.js';
 import { fromTemplate } from '../js/core/templates.js';
 import { missingTables } from '../js/grist/port.js';
 import { createMemoryPort } from '../js/grist/memory.js';
+import { TEXTS } from '../js/texts.js';
 import { Boards } from '../js/grist/boards.js';
 import { BoardSync } from '../js/grist/sync.js';
 
@@ -134,4 +136,22 @@ test('× documents d’avant : sans Board_Answers, tout s’ouvre, se copie et s
   const copy = await boards.duplicate((await boards.list()).find(x => x.id === b.id), 'C'); assert.deepEqual(copy.settings, { background: 'grid' });
   await boards.remove(b.id); assert.equal((await port.rows(TABLES.answers)).length, 0);
   const old = new Boards(memory(OPTIONAL), () => 'A'); await old.remove((await old.create('X')).id); assert.equal((await old.list()).length, 0);
+});
+
+test('idées : chacune est complète dans les deux langues, et ne remplace jamais ce qui est écrit', () => {
+  for (const kind of KINDS.filter(k => k !== 'ranking')) for (let n = 1; n <= IDEAS; n++) for (const lang of ['fr', 'en']) {
+    const idea = readIdea(kind, TEXTS[`activity.idea.${kind}.${n}`][lang]);
+    const options = (idea.options ?? []).map((o, i) => ({ id: `o${i}`, text: o.text }));
+    const right = (idea.options ?? []).flatMap((o, i) => (o.right ? [`o${i}`] : []));
+    assert.equal(missingIn({ kind, question: idea.question, options, right }), null, `${kind} ${n} ${lang}`);
+    assert.equal(right.length, kind === 'quiz' ? 1 : 0);
+    if (kind === 'scale') assert.ok(idea.low && idea.high);
+  }
+  const blank = { kind: 'poll', question: '', options: [{ id: 'a', text: '' }], low: '', high: '' };
+  assert.equal(canSuggest(blank, null), true);
+  const given = { ...blank, question: 'Une idée ?' };
+  assert.equal(canSuggest(given, stamp(given)), true, 'une idée en remplace une autre');
+  assert.equal(canSuggest({ ...given, kind: 'words' }, stamp(given)), true, 'aussi en changeant de sorte');
+  assert.equal(canSuggest({ ...given, question: 'Ma question ?' }, stamp(given)), false);
+  assert.equal(canSuggest({ ...blank, low: 'Froid' }, null), false);
 });
