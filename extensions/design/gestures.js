@@ -1,5 +1,6 @@
 // Ce que le design et les maquettes ajoutent aux gestes : poser un cadre à format, un texte de style, une icône ou un élément d'interface ; empiler ; faire un composant et ses copies ; ranger les calques.
 import { Dialogs } from '../../kit/js/dialogs.js';
+import { hideMoves, showMoves } from '../../js/core/hide.js';
 import { cloneAll, isLocked, newKey, normalize, round } from '../../js/core/model.js';
 import { boxOf } from '../../js/core/geometry.js';
 import { FORMATS, SCREENS, gradientOf, hexOr, inkOn, isSheet, roleStyle } from '../../js/core/design.js';
@@ -173,7 +174,7 @@ export class Gestures {
   }
 
   // ---------- calques ----------
-  hide(el) { if (this.app.canEdit()) this.store.set(el.key, { style: { hidden: el.style.hidden ? undefined : true } }); }
+  hide(el) { if (this.app.canEdit()) this.store.update(el.style.hidden ? showMoves([el.key], this.store.list()) : hideMoves([el.key], this.store.list(), this.store.kin)); }
   // Échange le rang d'un calque avec son voisin dans la liste montrée.
   swap(el, other) {
     if (!this.app.canEdit() || !other) return;

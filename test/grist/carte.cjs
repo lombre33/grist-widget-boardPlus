@@ -38,6 +38,15 @@ const step = name => process.stdout.write(`ok   ${name}\n`);
     await until('l\'état « Enregistré »', () => f.locator('.bp-save[data-state="saved"]').count());
     f = await lab.ouvrir(L, doc);
     await f.locator('.bp-board').first().click(); await topic('Enfant').waitFor();
+    // L'œil : la branche se cache dans les lignes, reste cachée à la réouverture, et revient telle quelle.
+    await topic('Idée 1').click(); await page.keyboard.press('Control+Shift+H');
+    await until('la branche cachée dans Grist', async () => { const r = await rows(); return JSON.parse(r.find(x => x.Text === 'Idée 1').Style).hidden === true && JSON.parse(r.find(x => x.Text === 'Enfant').Style).hidden === idea.Key; });
+    await until('l\'état « Enregistré »', () => f.locator('.bp-save[data-state="saved"]').count());
+    f = await lab.ouvrir(L, doc); await f.locator('.bp-board').first().click(); await topic('Idée 2').waitFor();
+    assert.equal(await topic('Enfant').isVisible(), false);
+    await f.click('.bp-zoom [data-id="hidden"]'); await f.locator('.bp-menu-item', { hasText: 'Idée 1' }).click(); await topic('Enfant').waitFor();
+    await until('la branche revenue dans Grist', async () => (await rows()).every(r => !(JSON.parse(r.Style || '{}').hidden)));
+    step('caché, rouvert, réaffiché : les lignes de Grist suivent');
     assert.equal(await f.locator('.bp-node[data-type="line"]').count(), 5);
     assert.equal(await f.evaluate(() => [...document.querySelectorAll('.bp-stage [d]')].filter(n => /NaN/.test(n.getAttribute('d'))).length), 0);
     step('la page rouverte rend la même carte');

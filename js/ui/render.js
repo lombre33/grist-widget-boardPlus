@@ -67,6 +67,7 @@ export class Renderer {
     const { store, t } = this.app;
     const { hidden, kin } = store;
     n.classList.toggle('bp-folded', hidden.has(key));
+    n.classList.toggle('bp-ghost', store.seeing && store.away.has(key));
     const el = store.get(key);
     const frame = el?.type === 'frame';
     const wanted = new Map(!el ? [] : (frame ? ['title'] : sidesOf(kin, key)).map(side => [side, side]));
@@ -140,7 +141,6 @@ export class Renderer {
     const paint = hexOr(el.style.paint);
     for (const v of ['--c-soft', '--c-strong', '--c-line']) if (paint) n.style.setProperty(v, paint); else n.style.removeProperty(v);
     n.style.opacity = opacityOf(el) < 1 ? String(opacityOf(el)) : '';
-    n.classList.toggle('bp-hidden-el', Boolean(el.style.hidden));
     const shade = shadowOf(el);
     if (shade) n.classList.add(`bp-shade-${shade}`);
   }

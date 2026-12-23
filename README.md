@@ -16,6 +16,7 @@ Au premier tableau, Board+ demande votre accord avant de créer ses tables (`Boa
 
 - **Poser et relier** : double-clic pour une note, Tab pour la suivante ; formes, textes, cadres, images, crayon et surligneur ; un point bleu tiré vers un autre élément le relie.
 - **Tout ajouter d'un clic droit** : « Ajouter » ouvre son deuxième volet au survol, et l'élément se pose à cet endroit. La touche A ouvre le même menu.
+- **Cacher avec l'œil** : dans la barre de la sélection, au clic droit ou Ctrl+Maj+H. C'est caché pour tout le monde, et absent de la présentation, des images et des PDF. Un bouton œil avec le nombre d'éléments cachés reste alors près du zoom : en réafficher un, tous, ou les voir en transparence sur son écran
 - **Replier et déplier** : un bouton − ou + sur chaque sujet qui a des branches et sur chaque cadre, avec le nombre d'éléments cachés ; la carte se resserre et se rouvre à l'identique.
 - **Cocher** : une ligne qui commence par `[ ]` devient une case, à cocher d'un clic.
 - **Coller** : une liste donne une note par ligne, un tableau une grille de notes, une adresse une carte de lien, une image une image.
