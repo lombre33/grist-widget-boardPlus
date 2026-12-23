@@ -90,7 +90,7 @@ const step = name => process.stdout.write(`ok   ${name}\n`);
     const others = g.locator('.bp-node.bp-veiled');
     await until('la note cachée', () => others.count());
     assert.doesNotMatch(await g.locator('.bp-world').innerText(), /secrète/); assert.match(await f.locator('.bp-world').innerText(), /secrète/);
-    await second.bringToFront(); const veiled = await others.boundingBox(); await second.mouse.dblclick(veiled.x + veiled.width / 2, veiled.y + veiled.height / 2);
+    await second.bringToFront(); await g.locator('.bp-stage').press('Escape'); await until('rien de choisi', async () => !await g.locator('.bp-context').isVisible()); const veiled = await others.boundingBox(); await second.mouse.dblclick(veiled.x + veiled.width / 2, veiled.y + veiled.height / 2);
     assert.equal(await g.locator('.bp-editing, .bp-node.bp-selected').count(), 0, 'elle ne se prend pas');
     await second.screenshot({ path: path.join(shots, 'prive.png') });
     await g.click('[data-id="reveal"]');

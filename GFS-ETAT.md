@@ -47,6 +47,8 @@ Mis à jour le 2026-12-23, pour la 0.20.0 (kit 0.52.0).
 - 2026-12-23 · `e3289a8` · `modeles/modeles.json` et sept vignettes (`node tools/templates.cjs`)
 - 2026-12-23 · `8cbe420` · première version : app `board`, type `tableau`, six tables `Board_`, une ligne de `Board_Boards` par fichier
 
+Pour la 0.19.1, sur la 0.17.0, dans une copie jetable de GFS (700 × 400, français clair) : l'extension « Lecture de PDF » ajoutée depuis la fenêtre des apps, le fichier qui attendait s'ouvre seul, trois pages posées avec le `pdfjs` de GFS ; un sondage créé ; modèles, imports, personne de l'annuaire, corbeille, rechargement, vidéo et aperçu d'une page rejoués. Avec un vrai serveur Grist 1.7.19 : le PDF du tableau joint deux fois à la même ligne par `joindre` (mode `ajouter`), rien ailleurs.
+
 Pour la 0.9.0, dans une copie jetable (grist-static, français clair) : les cartes des cinq apps lues par le courtier, l'extension « Graphique » ajoutée depuis la fenêtre des apps puis un graphique dessiné, l'écriture dans un agenda annoncée comme impossible. **Pas rejoué** : l'image d'une page faite par le vrai Publipostage+ (une fausse suite l'a remplacé).
 
 Pour la 0.5.0 : une vidéo collée, lue par le lecteur de GFS à la place de sa vignette, masquée sous un menu, fermée par Échap (page du site remplacée par une fausse : le vrai lecteur n'a pas été joué).

@@ -8,7 +8,9 @@
 .bp-stage[data-tool="text"] { cursor: text; }
 .bp-world { position: absolute; top: 0; left: 0; width: 0; height: 0; transform-origin: 0 0; isolation: isolate; }
 .bp-overlay { position: absolute; inset: 0; pointer-events: none; }
-.bp-hint { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; color: var(--text-muted); pointer-events: none; width: max-content; max-width: min(640px, calc(100% - 190px)); }
+/* Au milieu de ce que laissent la barre de la suite et la colonne d'outils. */
+.bp-hint { position: absolute; left: calc(50% + (var(--clear-left) - var(--clear-right)) / 2 + 33px); top: 50%; transform: translate(-50%, -50%); text-align: center; color: var(--text-muted); pointer-events: none; width: max-content; max-width: min(640px, calc(100% - var(--clear-left) - var(--clear-right) - 96px)); }
+@media (max-width: 520px) and (min-height: 461px) { .bp-hint { left: 50%; max-width: calc(100% - 28px); } }
 .bp-hint b { font-size: 18px; color: var(--text); } .bp-hint p { margin: 0; }
 .bp-starts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 16px 0 14px; pointer-events: auto; }
 .bp-start { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 112px; padding: 12px 6px 10px; border: 1px solid var(--border); border-radius: var(--radius-panel, 10px); background: var(--surface); color: var(--text); font-weight: 600; box-shadow: var(--shadow-card); transition: transform .14s, border-color .14s; }

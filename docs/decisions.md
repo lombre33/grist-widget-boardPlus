@@ -72,3 +72,5 @@ Le format Excalidraw est lu et écrit ; son moteur n'est pas utilisé. tldraw es
 Tableau de 2 000 éléments (23/12/2026, 0.16.0, `test/perf/`), dans Chromium sans carte graphique : 17 ms par image au milieu, en déplaçant, en zoomant et en glissant tout ; pire image entre 33 et 133 ms. Dans un vrai Grist 1.7.19 en local : tout enregistrer 0,8 s, ouvrir le tableau 0,2 s, déplacer les 2 000 éléments 0,6 s. « Un élément par ligne » tient donc à cette taille.
 
 Firefox 162 (23/12/2026) : écrire, glisser, annuler, zoomer, carte mentale, calendrier, photo, exports PNG, PDF et SVG, sans erreur. Safari et les vrais lecteurs d'écran ne sont pas essayés.
+
+Cartes mentales de vrais outils (23/12/2026) : 21 fichiers trouvés dans des paquets npm publics (4 `.mm`, dont un avec les identifiants et les icônes de FreeMind, 17 `.opml`). Les 19 qui portent une carte valide donnent autant de sujets que de nœuds, icônes comptées ; un fichier sans nœud et un fichier mal formé sont refusés. Aucun `.xmind` fait par XMind n'a pu être trouvé.

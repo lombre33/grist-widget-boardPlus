@@ -15,8 +15,11 @@ module.exports = test => {
       const empty = async () => { await t.page.keyboard.press('Escape'); await t.page.keyboard.press('Escape'); await t.clear(); await t.page.waitForSelector('.bp-starts', { state: 'visible' }); };
       await empty();
       await t.shot(`depart-${name}`);
-      const hint = await t.box('.bp-hint');
-      for (const sel of ['.bp-toolbar', '.bp-top-left', '.bp-corner']) assert.ok(apart(hint, await t.box(sel)), `les départs recouvrent ${sel}`);
+      for (const clear of ['56px', '0px']) { // avec la barre de la suite à gauche, puis sans
+        await t.page.evaluate(w => document.documentElement.style.setProperty('--clear-left', w), clear);
+        const hint = await t.box('.bp-hint');
+        for (const sel of ['.bp-toolbar', '.bp-top-left', '.bp-corner']) assert.ok(apart(hint, await t.box(sel)), `les départs recouvrent ${sel} (${clear})`);
+      }
       await t.page.click('[data-id="start-note"]'); await t.page.keyboard.type('Idée'); await t.page.keyboard.press('Escape');
       assert.equal(await t.count('note'), 1, 'un clic pose une seule note');
       await empty();
