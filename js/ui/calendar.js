@@ -6,7 +6,7 @@ import { dateInput } from '../core/record.js';
 import { fitting, gridOf, isCalendar, monthView, movedTo, rowsOnDay, SIZE, today, turned } from '../core/calendar.js';
 import { guessAll, noteToCard } from '../core/cards.js';
 import { isLocked, normalize } from '../core/model.js';
-import { agendasOf, datedTables } from './events.js';
+import { agendasOf, asksFor, datedTables } from './events.js';
 import { button, empty, field, grey, say, select } from './widgets.js';
 import { icon } from './icons.js';
 import { openMenu } from './menu.js';
@@ -59,21 +59,23 @@ export class Calendars {
     }
     return null;
   }
-  light(spot) {
+  light(spot, why = el => this.why(el)) {
     if (this.lit === spot?.node) return;
     this.lit?.classList.remove('bp-cal-over', 'bp-cal-no');
     this.lit = spot?.node ?? null;
-    this.lit?.classList.add(this.why(spot.el) ? 'bp-cal-no' : 'bp-cal-over');
+    this.lit?.classList.add(why(spot.el) ? 'bp-cal-no' : 'bp-cal-over');
   }
   // Pourquoi rien ne s'écrit dans la table de ce calendrier ; null : on peut.
   why(el) { const { app } = this; return app.readOnly ? app.t('state.readOnlyWhy') : !app.cards.tables.has(el.link.table) ? app.t('card.goneWhy') : app.lockOf(el.link.table); }
+  // Pourquoi aucun événement ne s'y ajoute : dans la suite, Calendar+ les crée à la demande de Board+ ; changer un jour, lui, reste à faire chez Calendar+.
+  whyAdd(el) { const { app } = this; return !app.readOnly && app.cards.tables.has(el.link.table) && asksFor(app, el.link.table) ? null : this.why(el); }
   // Ce qui, dans un déplacement, peut entrer dans un calendrier : des notes écrites, ou les cartes d'événements de sa table.
   #fits(list, cal) {
     const free = list.filter(el => el && !isLocked(el));
     if (free.length && free.every(el => ['note', 'text', 'shape'].includes(el.type) && el.text.trim())) return 'notes';
     return free.length === 1 && free[0].link?.kind === 'row' && free[0].link.table === cal.link.table ? 'card' : null;
   }
-  over(e, list) { const spot = this.dayAt(e, new Set(list.map(el => el.key))); const good = spot && this.#fits(list, spot.el); this.light(good ? spot : null); return good ? spot : null; }
+  over(e, list) { const spot = this.dayAt(e, new Set(list.map(el => el.key))); const good = spot && this.#fits(list, spot.el); this.light(good ? spot : null, good === 'notes' ? el => this.whyAdd(el) : undefined); return good ? spot : null; }
   // Le geste se termine sur un jour : les éléments reprennent leur place, et l'événement s'écrit. Vrai : c'est fait, le déplacement n'a pas lieu.
   drop(e, list) {
     const spot = this.over(e, list);
@@ -81,9 +83,10 @@ export class Calendars {
     if (!spot) return false;
     const { app } = this;
     app.store.cancel();
-    const why = this.why(spot.el);
+    const card = this.#fits(list, spot.el) === 'card';
+    const why = card ? this.why(spot.el) : this.whyAdd(spot.el);
     if (why) say(why, { bad: true });
-    else if (this.#fits(list, spot.el) === 'card') this.move(spot.el, list[0].link.row, null, spot.day);
+    else if (card) this.move(spot.el, list[0].link.row, null, spot.day);
     else this.create(spot.el, spot.day, list);
     return true;
   }
@@ -93,6 +96,7 @@ export class Calendars {
     const { t, store, cards, sync } = app;
     const table = cards.tables.get(cal.link.table);
     if (this.busy || !table) return;
+    if (asksFor(app, table.id)) { await app.makeEvents(notes, { table: table.id, when: `${day}T09:00`, minutes: 60, agenda: cal.link.agenda?.name }); return; }
     this.busy = true;
     try {
       const [column, list] = cal.link.agenda ? [null, []] : await agendasOf(app, table);
@@ -164,18 +168,18 @@ export class Calendars {
   async add(el, day = null) {
     const { app } = this;
     const { t } = app;
-    const why = this.why(el);
+    const why = this.whyAdd(el);
     if (why) { say(why, { bad: true }); return; }
     const month = this.view(el).weeks.flat();
     const at = day ?? month.find(d => d.today)?.day ?? month.find(d => d.inside).day;
     const title = (await Dialogs.prompt({ title: t('calendar.add'), label: t('calendar.addLabel', { day: libelleJour(at, app.lang) }), value: '' }))?.trim();
-    if (title) await this.create(el, at, [{ key: '', type: 'note', text: title, style: {} }]);
+    if (title) await this.create(el, at, [{ key: '', type: 'note', x: 0, y: 0, w: 170, h: 170, text: title, style: {} }]);
   }
   buttons(el) {
     const { app } = this;
     const { t } = app;
     return [button({ id: 'cal-back', icon: 'left', label: t('calendar.back'), run: () => this.turn(app.store.get(el.key), 'month-back') }), button({ id: 'cal-now', text: t('calendar.today'), run: () => this.turn(app.store.get(el.key), 'month-now') }), button({ id: 'cal-next', icon: 'right', label: t('calendar.next'), run: () => this.turn(app.store.get(el.key), 'month-next') }),
-      button({ id: 'cal-add', icon: 'plus', text: t('calendar.add'), reason: this.why(el), run: () => this.add(app.store.get(el.key)) })];
+      button({ id: 'cal-add', icon: 'plus', text: t('calendar.add'), reason: this.whyAdd(el), run: () => this.add(app.store.get(el.key)) })];
   }
 }
 

@@ -51,7 +51,7 @@ const columns = (...list) => list.map(([id, type, more = {}]) => ({ id, type, is
     for (const box of await f.locator('#bp-insert .bp-row-line input').all()) await box.check();
     await page.screenshot({ path: path.join(shots, 'apps-liste.png') });
     await f.click('#bp-insert .pp-modal-primary');
-    const text = n => f.locator('.bp-node[data-type="card"]', { hasText: n }).first().innerText();
+    const text = n => f.locator('.bp-node[data-type="card"]', { hasText: n }).first().innerText().then(s => s.replace(/[\u00a0\u202f]/g, ' ')); // les espaces insécables se lisent comme des espaces
     await until('le projet', async () => /3 tâches/.test(await text('Tuesday')) && /67 % terminé/.test(await text('Tuesday')));
     await until('l\'agenda', async () => { const s = await text('Agenda A'); return /Demain/.test(s) && /Hebdo/.test(s) && !/Ailleurs|Jeté/.test(s); });
     await until('le formulaire', async () => /2 réponses/.test(await text('Form+')));
