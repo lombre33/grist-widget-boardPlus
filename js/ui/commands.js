@@ -147,7 +147,7 @@ export class Commands {
     const list = this.free.filter(canSort);
     if (!this.#can() || list.length < 2) return;
     const { t, workshop, me } = this.app;
-    const { moves, titles, old } = sortLayout(list, by, { none: t(by === 'who' ? 'who.nobody' : 'sort.none'), author: me.name, all: this.store.list(), votesOf: key => workshop.countOf(key), nameOf: c => t(`color.${c}`) });
+    const { moves, titles, old } = sortLayout(list, by, { none: t({ who: 'who.nobody', tag: 'sort.untagged' }[by] ?? 'sort.none'), author: me.name, all: this.store.list(), votesOf: key => workshop.countOf(key), nameOf: c => t(`color.${c}`) });
     this.store.run(s => { if (old.length) s.remove(old); s.update(this.#together(moves)); const z = s.topZ() + 1; s.addAll(titles.map((el, i) => ({ ...el, z: z + i }))); });
     this.app.select(list.map(el => el.key));
     this.app.fit([...list.map(el => this.store.get(el.key)), ...titles]);

@@ -11,7 +11,7 @@
      connect-src : docs.getgrist.com et grist.numerique.gouv.fr, pour lire la photo d'une personne et déposer un PDF dans une cellule « Pièces jointes », avec le jeton que Grist donne ; les polices libres de l'extension « Polices libres » (extensions/polices/), la même adresse que Publipostage+, chaque fichier vérifié par son empreinte.
      frame-src https: : un cadre peut montrer n'importe quel site, pour l'aperçu d'un lien (js/ui/pages.js, accord du porteur, exception à S3) : au clic, sans script, sans
      cookie quand le navigateur le permet. Le même droit sert aux lecteurs de YouTube et de Vimeo hors de la suite (js/ui/video.js). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js 'sha256-k+63uX2TV7UX47KXuhmNRO32S1ZOQ9o2Qg99rJQs6rk='; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://docs.getgrist.com https://grist.numerique.gouv.fr https://cdn.jsdelivr.net/npm/@fontsource/; object-src 'none'; base-uri 'none'; frame-src https:; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js 'sha256-1+QbjuslC20tMQkIRpxeHjRGPAjYeuQWNusGqpu1s0A='; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://docs.getgrist.com https://grist.numerique.gouv.fr https://cdn.jsdelivr.net/npm/@fontsource/; object-src 'none'; base-uri 'none'; frame-src https:; form-action 'none'">
 <link rel="icon" href="img/grist-factory-logo.jpg?v=0.26.0" data-sans-marque>
 <link rel="stylesheet" href="kit/css/tokens.css?v=0.26.0">
 <link rel="stylesheet" href="kit/css/windows.css?v=0.26.0">
@@ -82,6 +82,7 @@
     "./js/core/svg-read.js": "./js/core/svg-read.js?v=0.26.0",
     "./js/core/svg.js": "./js/core/svg.js?v=0.26.0",
     "./js/core/table.js": "./js/core/table.js?v=0.26.0",
+    "./js/core/tags.js": "./js/core/tags.js?v=0.26.0",
     "./js/core/templates.js": "./js/core/templates.js?v=0.26.0",
     "./js/core/textfit.js": "./js/core/textfit.js?v=0.26.0",
     "./js/core/textmerge.js": "./js/core/textmerge.js?v=0.26.0",
@@ -108,6 +109,7 @@
     "./js/texts-ideas.js": "./js/texts-ideas.js?v=0.26.0",
     "./js/texts-report.js": "./js/texts-report.js?v=0.26.0",
     "./js/texts-tables.js": "./js/texts-tables.js?v=0.26.0",
+    "./js/texts-tags.js": "./js/texts-tags.js?v=0.26.0",
     "./js/texts.js": "./js/texts.js?v=0.26.0",
     "./js/ui/activity-form.js": "./js/ui/activity-form.js?v=0.26.0",
     "./js/ui/activity-view.js": "./js/ui/activity-view.js?v=0.26.0",
@@ -157,6 +159,7 @@
     "./js/ui/start.js": "./js/ui/start.js?v=0.26.0",
     "./js/ui/styles.js": "./js/ui/styles.js?v=0.26.0",
     "./js/ui/tables.js": "./js/ui/tables.js?v=0.26.0",
+    "./js/ui/tags.js": "./js/ui/tags.js?v=0.26.0",
     "./js/ui/tasks.js": "./js/ui/tasks.js?v=0.26.0",
     "./js/ui/tips.js": "./js/ui/tips.js?v=0.26.0",
     "./js/ui/toolbar.js": "./js/ui/toolbar.js?v=0.26.0",

@@ -130,7 +130,7 @@ export class Renderer {
     n.dataset.color = el.color;
     this.look(n, el);
     this.place(n, el);
-    if (el.type === 'line') { this.line(n, el); this.fold(key, n); return; }
+    if (el.type === 'line') { this.line(n, el); this.fold(key, n); this.app.tagging?.badge(n, el); return; }
     const tall = el.type === 'frame' && el.style.fold && !this.app.store.folded(el) ? el.style.tall ?? 300 : el.h; // déplié pour cet écran seulement
     Object.assign(n.style, { width: `${el.w}px`, height: `${tall}px`, transform: `translate(${el.x}px, ${el.y}px)${el.rot ? ` rotate(${el.rot}deg)` : ''}` });
     if (this.editing === key) { const field = n.querySelector('.bp-text'); if (field) this.type(field, el); return; } // le titre d'une carte n'est pas un bloc de texte : rien à remettre à sa taille
@@ -314,6 +314,7 @@ export class Renderer {
   }
 
   badge(n, el) {
+    this.app.tagging?.badge(n, el);
     const who = canAssign(el) && whoBadge(el, this.app.faces);
     if (who) n.append(who);
     if (el.link?.kind === 'url' && canHoldLink(el)) n.append(h('button', { type: 'button', tabindex: -1, class: 'bp-link', dataset: { act: 'link' }, title: `${this.app.t('do.openLink')} : ${el.link.url}` }, icon('link', 12)));

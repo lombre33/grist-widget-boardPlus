@@ -8,7 +8,8 @@ import { SHADOWS, boxPath, clips, filtersOf, fontStack, gradientLine, gradientOf
 import { glyph } from './glyphs.js';
 import { uiHex, uiParts } from './uikit.js';
 import { drawMonth } from './calendar.js';
-import { drawFree, drawLive } from './table.js';
+import { cut, drawFree, drawLive } from './table.js';
+import { drawTags } from './tags.js';
 import { drawKanban } from './kanban.js';
 import { viewOf } from './activity.js';
 import { drawActivity } from './activity-draw.js';
@@ -143,7 +144,7 @@ export function toSvg(elements, { padding = 32, background = '#ffffff', frame = 
     const s = el.type === 'frame' ? null : SHADOWS[shadowOf(el)];
     const shade = s ? c.def(id => `<filter id="${id}" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="${s.dy}" stdDeviation="${s.blur}" flood-color="#101828" flood-opacity="${s.alpha}"/></filter>`) : null;
     const look = `${opacityOf(el) < 1 ? ` opacity="${opacityOf(el)}"` : ''}${shade ? ` filter="url(#${shade})"` : ''}`;
-    const drawn = `<g transform="translate(${n(el.x)} ${n(el.y)})${el.rot ? ` rotate(${n(el.rot)} ${n(el.w / 2)} ${n(el.h / 2)})` : ''}"${look}>${DRAW[el.type](el, c)}${whoMark(el)}</g>`;
+    const drawn = `<g transform="translate(${n(el.x)} ${n(el.y)})${el.rot ? ` rotate(${n(el.rot)} ${n(el.w / 2)} ${n(el.h / 2)})` : ''}"${look}>${DRAW[el.type](el, c)}${whoMark(el)}${drawTags(el, { esc, measure: c.measure, cut })}</g>`;
     return clip ? `<g clip-path="url(#${clip})">${drawn}</g>` : drawn;
   }).join('\n');
   const back = background ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${background}"/>` : '';

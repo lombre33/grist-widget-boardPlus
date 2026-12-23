@@ -7,6 +7,7 @@ import { Mapping } from './mapping.js';
 import { Pages } from './pages.js';
 import { VideoPlayer } from './video.js';
 import { Calendars } from './calendar.js';
+import { Tagging } from './tags.js';
 import { Tables } from './tables.js';
 import { Kanbans } from './kanban.js';
 import { Camera } from './camera.js';
@@ -55,6 +56,7 @@ export function buildLayout(app, root) {
   app.calendars = new Calendars(app);
   app.tables = new Tables(app, measure);
   app.kanbans = new Kanbans(app);
+  app.tagging = new Tagging(app, measure);
   app.lands = [app.calendars, app.tables, app.kanbans]; // où des éléments déplacés peuvent se lâcher
   app.renderer = new Renderer(app, app.world);
   const layer = h('div', { class: 'bp-overlay' });

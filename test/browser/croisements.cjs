@@ -109,6 +109,7 @@ const ACTIONS = {
   'tourné': pull('.bp-rotate', 70, 40),
   'dupliqué': key('Control+d'),
   'copié, collé': async t => { await t.page.evaluate(() => { const d = new DataTransfer(); document.dispatchEvent(new ClipboardEvent('copy', { clipboardData: d, bubbles: true, cancelable: true })); document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); }); await clip(t); },
+  'étiqueté et marqué, puis filtré': async t => { await t.page.keyboard.press('#'); const box = t.page.locator('.bp-tag-list'); if (!(await box.count())) return; await t.page.keyboard.type('Urgent'); await t.page.keyboard.press('Enter'); await t.page.locator('.bp-mark-tiles .bp-tile').first().click(); await esc(t); await t.page.click('[data-id="filter"]'); await t.page.locator('.bp-menu-item').first().click(); await esc(t); },
   'gras, italique': key('Control+b', 'Control+i'),
   'couleur': bar('color', '.bp-panel .bp-tile:not([aria-pressed="true"])'),
   'forme changée': bar('shape', '.bp-panel .bp-tile:not([aria-pressed="true"])'),

@@ -10,6 +10,7 @@ import { defOf, isWritten } from '../core/activity.js';
 import { hexOr, isScreen, isSheet } from '../core/design.js';
 import { canPreview, SITES, videoOf, watchUrl } from '../core/video.js';
 import { KINDS, listOf } from '../core/listing.js';
+import { canTag, tagsOf } from '../core/tags.js';
 import { canSort, SORTS } from '../core/sorting.js';
 import { recordButton } from './record.js';
 import { isReport } from '../core/report.js';
@@ -114,6 +115,7 @@ export class ContextBar {
     if (single && ['frame', 'image'].includes(single.type)) parts.push(...this.special(single));
     const notes = list.filter(el => ['note', 'text', 'shape'].includes(el.type) && el.text.trim());
     if (notes.length) parts.push(button({ id: 'tasks', icon: 'task', label: t('do.tasks', { n: notes.length }), run: () => app.makeTasks(notes) }), button({ id: 'events', icon: 'event', label: t('do.events', { n: notes.length }), run: () => app.makeEvents(notes) }));
+    if (list.some(canTag)) parts.push(button({ id: 'tag', icon: 'tag', label: t('tags.do'), key: '#', menu: true, run: n => app.tagging.open(n) }));
     if (list.length > 1) parts.push(divider(), this.arrange(), button({ id: 'group', icon: 'group', ...(list[0].group && list.every(el => el.group === list[0].group) ? { label: t('do.ungroup'), key: t('key.ungroup'), active: true, run: () => app.commands.ungroup() } : { label: t('do.group'), key: t('key.group'), run: () => app.commands.group() }) }));
     if (single && single.type !== 'line') parts.push(button({ id: 'comment', icon: 'comment', label: t('tool.comment'), run: () => app.comments.compose({ x: single.x + single.w, y: single.y }, single.key) }));
     parts.push(divider(), app.design.active && button({ id: 'props', icon: 'settings', label: t('props.open'), active: Boolean(app.props?.open), run: () => app.openProps(!app.props?.open) }), this.eye(list), button({ id: 'delete', icon: 'trash', label: t('do.delete'), key: t('key.delete'), run: () => app.commands.remove() }), this.more());
@@ -170,6 +172,7 @@ export class ContextBar {
     const { app } = this;
     const list = app.selected().filter(canSort);
     if (by === 'who' && !list.some(el => el.style.who)) return app.t('sort.noWho');
+    if (by === 'tag' && !list.some(el => tagsOf(el).length)) return app.t('sort.noTag');
     return by === 'votes' && !list.some(el => app.workshop.countOf(el.key)) ? app.t('sort.noVote') : null;
   }
   arrange() {

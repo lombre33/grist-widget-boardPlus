@@ -17,6 +17,7 @@ import { pack as writeVersion, restore, unpack as readVersion } from '../js/core
 import { born, HIDDEN, veil, veils } from '../js/core/session.js';
 import { isReport } from '../js/core/report.js';
 import { Store } from '../js/core/store.js';
+import { canTag, dims, marked, tagged } from '../js/core/tags.js';
 import { Pdf } from '../js/core/pdf.js';
 import { closeFonts } from '../js/core/pdf-fonts.js';
 import { drawPage } from '../js/core/svg-pdf.js';
@@ -60,6 +61,15 @@ const finite = el => { for (const v of [el.x, el.y, el.w, el.h]) assert.ok(Numbe
 const sinks = { imageOf: () => 'data:image/png;base64,AAAA', cardOf: el => ({ ...(isFree(el) ? { free: true } : isLive(el) ? { grid: { ...liveView(el, TASKS, TASK_ROWS, new Map()), count: '1 à 2 sur 2' } } : isKanban(el) ? { kanban: { ...kanbanView(el.link, TASKS, TASK_ROWS, new Map()), title: 'Tasks', none: 'Sans valeur', untitled: 'Sans titre' } } : isCalendar(el) ? { month: monthView(el.link, null, [], new Map(), 'fr') } : isReport(el.link) ? { report: REPORT_VIEW } : {}), kind: 'Carte', title: el.text || el.link?.name || '', face: el.link?.as === 'person' ? { photo: null } : undefined, lines: [], picture: el.link?.kind === 'chart' ? 'data:image/png;base64,AAAA' : null }) };
 
 const OPERATIONS = {
+  'étiqueter, marquer, filtrer, exporter'(list) {
+    const s = new Store(); s.load(list); const el = s.get('k1');
+    s.update([{ key: 'k1', ...tagged(el, 'Urgent <RH>', true) }]); s.update([{ key: 'k1', ...marked(s.get('k1'), 'p1', true) }]);
+    assert.deepEqual(fromRow({ id: 1, ...toRow(s.get('k1')) }), s.get('k1'));
+    const { svg } = toSvg(s.list(), { get: getter(s.list()), measure: estimate, ...sinks });
+    assert.equal(svg.includes('Urgent &lt;RH&gt;'), canTag(el) && !el.style.hidden, 'exporté seulement là où l\'étiquette se voit'); assert.ok(!svg.includes('<RH>'));
+    assert.equal(dims(s.get('k1'), new Set(['tag:urgent <rh>', 'mark:p1']), k => s.get(k)), false);
+    s.undo(); s.undo(); assert.deepEqual(s.get('k1'), el);
+  },
   'cacher et remontrer'(list) {
     const s = new Store(); s.load(list); s.update(showMoves(null, list)); s.load(s.list()); const start = s.list(); const all = () => hiddenHeads(s.list()).map(el => el.key);
     s.update(hideMoves(['k1'], s.list(), s.kin));

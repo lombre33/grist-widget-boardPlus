@@ -2,8 +2,9 @@
 import { boxOf } from './geometry.js';
 import { normalize, round } from './model.js';
 import { COLORS } from './palette.js';
+import { tagsOf } from './tags.js';
 
-export const SORTS = Object.freeze(['color', 'author', 'who', 'votes']);
+export const SORTS = Object.freeze(['color', 'author', 'who', 'tag', 'votes']);
 export const canSort = el => ['note', 'card', 'shape', 'image'].includes(el.type) && !el.style.locked;
 const GAP = 20;
 const TALL = 6;
@@ -13,7 +14,7 @@ const place = text => text.toLocaleLowerCase();
 export function sortGroups(list, by, { votesOf = () => 0, nameOf = c => c } = {}) {
   const order = [...list].sort((a, b) => a.y - b.y || a.x - b.x);
   if (by === 'votes') return [{ label: '', list: order.sort((a, b) => votesOf(b.key) - votesOf(a.key)) }];
-  const value = el => (by === 'color' ? el.color : by === 'author' ? el.by : el.style.who?.name ?? '');
+  const value = el => (by === 'color' ? el.color : by === 'author' ? el.by : by === 'tag' ? tagsOf(el)[0] ?? '' : el.style.who?.name ?? '');
   const groups = new Map();
   for (const el of order) { const v = value(el); if (!groups.has(v)) groups.set(v, []); groups.get(v).push(el); }
   const rank = v => (by === 'color' ? String(COLORS.indexOf(v)) : v ? `0${place(v)}` : '1');

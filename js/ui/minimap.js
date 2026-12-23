@@ -19,7 +19,7 @@ export class ZoomBar {
     this.canvas.addEventListener('pointermove', jump);
     for (const type of ['state', 'language', 'options']) app.on(type, () => this.render());
     app.on('camera', () => this.later());
-    app.on('elements', () => { const n = hiddenHeads(app.store.list()).length; if (n !== this.away || app.store.seeing !== this.seen) { [this.away, this.seen] = [n, app.store.seeing]; this.render(); } this.later(); });
+    app.on('elements', () => { const list = app.store.list(); const [n, tags] = [hiddenHeads(list).length, app.tagging.counts().map(x => `${x.key} ${x.n}`).join()]; if (n !== this.away || tags !== this.tags || app.store.seeing !== this.seen) { [this.away, this.tags, this.seen] = [n, tags, app.store.seeing]; this.render(); } this.later(); });
   }
   render() {
     const { app } = this;
@@ -30,7 +30,7 @@ export class ZoomBar {
     bar(this.bar, button({ id: 'zoom-out', icon: 'minus', label: t('zoom.out'), key: t('key.zoomOut'), run: () => camera.zoomAt(camera.z / 1.25) }),
       button({ id: 'zoom', text: `${Math.round(camera.z * 100)} %`, label: t('zoom.label'), run: n => openMenu(n, [{ label: t('zoom.fit'), key: t('key.fit'), icon: 'fit', run: () => app.fit() }, { label: t('zoom.selection'), key: t('key.fitSelection'), icon: 'select', reason: app.sel.size ? undefined : t('why.selection'), run: () => app.fit(app.selected()) }, null, ...[10, 50, 100, 200, 400].map(p => ({ label: `${p} %`, run: () => camera.zoomAt(p / 100) }))]) }),
       button({ id: 'zoom-in', icon: 'plus', label: t('zoom.in'), key: t('key.zoomIn'), run: () => camera.zoomAt(camera.z * 1.25) }), divider(), button({ id: 'fit', icon: 'fit', label: t('zoom.fit'), key: t('key.fit'), run: () => app.fit() }),
-      this.away > 0 && button({ id: 'hidden', icon: app.store.seeing ? 'eye' : 'eyeOff', text: String(this.away), label: t('hide.title', { n: this.away }), menu: true, active: app.store.seeing, run: n => openMenu(n, this.awayMenu(), { label: t('hide.title', { n: this.away }) }) }));
+      app.tagging.button(), this.away > 0 && button({ id: 'hidden', icon: app.store.seeing ? 'eye' : 'eyeOff', text: String(this.away), label: t('hide.title', { n: this.away }), menu: true, active: app.store.seeing, run: n => openMenu(n, this.awayMenu(), { label: t('hide.title', { n: this.away }) }) }));
     this.draw();
   }
   // Ce que l'œil cache : chacun se remontre d'un clic, tous ensemble aussi ; la transparence ne vaut que pour cet écran.
