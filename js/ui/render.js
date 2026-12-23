@@ -128,7 +128,7 @@ export class Renderer {
     if (el.type === 'line') { this.line(n, el); this.fold(key, n); return; }
     const tall = el.type === 'frame' && el.style.fold && !this.app.store.folded(el) ? el.style.tall ?? 300 : el.h; // déplié pour cet écran seulement
     Object.assign(n.style, { width: `${el.w}px`, height: `${tall}px`, transform: `translate(${el.x}px, ${el.y}px)${el.rot ? ` rotate(${el.rot}deg)` : ''}` });
-    if (this.editing === key) { this.type(n.querySelector('.bp-text'), el); return; }
+    if (this.editing === key) { const field = n.querySelector('.bp-text'); if (field) this.type(field, el); return; } // le titre d'une carte n'est pas un bloc de texte : rien à remettre à sa taille
     const paint = { note: this.note, text: this.textual, shape: this.shape, frame: this.frame, pen: this.pen, image: this.image, card: this.card, activity: this.activity, icon: this.icon, stack: this.stack, ui: this.ui }[el.type] ?? this.unknown;
     paint.call(this, n, el);
     this.badge(n, el);

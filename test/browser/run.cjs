@@ -1,10 +1,12 @@
 // L'app dans Chromium, à la vraie souris et au vrai clavier, sur la démonstration en mémoire. `node test/browser/run.cjs [mot]` ne joue que les essais dont le nom contient le mot (« a|b » : l'un ou l'autre).
-// SHOTS=1 garde des captures dans test/browser/captures/ ; SCALE=2 les double.
+// SHOTS=1 garde des captures dans test/browser/captures/ ; SCALE=2 les double. COVER=1 dit quelles fonctions aucun essai n'a jouées (couverture.cjs).
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const serve = require('./serve.cjs');
+const screen = require('./ecran.cjs');
+const cover = require('./couverture.cjs');
 
 const only = (process.argv[2] ?? '').split('|'); // plusieurs mots : « design|maquette »
 const shots = path.join(__dirname, 'captures');
@@ -15,7 +17,9 @@ const test = (name, options, fn) => tests.push({ name, options: fn ? options : {
 async function open(browser, base, { width = 1280, height = 760, theme = 'light', lang = 'fr-FR', hash = '', gfs = null, reader = false } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: Number(process.env.SCALE) || 1, locale: lang, colorScheme: theme, acceptDownloads: true });
   await context.route('https://docs.getgrist.com/**', r => r.fulfill({ contentType: 'text/javascript', body: '' }));
+  await screen.lend(context);
   const page = await context.newPage();
+  await cover.start(page);
   const errors = [];
   page.on('pageerror', e => errors.push(e.stack));
   // Chromium annonce lui-même le script qu'il a refusé dans l'aperçu fermé d'une page : c'est ce qu'on veut.
@@ -26,6 +30,8 @@ async function open(browser, base, { width = 1280, height = 760, theme = 'light'
   await page.waitForTimeout(350);
   const t = {
     page, errors, context,
+    // L'écran et le tableau disent la même chose (ecran.cjs) ; joué aussi à la fin de chaque essai.
+    async check(when = '') { assert.deepEqual(await screen.faults(page), [], `écran ${when}`); },
     count: type => page.locator(`.bp-node[data-type="${type}"]`).count(),
     tool: id => page.click(`[data-id="tool-${id}"]`),
     // Un coin vide du tableau, à droite du dessin de départ.
@@ -534,6 +540,9 @@ require('./pdf.cjs')(test);
 require('./versions.cjs')(test);
 require('./calendrier.cjs')(test);
 require('./joindre.cjs')(test);
+require('./croisements.cjs')(test);
+require('./boutons.cjs')(test);
+require('./fonctions.cjs')(test);
 
 (async () => {
   const server = await serve();
@@ -546,18 +555,20 @@ require('./joindre.cjs')(test);
     for (let x = queue.shift(); x; x = queue.shift()) {
       const t = await open(browser, base, x.options);
       t.page.setDefaultTimeout(5000);
-      try { await x.fn(t); assert.deepEqual(t.errors, [], 'erreurs dans la page'); process.stdout.write(`ok   ${x.name}\n`); } catch (error) {
+      try { await x.fn(t); assert.deepEqual(t.errors, [], 'erreurs dans la page'); await t.check('à la fin'); process.stdout.write(`ok   ${x.name}\n`); } catch (error) {
         failed.push(x.name);
-        process.stdout.write(`RATÉ ${x.name}\n     ${String(error.stack).split('\n').slice(0, 6).join('\n     ')}\n${t.errors.slice(0, 2).join('\n').slice(0, 500)}\n`);
+        process.stdout.write(`RATÉ ${x.name}\n     ${String(error.stack).split('\n').slice(0, 14).join('\n     ')}\n${t.errors.slice(0, 2).join('\n').slice(0, 500)}\n`);
         fs.mkdirSync(shots, { recursive: true });
         await t.page.screenshot({ path: path.join(shots, 'rate.png') }).catch(() => {});
       }
+      await cover.stop(t.page);
       await t.context.close();
     }
   };
   await Promise.all([worker(), worker(), worker(), worker()]);
   await browser.close();
   server.close();
+  cover.report();
   process.stdout.write(`${total - failed.length} sur ${total}\n`);
   process.exit(failed.length ? 1 : 0);
 })();
