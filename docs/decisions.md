@@ -56,7 +56,14 @@ Les choix pris en autonomie le 23/12/2026, avec leur raison. Chacun peut être r
 | L'écriture privée cache sur le tableau, pas dans Grist | Aucun serveur : les autres écrans reçoivent la ligne ; une marque de séance dans `Style.veil`, et chacun garde chez soi la liste des siennes, si bien que rien dans les tables ne dit qui a écrit | Lisible dans `Board_Elements` par qui l'ouvre, et dans l'historique du document : le menu le dit |
 | L'organigramme est une disposition, pas un objet | Les cartes restent des lignes vivantes, les traits des connecteurs ordinaires | Un changement de responsable demande de le reposer |
 | Les pièces jointes passent par le jeton de Grist, vers deux serveurs nommés en entier (`docs.getgrist.com`, `grist.numerique.gouv.fr`) | La règle S3 de la suite interdit une adresse ouverte ; Calendar+ nomme les mêmes | Sur un autre Grist, app seule : les initiales, et « Joindre » grisé avec sa raison. Dans la suite, GFS joint le PDF partout |
+| Lire un PDF est une extension (`pdf`), avec le pdf.js que GFS porte déjà pour Publipostage+ | Règle du porteur : aucune bibliothèque dans l'app, la même version que les autres apps | App seule : l'entrée reste visible et dit d'ouvrir la suite. Les pages deviennent des images : leur texte ne se cherche pas |
 | Une personne chargée est un nom et une adresse dans `Style.who` | Marche avec n'importe quelle table de personnes, l'annuaire de la suite ou un nom libre | Renommer la personne dans sa table ne change pas la pastille |
 | « Télécharger » dans GFS : l'app cachée passe en lecture seule, sans présence | Fabriquer un fichier ne doit ni écrire dans le document ni montrer quelqu'un sur le tableau | Des lignes à rattacher après une restauration ne le sont qu'à la vraie ouverture |
 
 Le format Excalidraw est lu et écrit ; son moteur n'est pas utilisé. tldraw est écarté (licence).
+
+## Mesuré
+
+Tableau de 2 000 éléments (23/12/2026, 0.16.0, `test/perf/`), dans Chromium sans carte graphique : 17 ms par image au milieu, en déplaçant, en zoomant et en glissant tout ; pire image entre 33 et 133 ms. Dans un vrai Grist 1.7.19 en local : tout enregistrer 0,8 s, ouvrir le tableau 0,2 s, déplacer les 2 000 éléments 0,6 s. « Un élément par ligne » tient donc à cette taille.
+
+Firefox 162 (23/12/2026) : écrire, glisser, annuler, zoomer, carte mentale, calendrier, photo, exports PNG, PDF et SVG, sans erreur. Safari et les vrais lecteurs d'écran ne sont pas essayés.

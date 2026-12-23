@@ -31,6 +31,8 @@ Au premier tableau, Board+ demande votre accord avant de créer ses tables (`Boa
 - **Un organigramme en deux clics** : des personnes (ou toute table dont une colonne désigne la ligne au-dessus) posées en cartes reliées.
 - **La photo des personnes** sur leur carte, leurs pastilles et leurs présences, quand la table des personnes a une colonne de pièces jointes. Sans photo, les initiales.
 - **Joindre le PDF à une ligne** : la sélection ou le tableau entier va dans une cellule « Pièces jointes » de votre document.
+- **Un PDF posé page par page** : choisir ses pages, une image chacune à annoter, ou une par cadre pour les présenter. Demande l'extension « Lecture de PDF », que GFS porte.
+- **Au doigt et au clavier** : un appui long ouvre le menu du clic droit, deux doigts zooment ; Tab passe d'un élément à l'autre, les flèches le déplacent, Entrée l'ouvre.
 - **Présenter** : chaque cadre est un écran.
 - **Voir une vidéo** : collez un lien YouTube ou Vimeo (ou son code « intégrer ») ; elle se lit sur le tableau, et rien n'est demandé à ces sites avant votre clic.
 - **Voir un site** : sur la carte d'un lien, « Aperçu de la page » montre le site figé, sans ses scripts. Certains sites le refusent : collez alors une capture sur la carte.

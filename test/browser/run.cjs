@@ -14,8 +14,8 @@ const tests = [];
 const test = (name, options, fn) => tests.push({ name, options: fn ? options : {}, fn: fn ?? options });
 
 // L'app expose son état aux essais seulement ici : la page est servie telle quelle, on retrouve l'objet par la page de test.
-async function open(browser, base, { width = 1280, height = 760, theme = 'light', lang = 'fr-FR', hash = '', gfs = null, reader = false } = {}) {
-  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: Number(process.env.SCALE) || 1, locale: lang, colorScheme: theme, acceptDownloads: true });
+async function open(browser, base, { width = 1280, height = 760, theme = 'light', lang = 'fr-FR', hash = '', gfs = null, reader = false, touch = false } = {}) {
+  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: Number(process.env.SCALE) || 1, locale: lang, colorScheme: theme, acceptDownloads: true, hasTouch: touch });
   await context.route('https://docs.getgrist.com/**', r => r.fulfill({ contentType: 'text/javascript', body: '' }));
   await screen.lend(context);
   const page = await context.newPage();
@@ -540,6 +540,8 @@ require('./pdf.cjs')(test);
 require('./versions.cjs')(test);
 require('./calendrier.cjs')(test);
 require('./joindre.cjs')(test);
+require('./acces.cjs')(test);
+require('./pdfin.cjs')(test);
 require('./croisements.cjs')(test);
 require('./boutons.cjs')(test);
 require('./fonctions.cjs')(test);

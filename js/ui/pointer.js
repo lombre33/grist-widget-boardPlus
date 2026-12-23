@@ -6,11 +6,12 @@ import { isLocked, normalize, round } from '../core/model.js';
 import { marginBox } from '../core/design.js';
 
 const SLOP = 4; // px d'écran avant qu'un appui devienne un glisser
+const PRESS = 550; // un appui long, en millisecondes
 const point = p => [round(p.x), round(p.y)];
 
 export class Pointer {
   constructor(app, stage) {
-    Object.assign(this, { app, stage, gesture: null, touches: new Map(), space: false });
+    Object.assign(this, { app, stage, gesture: null, touches: new Map(), space: false, long: false });
     stage.addEventListener('pointerdown', e => this.down(e));
     stage.addEventListener('pointermove', e => this.move(e));
     stage.addEventListener('pointerup', e => this.up(e));
@@ -49,6 +50,7 @@ export class Pointer {
     this.stage.setPointerCapture?.(e.pointerId);
     this.stage.focus({ preventScroll: true });
     this.gesture = this.begin(e);
+    if (e.pointerType === 'touch') this.press(e);
     app.gesture = Boolean(this.gesture && !this.gesture.quiet);
   }
   spot(e) { const top = document.elementsFromPoint(e.clientX, e.clientY).find(n => n.closest('.bp-node:not([data-type="line"]), .bp-float-bar, .bp-studio, .bp-props')); return top?.closest('.bp-link, .bp-play, .bp-page-show, .bp-fold, .bp-tick') ?? null; }
@@ -85,9 +87,11 @@ export class Pointer {
     const { app } = this;
     app.cursor = this.at(e);
     if (this.touches.has(e.pointerId)) this.touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (this.pressed && Math.hypot(e.clientX - this.pressed.x, e.clientY - this.pressed.y) > SLOP * 2) this.release();
     this.gesture?.move?.(e);
   }
   up(e) {
+    this.release();
     this.touches.delete(e.pointerId);
     const g = this.gesture;
     this.gesture = null;
@@ -98,7 +102,16 @@ export class Pointer {
     this.app.overlay.setTarget(null);
     this.app.emit('selection');
   }
-  abort() { const g = this.gesture; this.gesture = null; this.app.gesture = false; if (g?.writes) this.store.cancel(); g?.stop?.(); this.app.calendars.light(null); this.app.overlay.setGuides([]); this.app.overlay.setLasso(null); this.app.overlay.setTarget(null); this.app.emit('selection'); return Boolean(g); }
+  // Un doigt qui reste posé ouvre le menu du clic droit : il n'y a pas d'autre bouton sur un écran tactile.
+  press(e) {
+    this.release();
+    this.long = false;
+    if (this.app.mode !== 'edit' || !['select', 'hand'].includes(this.app.tool)) return;
+    const at = { x: e.clientX, y: e.clientY, clientX: e.clientX, clientY: e.clientY };
+    this.pressed = { ...at, timer: setTimeout(() => { this.long = true; const key = this.keyAt(at); this.abort(); if (key && !this.app.sel.has(key)) this.app.pick(key); this.app.contextMenu(at, key); }, PRESS) };
+  }
+  release() { clearTimeout(this.pressed?.timer); this.pressed = null; }
+  abort() { this.release(); const g = this.gesture; this.gesture = null; this.app.gesture = false; if (g?.writes) this.store.cancel(); g?.stop?.(); this.app.calendars.light(null); this.app.overlay.setGuides([]); this.app.overlay.setLasso(null); this.app.overlay.setTarget(null); this.app.emit('selection'); return Boolean(g); }
 
   // ---------- se déplacer ----------
   pan(e, tap = false) {
@@ -296,6 +309,7 @@ export class Pointer {
   }
 
   double(e) {
+    if (this.long) return; // la fin d'un appui long n'est pas un double-clic
     const { app } = this;
     if (e.target.closest('.bp-ui') || app.tool !== 'select' || app.mode !== 'edit' || app.workshop.voting) return;
     const key = this.keyAt(e);

@@ -10,7 +10,9 @@ export class Camera {
   toScreen(p) { return { x: p.x * this.z + this.x, y: p.y * this.z + this.y }; }
   get center() { return this.toWorld(this.rect.left + this.rect.width / 2, this.rect.top + this.rect.height / 2); }
   view() { return { x: -this.x / this.z, y: -this.y / this.z, w: this.rect.width / this.z, h: this.rect.height / this.z }; }
+  // Une vue impossible (un calcul raté en amont) est refusée : acceptée, elle figerait le tableau jusqu'au rechargement.
   set(x, y, z = this.z) {
+    if (![x, y, z].every(Number.isFinite)) return;
     this.x = x; this.y = y; this.z = Math.min(ZOOM.max, Math.max(ZOOM.min, z));
     this.world.style.transform = `translate(${this.x}px, ${this.y}px) scale(${this.z})`;
     this.world.style.setProperty('--inv', String(this.inverse));

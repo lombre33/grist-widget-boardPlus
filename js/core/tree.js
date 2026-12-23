@@ -9,7 +9,7 @@ export const CYCLE = ['green', 'orange', 'purple', 'pink', 'red', 'yellow'];
 
 // La taille d'une forme d'après son texte : la mesure de l'écran, 240 px de large au plus.
 export function sized(el, measure, max) {
-  const { size, bold } = el.style;
+  const { size = 14, bold } = el.style; // sans taille choisie, une forme écrit en 14 : celles de la barre d'outils et des modèles
   const pad = textBox({ ...el, w: 400, h: 400 });
   const lines = wrap(el.text, max, size, measure, bold);
   const w = Math.max(el.type === 'note' ? 140 : 70, Math.ceil(Math.max(...lines.map(l => measure(l, size, bold)))) + (400 - pad.w) + 8);
