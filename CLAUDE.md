@@ -11,5 +11,5 @@ App de Grist Factory Suite (guide des apps : dépôt de la suite, `docs/guide-de
 - Pas d'innerHTML, d'eval, d'attribut `style`, de console.log. Couleurs en dur : `css/palette.css` seulement. Fichiers de moins de 600 lignes, commentaire de tête.
 - Après tout changement de JS ou de CSS : `npm run version-assets` (et monter `version` dans `package.json`, `gfs.json` et les `?v=` pour publier).
 - Essais : une nouvelle façon de créer un élément s'ajoute à `BORN`, une nouvelle action à `ACTIONS` (`test/browser/croisements.cjs`), une fonction qui touche tout le tableau à `FEATURES` (`traversees.cjs`), une opération pure à `test/modeles.test.mjs` ; les modèles y entrent seuls. Vérifier le résultat visible, pas seulement qu'un clic passe.
-- Avant de pousser : `npm test`, `npm run test:browser`, et `npm run test:grist` si `js/grist/` ou le modèle change. Regarder les captures (`SHOTS=1`), à 700 × 400, en clair et en sombre.
+- Avant de pousser : `npm test`, `npm run test:browser`, et `npm run test:grist` si `js/grist/` ou le modèle change ; `npm run test:autres` (Firefox, WebKit) si la souris, le clavier, le plein écran ou le presse-papiers change. Regarder les captures (`SHOTS=1`), à 700 × 400, en clair et en sombre.
 - Ce qui touche la suite se dit dans `GFS-ETAT.md` ; on ne pousse jamais dans un autre dépôt.

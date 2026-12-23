@@ -604,7 +604,7 @@ require('./fonctions.cjs')(test);
       t.page.setDefaultTimeout(5000);
       try { await x.fn(t); assert.deepEqual(t.errors, [], 'erreurs dans la page'); await t.check('à la fin'); process.stdout.write(`ok   ${x.name}\n`); } catch (error) {
         failed.push(x.name);
-        process.stdout.write(`RATÉ ${x.name}\n     ${String(error.stack).split('\n').slice(0, 14).join('\n     ')}\n${t.errors.slice(0, 2).join('\n').slice(0, 500)}\n`);
+        process.stdout.write(`RATÉ ${x.name}\n     ${String(error.stack).split('\n').slice(0, 14).join('\n     ')}\n${t.errors.slice(0, 2).join('\n').slice(0, 3000)}\n`);
         fs.mkdirSync(shots, { recursive: true });
         await t.page.screenshot({ path: path.join(shots, 'rate.png') }).catch(() => {});
       }

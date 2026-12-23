@@ -197,6 +197,13 @@ module.exports = test => {
     assert.equal(await t.page.locator('[data-id="timer"]').count(), 0);
   });
   test('versions : renommer, supprimer', async t => {
+    // La liste arrive en retard : le nom déjà tapé reste, et le clavier avec lui.
+    await app(t, async a => { await a.versions(); a.versionWindow.win.hide(); const win = a.versionWindow; const old = win.read; win.read = async () => { await new Promise(r => { window.late = r; }); return old.call(win); }; });
+    await menu(t, 'name', /^Versions/); await t.page.locator('#bp-versions input').fill('Une lente');
+    await t.page.evaluate(() => window.late()); await t.page.locator('#bp-versions .bp-wait').waitFor({ state: 'detached' });
+    assert.equal(await t.page.locator('#bp-versions input').inputValue(), 'Une lente');
+    assert.ok(await t.page.locator('#bp-versions input').evaluate(n => n === document.activeElement), 'le clavier reste dans le champ');
+    await t.page.locator('#bp-versions input').fill(''); await app(t, a => { delete a.versionWindow.read; a.versionWindow.win.hide(); });
     await menu(t, 'name', /^Versions/); await t.page.locator('#bp-versions input').fill('Une'); await t.page.keyboard.press('Enter');
     await wait(t, 300); if (await t.page.locator('#pp-dialog-modal:visible').count()) await agree(t);
     await t.page.locator('.bp-version', { hasText: 'Une' }).click();

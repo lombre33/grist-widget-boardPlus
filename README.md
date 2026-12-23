@@ -98,6 +98,7 @@ Modules ES, aucune bibliothèque (sauf ECharts, par l'extension « Graphique » 
 ```
 npm test                    # règles, cœur, textes, sécurité
 npm run test:browser        # l'app dans Chromium (Playwright) ; SHOTS=1 garde les captures
+npm run test:autres         # la même suite dans Firefox puis WebKit, le moteur de Safari (Docker)
                             # VITE=1 : croisements courts ; COVER=1 : fonctions jamais jouées ; SEEDS=200 : gestes au hasard ; un mot : ces seuls essais
 sh test/grist/start-grist.sh & npm run test:grist   # un vrai Grist (Docker)
 npm run version-assets      # après tout changement de JS ou de CSS : adresses ?v= et empreinte de la politique
