@@ -3,16 +3,18 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const { execFile, execFileSync } = require('node:child_process');
+const { promisify } = require('node:util');
 
 const shots = path.join(__dirname, 'captures');
 // Les vrais fichiers, pris une fois et gardés hors du dépôt : la page vérifie elle-même leur empreinte.
-function fontFile(url) {
+// Sans bloquer l'essai : un message de quelques secondes passerait pendant un chargement lent.
+async function fontFile(url) {
   const file = path.join(os.tmpdir(), `boardplus-${path.basename(url)}`);
-  if (!fs.existsSync(file)) { execFileSync('curl', ['-sSfL', '-o', `${file}.part`, url]); fs.renameSync(`${file}.part`, file); }
+  if (!fs.existsSync(file)) { await promisify(execFile)('curl', ['-sSfL', '-o', `${file}.part`, url]); fs.renameSync(`${file}.part`, file); }
   return fs.readFileSync(file);
 }
-const serveFonts = (t, change = b => b) => t.context.route('https://cdn.jsdelivr.net/**', r => r.fulfill({ contentType: 'font/woff', headers: { 'access-control-allow-origin': '*' }, body: change(fontFile(r.request().url())) }));
+const serveFonts = (t, change = b => b) => t.context.route('https://cdn.jsdelivr.net/**', async r => r.fulfill({ contentType: 'font/woff', headers: { 'access-control-allow-origin': '*' }, body: change(await fontFile(r.request().url())) }));
 const download = async (t, run, keep) => { const [d] = await Promise.all([t.page.waitForEvent('download'), run()]); const data = fs.readFileSync(await d.path()); if (process.env.SHOTS && keep) { fs.mkdirSync(shots, { recursive: true }); fs.writeFileSync(path.join(shots, keep), data); } return data; };
 // Le texte que lirait un lecteur de PDF ; null sans l'outil (poppler).
 function read(data) {
