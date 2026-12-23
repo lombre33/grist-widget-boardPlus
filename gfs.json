@@ -5,7 +5,7 @@
     "fr": "Board+",
     "en": "Board+"
   },
-  "version": "0.8.0",
+  "version": "0.9.0",
   "entree": "index.html",
   "tables": {
     "prefixe": "Board_"
@@ -88,7 +88,12 @@
   "permissions": {
     "acces": "full",
     "lit": [
-      "*"
+      "*",
+      "Publipostage_*",
+      "Tuesday_*",
+      "Calendrier_*",
+      "FormPlus_*",
+      "BI_*"
     ],
     "ecrit": [
       "*"
@@ -118,8 +123,8 @@
         ],
         "lit": true,
         "pourquoi": {
-          "fr": "Hors de la suite seulement : ranger les pages des tables neuves sous la page du widget.",
-          "en": "Outside the suite only: nest the pages of new tables under the widget's page."
+          "fr": "Retrouver la table des réponses d'un formulaire posé sur un tableau. Hors de la suite : ranger les pages des tables neuves sous la page du widget.",
+          "en": "Find the answers table of a form placed on a board. Outside the suite: nest the pages of new tables under the widget's page."
         }
       }
     ],
@@ -134,7 +139,34 @@
       }
     }
   },
-  "extensions": [],
+  "extensions": [
+    {
+      "id": "graphique",
+      "nom": {
+        "fr": "Graphique",
+        "en": "Chart"
+      },
+      "texte": {
+        "fr": "Les graphiques d'un rapport de Grist BI, posés sur un tableau et tenus à jour.",
+        "en": "Charts from a Grist BI report, placed on a board and kept up to date."
+      },
+      "icone": "chart",
+      "poids": 157,
+      "dossier": "js/ui/",
+      "pointsEntree": [
+        {
+          "genre": "bouton",
+          "id": "graphique"
+        }
+      ],
+      "bibliotheques": [
+        {
+          "id": "echarts",
+          "version": "6.1.0"
+        }
+      ]
+    }
+  ],
   "dependances": "package.json",
   "ouverture": {
     "fichier": true,
@@ -225,6 +257,14 @@
         },
         "extensions": [
           ".md"
+        ]
+      }
+    ],
+    "fabriquer": [
+      {
+        "app": "publipostage",
+        "formats": [
+          "png"
         ]
       }
     ]

@@ -1,10 +1,11 @@
 // « Créer des événements » : les notes choisies, dans l'ordre de lecture, se suivent dans un agenda (celui de Calendar+ ou n'importe quelle table datée), et peuvent se changer en cartes reliées.
 import { h } from '../../kit/js/dom.js';
+import { GfsLink } from '../../kit/js/gfs-link.js';
 import { ModalBase } from '../../kit/js/modal-base.js';
 import { guessAll, isOwnTable, kindOf, noteToCard } from '../core/cards.js';
 import { dateInput, eventRows, parseDate } from '../core/record.js';
 import { readingOrder } from '../core/geometry.js';
-import { empty, field, say, select } from './widgets.js';
+import { button, empty, field, say, select } from './widgets.js';
 
 const AGENDAS = 'Calendrier_Agendas';
 const LENGTHS = [5, 10, 15, 30, 45, 60, 90, 120, 240, 480];
@@ -21,7 +22,7 @@ export class EventWindow {
     this.cancel.textContent = t('common.cancel');
     this.ok.textContent = t('events.create', { n: notes.length });
     const tables = this.tables();
-    this.pick(tables.find(x => x.id === this.table?.id) ?? tables[0] ?? null);
+    this.pick(tables.find(x => x.id === this.table?.id) ?? tables.find(x => !app.lockOf(x.id)) ?? tables[0] ?? null);
     await this.agendas();
     this.draw();
     this.win.show();
@@ -44,14 +45,19 @@ export class EventWindow {
   draw() {
     const { t, cards, lang } = this.app;
     const { table } = this;
-    this.ok.disabled = !table || Boolean(this.agendaCol && !this.agenda);
-    if (!table) { this.win.body.replaceChildren(empty('event', t('events.none'), t('events.noneWhy'))); return; }
+    const lock = table && this.app.lockOf(table.id);
+    if (!table) { this.ok.disabled = true; this.win.body.replaceChildren(empty('event', t('events.none'), t('events.noneWhy'))); return; }
     const column = table.columns.find(c => c.id === this.cols.start);
     const timed = column.base === 'DateTime';
     if (this.start === undefined) this.start = this.nextHour(column);
     const input = h('input', { class: 'bp-input', type: timed ? 'datetime-local' : 'date', on: { input: () => { this.start = parseDate(input.value, column); this.preview(); } } });
     input.value = dateInput(this.start, column);
-    const parts = [field(t('tasks.table'), select(this.tables().map(x => ({ value: x.id, label: x.id })), table.id, async id => { this.pick(cards.tables.get(id)); await this.agendas(); this.draw(); }))];
+    const parts = [field(t('tasks.table'), select(this.tables().map(x => ({ value: x.id, label: x.id })), table.id, async id => { this.pick(cards.tables.get(id)); await this.agendas(); this.draw(); }), lock)];
+    if (lock) {
+      this.ok.disabled = true;
+      this.win.body.replaceChildren(h('div', { class: 'bp-form' }, parts, button({ text: t('apps.openCalendar'), icon: 'open', run: () => GfsLink.openApp('calendrier').catch(error => { if (error.code !== 'GFS_ANNULE') say(error.message, { bad: true }); }) })));
+      return;
+    }
     if (this.agendaCol) parts.push(field(t('events.agenda'), this.list.length ? select(this.list.map(r => ({ value: String(r.id), label: r.Name })), String(this.agenda), id => { this.agenda = Number(id); }) : h('p', { class: 'bp-muted' }, t('events.noAgenda'))));
     parts.push(field(t('events.start'), input));
     if (timed) parts.push(field(t('events.length'), select(LENGTHS.map(n => ({ value: String(n), label: t('events.minutes', { n }) })), String(this.minutes), v => { this.minutes = Number(v); this.preview(); })));

@@ -1,5 +1,7 @@
 // Les cartes des autres apps : ce qu'une ligne de n'importe quelle table montre sur le tableau. Pur : les tables et les lignes viennent de js/grist/. Rien n'est copié dans le
 // tableau : la carte garde { table, row, cols } et la ligne se relit dans Grist.
+import { nextTime } from './repeat.js';
+
 export const TASKS_TABLE = 'Tuesday_Projects';
 const fold = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const NAMES = {
@@ -75,6 +77,13 @@ function spanText(row, start, end, lang) {
   return `${a} – ${new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', timeZone: end.type.split(':')[1] || 'UTC' }).format(new Date(row[end.id] * 1000))}`;
 }
 
+// Un événement de Calendar+ qui se répète montre sa prochaine fois ; la série finie, sa première.
+function coming(row, start, end, now) {
+  if (!row.Repeat || !start || typeof row[start.id] !== 'number') return row;
+  const from = row[start.id];
+  const next = nextTime({ start: from, end: end && row[end.id] >= from ? row[end.id] : from }, start.type.split(':')[1] || 'UTC', row, start.base === 'Date' ? now - 86400 : now);
+  return next ? { ...row, [start.id]: next.start, ...(end && row[end.id] ? { [end.id]: next.end } : {}) } : row;
+}
 // Ce qu'une carte montre : { as, title, status, person, dates, place, role, email, phone, late, missing }. `refs` : Map table -> Map colonne -> Map ligne -> texte.
 export function viewOf(link, table, row, refs, lang = 'fr', now = Date.now() / 1000) {
   if (!table || !row) return { as: link.as ?? 'row', title: link.name ?? '', missing: true };
@@ -85,7 +94,7 @@ export function viewOf(link, table, row, refs, lang = 'fr', now = Date.now() / 1
   const out = { as, title: [text('first'), text('title')].filter(Boolean).join(' '), missing: false, person: text('person'), place: text('place'), role: text('role'), email: text('email'), phone: text('phone') };
   const status = col('status');
   if (status) { const label = cellText(row[status.id], status, refs); const o = status.choiceOptions?.[label] ?? {}; out.status = { label, fill: o.fillColor ?? null, text: o.textColor ?? null }; }
-  if (as === 'event') out.dates = spanText(row, col('start'), col('end'), lang);
+  if (as === 'event') out.dates = spanText(coming(row, col('start'), col('end'), now), col('start'), col('end'), lang);
   else if (col('due')) { out.dates = date('due'); const v = row[col('due').id]; out.late = typeof v === 'number' && v + 86400 < now && !/(termin|done|fini|clos|fait|complete)/.test(fold(out.status?.label)); }
   if (as === 'row') out.lines = table.columns.filter(c => c.id !== link.cols?.title && !c.id.startsWith('gristHelper') && c.id !== 'manualSort').map(c => [c.label, c.base === 'Date' || c.base === 'DateTime' ? dateText(row[c.id], c, lang) : cellText(row[c.id], c, refs)]).filter(([, v]) => v).slice(0, 3);
   return out;

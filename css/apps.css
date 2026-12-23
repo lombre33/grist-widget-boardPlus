@@ -1,0 +1,9 @@
+/* Les cartes des autres apps de la suite : l'avancement d'un projet, les graphiques d'un rapport, et ce qui est grisé dans les listes de la fenêtre « Insérer ». */
+.bp-card-facts { display: flex; flex-direction: column; gap: 7px; min-height: 0; overflow: hidden; }
+.bp-parts { display: flex; gap: 2px; height: 8px; flex: none; border-radius: var(--radius-pill, 99px); overflow: hidden; }
+.bp-parts span { flex: 1 1 0; min-width: 3px; background: var(--border-strong); }
+.bp-card-why { margin: 0; font-size: 12px; line-height: 1.4; color: var(--text-muted); overflow: hidden; }
+.bp-chart .bp-poster { background: var(--bp-on-strong); } .bp-chart .bp-poster img { object-fit: contain; object-position: center; }
+.bp-row-off { cursor: not-allowed; } .bp-row-off > * { opacity: .6; } .bp-row-off small { white-space: normal; }
+.bp-row-title.bp-inline .bp-icon { flex: none; color: var(--text-muted); }
+.bp-why { justify-content: space-between; } .bp-why .bp-muted { margin: 0; } .bp-why .bp-btn { flex: none; }

@@ -25,6 +25,9 @@ const KINDS = {
   'lien avec aperçu': { type: 'card', w: 480, h: 400, text: 'Une page', link: { kind: 'url', url: 'https://example.org/page', page: true } },
   'sujet replié': { type: 'shape', text: 'Sujet', style: { shape: 'round', mind: true, fold: true } }, 'liste à cocher': { type: 'note', text: '[ ] pain\n- [x] lait' },
   'cadre replié': { type: 'frame', text: 'Plié', w: 900, h: 44, x: -50, y: -50, style: { fold: true, tall: 700 } },
+  'projet de Tuesday': { type: 'card', w: 280, h: 140, link: { kind: 'file', app: 'tuesday', id: '1', type: 'projet', name: 'Accueil' } }, 'document de Publipostage+': { type: 'card', w: 260, h: 100, link: { kind: 'file', app: 'publipostage', id: '7', type: 'document', name: 'Lettre' } },
+  'événement répété': { type: 'card', link: { kind: 'row', table: 'Calendrier_Events', row: 2, as: 'event', name: 'Point', cols: { title: 'Title', start: 'Start' } } }, 'réponse en note': { type: 'note', w: 170, h: 170, text: 'Le binôme' },
+  'graphique de Grist BI': { type: 'card', w: 420, h: 320, link: { kind: 'chart', app: 'bi', id: '1', tile: 'c1', name: 'Tâches par statut' } },
   'élément à venir': { type: 'hologram', text: 'futur', style: { beam: 3 } }, 'tourné, verrouillé, groupé': { type: 'shape', text: 'x', rot: 30, group: 'g1', style: { shape: 'rect', locked: true } },
 };
 const make = name => normalize({ key: 'k1', type: name, x: 40, y: 60, by: 'Camille', ...KINDS[name] });
@@ -33,7 +36,7 @@ const line = () => normalize({ key: 'l1', type: 'line', from: 'k2', to: 'k1', te
 const scene = name => [make(name), other(), ...(make(name).type === 'frame' ? [] : [line()])];
 const getter = list => k => list.find(el => el.key === k);
 const finite = el => { for (const v of [el.x, el.y, el.w, el.h]) assert.ok(Number.isFinite(v)); };
-const sinks = { imageOf: () => 'data:image/png;base64,AAAA', cardOf: el => ({ kind: 'Carte', title: el.text || el.link?.name || '', lines: [] }) };
+const sinks = { imageOf: () => 'data:image/png;base64,AAAA', cardOf: el => ({ kind: 'Carte', title: el.text || el.link?.name || '', lines: [], picture: el.link?.kind === 'chart' ? 'data:image/png;base64,AAAA' : null }) };
 
 const OPERATIONS = {
   'la ligne de Grist'(list) { for (const el of list) assert.deepEqual(fromRow({ id: 1, ...toRow(el) }), el); },

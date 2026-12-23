@@ -2,6 +2,7 @@
 import { h } from '../../kit/js/dom.js';
 import { ModalBase } from '../../kit/js/modal-base.js';
 import { GfsLink } from '../../kit/js/gfs-link.js';
+import { chartsTab, filesTab } from './apps.js';
 import { cardLines, guessAll, isOwnTable, kindOf, viewOf } from '../core/cards.js';
 import { safeUrl } from '../core/clipboard.js';
 import { groupings, groupRows, layGroups } from '../core/record.js';
@@ -10,7 +11,7 @@ import { normalize } from '../core/model.js';
 import { icon } from './icons.js';
 import { button, empty, field, say, select } from './widgets.js';
 
-const SOURCES = [['file', 'document'], ['task', 'task'], ['event', 'event'], ['person', 'person'], ['row', 'row'], ['image', 'image'], ['link', 'link'], ['activity', 'rapport']];
+const SOURCES = [['file', 'document'], ['chart', 'rapport'], ['task', 'task'], ['event', 'event'], ['person', 'person'], ['row', 'row'], ['image', 'image'], ['link', 'link'], ['activity', 'words']];
 const LIMIT = 200;
 export class InsertWindow {
   constructor(app) { this.app = app; this.source = 'file'; this.tableOf = {}; }
@@ -31,10 +32,12 @@ export class InsertWindow {
     const { t } = this.app;
     this.source = source;
     this.chosen = new Map();
+    delete this.place; // les fichiers et les graphiques posent leur propre liste
     this.side.replaceChildren(...SOURCES.map(([id, name]) => h('button', { type: 'button', role: 'tab', class: 'bp-tab', 'aria-selected': String(id === source), on: { click: () => this.show(id) } }, icon(name, 16), t(`insert.${id}`))));
     this.side.querySelector('[aria-selected="true"]').focus();
     this.count();
-    if (source === 'file') this.files();
+    if (source === 'file') filesTab(this);
+    else if (source === 'chart') chartsTab(this);
     else if (source === 'image') this.main.replaceChildren(empty('image', t('insert.image'), t('insert.imageWhy'), button({ text: t('insert.pickImage'), icon: 'import', kind: 'primary', run: () => { this.win.hide(); this.app.files.pick('image', this.at); } })));
     else if (source === 'link') this.link();
     else if (source === 'activity') this.main.replaceChildren(empty('rapport', t('insert.activity'), t('insert.activityWhy'), button({ text: t('activity.prepare'), icon: 'plus', kind: 'primary', run: () => { this.win.hide(); this.app.activities.create(); } })));
@@ -43,7 +46,7 @@ export class InsertWindow {
   count() {
     const { t } = this.app;
     const n = this.chosen.size;
-    const listed = ['task', 'event', 'person', 'row'].includes(this.source);
+    const listed = ['file', 'chart', 'task', 'event', 'person', 'row'].includes(this.source);
     this.ok.hidden = !listed;
     this.ok.disabled = !n;
     this.ok.title = n ? '' : t('insert.choose');
@@ -55,17 +58,6 @@ export class InsertWindow {
     this.win.hide();
     this.app.cards.refresh(true);
     return placed;
-  }
-  // Un fichier d'une autre app : l'explorateur de GFS le fait choisir ; seule, l'app n'en connaît pas.
-  files() {
-    const { t } = this.app;
-    const alone = !GfsLink.hosted;
-    this.main.replaceChildren(empty('document', t('insert.file'), t(alone ? 'insert.fileAlone' : 'insert.fileWhy'), button({ text: t('insert.pickFile'), icon: 'open', kind: 'primary', reason: alone ? t('insert.fileAlone') : null, run: async () => {
-      try {
-        const f = await GfsLink.choose({ types: ['document', 'grille', 'presentation', 'projet', 'formulaire', 'agenda', 'rapport', 'tableau'], titre: t('insert.pickFile') });
-        if (f) this.drop([{ h: 92, link: { kind: 'file', app: f.app, id: f.id, type: f.type, name: f.nom } }]);
-      } catch (error) { if (error.code !== 'GFS_ANNULE') say(error.message, { bad: true }); }
-    } }), alone && button({ text: t('insert.linkInstead'), icon: 'link', run: () => this.show('link') })));
   }
   link() {
     const { t } = this.app;

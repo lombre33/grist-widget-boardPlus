@@ -57,7 +57,7 @@ function statusItems(app, el) {
   const col = table?.columns.find(c => c.id === el.link.cols?.status);
   if (!col) return null;
   const now = app.cards.view(el.link, app.lang).status?.label;
-  const reason = app.readOnly ? app.t('state.readOnlyWhy') : col.isFormula ? app.t('card.formula') : undefined;
+  const reason = app.readOnly ? app.t('state.readOnlyWhy') : app.lockOf(table.id) ?? (col.isFormula ? app.t('card.formula') : undefined);
   const choices = col.choices.length ? col.choices : [...new Set([...(app.cards.rows.get(table.id)?.values() ?? [])].map(r => r[col.id]).filter(v => typeof v === 'string' && v))];
   return choices.map(c => ({ label: c, checked: c === now, reason, run: async () => { try { await app.cards.write(table.id, el.link.row, { [col.id]: c }); } catch (error) { app.failed(error, false); } } }));
 }
@@ -72,9 +72,9 @@ export async function openCard(app, el) {
   const link = el.link ?? {};
   if (videoOf(el)) { app.video.play(el); return; }
   if (link.kind === 'url') { const url = safeUrl(link.url); if (url) window.open(url, '_blank', 'noopener,noreferrer'); else say(t('card.badUrl'), { bad: true }); return; }
-  if (link.kind === 'file') {
+  if (link.kind === 'file' || link.kind === 'chart') { // un graphique s'ouvre dans son rapport
     if (!GfsLink.hosted) { say(t('card.fileAlone')); return; }
-    try { await GfsLink.openFile({ app: link.app, id: link.id, type: link.type }); } catch (error) {
+    try { await GfsLink.openFile({ app: link.app, id: link.id, type: link.type ?? 'rapport' }); } catch (error) {
       if (error.code === 'GFS_INTROUVABLE') { app.goneFiles.add(`${link.app}/${link.id}`); app.renderer.draw(el.key); say(t('card.goneWhy'), { bad: true }); } else if (error.code !== 'GFS_ANNULE') say(error.message, { bad: true });
     }
     return;
