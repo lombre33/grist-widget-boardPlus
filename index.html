@@ -8,9 +8,10 @@
 <!-- Politique de sécurité stricte : aucun style ni script en ligne, hors la carte d'importation citée par son empreinte (tools/version.mjs la recalcule). 'unsafe-eval' reste pour le fichier d'API des
      widgets que Grist sert, un bundle qui s'évalue par eval(). Les images du tableau sont des données (data:) ; blob: sert à lire un fichier choisi par la personne.
      L'adresse d'ECharts est celle de l'extension « graphique », que la suite donne (js/ui/extensions.js) : l'app seule ne la charge jamais.
+     connect-src : les polices libres de l'extension « Polices libres » (extensions/polices/), la même adresse que Publipostage+, chaque fichier vérifié par son empreinte.
      frame-src https: : un cadre peut montrer n'importe quel site, pour l'aperçu d'un lien (js/ui/pages.js, accord du porteur, exception à S3) : au clic, sans script, sans
      cookie quand le navigateur le permet. Le même droit sert aux lecteurs de YouTube et de Vimeo hors de la suite (js/ui/video.js). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js 'sha256-KEKxr5BjE5KLgiNTXKf3K0pEuQ9akNFli4BIlpbkyf8='; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-src https:; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js 'sha256-6ARaX9HBz5+FlXQUkalDf61YtOcCzJh4F/ERBgrI//o='; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://cdn.jsdelivr.net/npm/@fontsource/; object-src 'none'; base-uri 'none'; frame-src https:; form-action 'none'">
 <link rel="icon" href="img/grist-factory-logo.jpg?v=0.10.0" data-sans-marque>
 <link rel="stylesheet" href="kit/css/tokens.css?v=0.10.0">
 <link rel="stylesheet" href="kit/css/windows.css?v=0.10.0">
@@ -32,6 +33,7 @@
     "./extensions/design/player.js": "./extensions/design/player.js?v=0.10.0",
     "./extensions/design/props.js": "./extensions/design/props.js?v=0.10.0",
     "./extensions/design/studio.js": "./extensions/design/studio.js?v=0.10.0",
+    "./extensions/polices/index.js": "./extensions/polices/index.js?v=0.10.0",
     "./js/app.js": "./js/app.js?v=0.10.0",
     "./js/core/activity-draw.js": "./js/core/activity-draw.js?v=0.10.0",
     "./js/core/activity.js": "./js/core/activity.js?v=0.10.0",
@@ -43,6 +45,7 @@
     "./js/core/design.js": "./js/core/design.js?v=0.10.0",
     "./js/core/designs.js": "./js/core/designs.js?v=0.10.0",
     "./js/core/excalidraw.js": "./js/core/excalidraw.js?v=0.10.0",
+    "./js/core/fonts.js": "./js/core/fonts.js?v=0.10.0",
     "./js/core/geometry.js": "./js/core/geometry.js?v=0.10.0",
     "./js/core/glyphs.js": "./js/core/glyphs.js?v=0.10.0",
     "./js/core/merge.js": "./js/core/merge.js?v=0.10.0",
@@ -50,6 +53,7 @@
     "./js/core/mindwrite.js": "./js/core/mindwrite.js?v=0.10.0",
     "./js/core/model.js": "./js/core/model.js?v=0.10.0",
     "./js/core/palette.js": "./js/core/palette.js?v=0.10.0",
+    "./js/core/pdf-fonts.js": "./js/core/pdf-fonts.js?v=0.10.0",
     "./js/core/pdf.js": "./js/core/pdf.js?v=0.10.0",
     "./js/core/proto.js": "./js/core/proto.js?v=0.10.0",
     "./js/core/record.js": "./js/core/record.js?v=0.10.0",
@@ -58,6 +62,8 @@
     "./js/core/settle.js": "./js/core/settle.js?v=0.10.0",
     "./js/core/stack.js": "./js/core/stack.js?v=0.10.0",
     "./js/core/store.js": "./js/core/store.js?v=0.10.0",
+    "./js/core/svg-pdf.js": "./js/core/svg-pdf.js?v=0.10.0",
+    "./js/core/svg-read.js": "./js/core/svg-read.js?v=0.10.0",
     "./js/core/svg.js": "./js/core/svg.js?v=0.10.0",
     "./js/core/templates.js": "./js/core/templates.js?v=0.10.0",
     "./js/core/textfit.js": "./js/core/textfit.js?v=0.10.0",
@@ -65,6 +71,7 @@
     "./js/core/tree.js": "./js/core/tree.js?v=0.10.0",
     "./js/core/uikit.js": "./js/core/uikit.js?v=0.10.0",
     "./js/core/video.js": "./js/core/video.js?v=0.10.0",
+    "./js/core/woff.js": "./js/core/woff.js?v=0.10.0",
     "./js/core/xml.js": "./js/core/xml.js?v=0.10.0",
     "./js/core/zip.js": "./js/core/zip.js?v=0.10.0",
     "./js/demo.js": "./js/demo.js?v=0.10.0",
@@ -95,6 +102,7 @@
     "./js/ui/events.js": "./js/ui/events.js?v=0.10.0",
     "./js/ui/extensions.js": "./js/ui/extensions.js?v=0.10.0",
     "./js/ui/files.js": "./js/ui/files.js?v=0.10.0",
+    "./js/ui/fonts.js": "./js/ui/fonts.js?v=0.10.0",
     "./js/ui/home.js": "./js/ui/home.js?v=0.10.0",
     "./js/ui/icons.js": "./js/ui/icons.js?v=0.10.0",
     "./js/ui/insert.js": "./js/ui/insert.js?v=0.10.0",
@@ -107,6 +115,7 @@
     "./js/ui/overlay.js": "./js/ui/overlay.js?v=0.10.0",
     "./js/ui/page-window.js": "./js/ui/page-window.js?v=0.10.0",
     "./js/ui/pages.js": "./js/ui/pages.js?v=0.10.0",
+    "./js/ui/pdf-book.js": "./js/ui/pdf-book.js?v=0.10.0",
     "./js/ui/pointer.js": "./js/ui/pointer.js?v=0.10.0",
     "./js/ui/present.js": "./js/ui/present.js?v=0.10.0",
     "./js/ui/record.js": "./js/ui/record.js?v=0.10.0",

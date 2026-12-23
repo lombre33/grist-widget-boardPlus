@@ -1,9 +1,9 @@
 // La marque de l'organisation (une palette, deux polices) : une ligne de `Board_Brand`. La table n'est créée qu'au premier enregistrement, avec l'accord de la personne ; sans elle, tout le reste marche.
 import { BRAND } from '../core/rows.js';
-import { FONTS, hexOr } from '../core/design.js';
+import { hexOr, isFont } from '../core/design.js';
 
 export const EMPTY = Object.freeze({ colors: [], heading: 'system', body: 'system' });
-const font = v => (Object.hasOwn(FONTS, v) ? v : 'system');
+const font = v => (isFont(v) ? v : 'system');
 export function brandOf(row) {
   let colors = [];
   try { colors = JSON.parse(row?.Colors || '[]'); } catch (error) { /* une cellule changée à la main : sans palette plutôt que sans marque */ }

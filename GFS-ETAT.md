@@ -6,6 +6,8 @@ Mis à jour le 2026-12-23, pour la 0.10.0 (kit 0.51.0).
 - aucune reçue : `consignes/board/` n'existe pas encore. Suivies d'elles-mêmes, comme règles de la suite : barre, `fermer`, « toujours enregistré », marque blanche, « jamais d'impasse », pages rangées par GFS, nom et adresse dits dans la raison d'identité.
 
 ## Changements qui touchent GFS
+- 2026-12-23 · 0.12.0 · `gfs.json` : troisième extension, `polices` (« Polices libres »), code dans `extensions/polices/`, un point d'entrée `bouton` `font` ; 23 polices des paquets npm `@fontsource/*` 5.3.0, mêmes fichiers et mêmes empreintes que Publipostage+, lues par `fetch` et vérifiées avant usage. `connect-src` s'ouvre à `https://cdn.jsdelivr.net/npm/@fontsource/` (S3 : adresse exacte)
+- 2026-12-23 · 0.12.0 · le PDF rangé dans GFS est vectoriel : textes cherchables, liens ; même appel, mêmes droits
 - 2026-12-23 · 0.10.0 · `gfs.json` : deuxième **extension**, `design` (« Design et maquettes »), code dans `extensions/design/`, un point d'entrée `bouton` `tool-studio`, aucune bibliothèque. Sans elle, ses fonctions sont grisées avec la raison ; dans GFS leur clic appelle l'installation, app seule une fenêtre explique. Un tableau qui en contient s'ouvre, se modifie et s'exporte sans elle
 - 2026-12-23 · 0.10.0 · `modeles/modeles.json` : douze modèles de plus, avec `"extensions": ["design"]` ; table facultative `Board_Brand`, propre au document et non à un fichier : à ne pas mettre dans `partage.liees`
 - 2026-12-23 · 0.9.0 · `gfs.json` : `lit` nomme `Publipostage_*`, `Tuesday_*`, `Calendrier_*`, `FormPlus_*`, `BI_*` (lecture seule) ; `lit: ["*"]` ne couvre que les tables de la personne

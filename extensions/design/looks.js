@@ -9,6 +9,11 @@ export const PAIRS = Object.freeze([
   { id: 'market', title: { font: 'slab', size: 58, bold: true, leading: 1.1 }, sub: { font: 'humanist', size: 22 } },
   { id: 'release', title: { font: 'mono', size: 50, bold: true, leading: 1.15 }, sub: { size: 20 } },
   { id: 'quote', title: { font: 'elegant', size: 46, italic: true, leading: 1.25 }, sub: { size: 18, bold: true } },
+  // Celles-ci demandent l'extension « Polices libres » ; sans elle, elles se montrent grisées, dans la police du poste qui leur ressemble.
+  { id: 'opening', title: { font: 'playfair-display', size: 70, bold: true, leading: 1.05 }, sub: { font: 'lato', size: 22 } },
+  { id: 'training', title: { font: 'poppins', size: 60, bold: true, leading: 1.1 }, sub: { font: 'poppins', size: 22 } },
+  { id: 'concert', title: { font: 'oswald', size: 84, bold: true, leading: 1.05 }, sub: { font: 'open-sans', size: 24 } },
+  { id: 'reading', title: { font: 'cormorant-garamond', size: 72, italic: true, leading: 1.05 }, sub: { font: 'eb-garamond', size: 24 } },
 ]);
 // Un fond de page : une couleur, ou un dégradé vers une seconde.
 export const GROUNDS = Object.freeze([

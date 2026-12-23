@@ -34,7 +34,7 @@ Les choix pris en autonomie le 23/12/2026, avec leur raison. Chacun peut être r
 | La marque (couleurs, polices) appartient à Board+, dans `Board_Brand`, créée avec accord au premier enregistrement | La suite n'a pas de marque commune à lire ; la table se reprendra telle quelle si elle en a une. À confirmer | Une table facultative ; les autres apps ne la voient pas encore |
 | Une variable s'écrit `#Table.Colonne`, comme dans Publipostage+ | Une seule écriture à apprendre dans la suite. À confirmer | Un vrai dièse suivi d'une table et d'une colonne qui existent est lu comme une variable |
 | Pile, composant, lien d'écran et mise en forme sont dans la colonne `Style` (`pile`, `master`, `use`, `go`…) | Aucune colonne nouvelle : la V1 ouvre un tableau de la V2 et garde ce qu'elle ne connaît pas | Ces réglages se lisent moins bien dans Grist |
-| Polices du poste, en neuf familles | Rien à télécharger, politique de sécurité inchangée | Le rendu varie un peu d'un poste à l'autre |
+| Polices du poste, en neuf familles, pour l'app seule | Rien à télécharger | Le rendu varie un peu d'un poste à l'autre |
 | En lecture, un sondage est vivant, le reste est une copie du tableau | On essaie une maquette avec de vraies réponses, sans risquer de la modifier | Une réponse donnée en lecture compte |
 | Replier est un état de l'élément (`fold` dans `Style`), partagé par tous ; en lecture seule et en présentation, il ne vaut que pour l'écran de la personne | Aucune colonne nouvelle ; tout le monde voit la même carte | Une version d'avant la 0.8.0 montre tout déplié, et un cadre replié comme un bandeau vide |
 | Un cadre replié marque son contenu (`in`) au lieu de le recalculer | Son contenu dépasse du bandeau : la géométrie ne suffit plus | Rien |
@@ -45,5 +45,7 @@ Les choix pris en autonomie le 23/12/2026, avec leur raison. Chacun peut être r
 | Les cartes des apps sont relues chaque minute, sauf la table de Publipostage+ | Cette table contient des documents entiers, lourds à relire | Un document renommé se voit à la réouverture du tableau |
 | Une réponse de Form+ posée en note n'est pas signée | La note porterait le nom de qui la pose, pas de qui a répondu | Aucun |
 | Board+ n'écrit jamais dans les tables d'une autre app de la suite, dans GFS | Le courtier le refuse | Changer un événement demande d'ouvrir Calendar+ |
+| PDF écrit par l'app, en traduisant son propre SVG (`js/core/svg-pdf.js`), sans pdfmake | Un seul dessin à tenir pour l'écran exporté et le papier ; règle des dépendances ; un tableau pèse quelques Ko | Une balise nouvelle dans `svg.js` doit être apprise ; d'ici là, la page sort en image, jamais fausse |
+| Polices libres : une extension de GFS (`polices`), fichiers @fontsource 5.3.0 chez jsDelivr, empreintes de Publipostage+ | Règle d'Antoine sur les dépendances, mêmes versions | Alphabet latin seulement ; `connect-src` ouvre cette seule adresse |
 
 Le format Excalidraw est lu et écrit ; son moteur n'est pas utilisé. tldraw est écarté (licence).

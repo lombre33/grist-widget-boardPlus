@@ -161,6 +161,26 @@
       ]
     },
     {
+      "id": "polices",
+      "nom": {
+        "fr": "Polices libres",
+        "en": "Free fonts"
+      },
+      "texte": {
+        "fr": "Vingt-trois polices libres (Lato, Poppins, Playfair Display, Lora…), les mêmes sur tous les ordinateurs, à l'écran, dans les exports et incluses dans le PDF. Lues chez jsDelivr, vérifiées.",
+        "en": "Twenty-three free fonts (Lato, Poppins, Playfair Display, Lora…), the same on every computer, on screen, in exports and embedded in the PDF. Read from jsDelivr, verified."
+      },
+      "icone": "text",
+      "poids": 14,
+      "dossier": "extensions/polices/",
+      "pointsEntree": [
+        {
+          "genre": "bouton",
+          "id": "font"
+        }
+      ]
+    },
+    {
       "id": "graphique",
       "nom": {
         "fr": "Graphique",
