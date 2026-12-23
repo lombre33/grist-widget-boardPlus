@@ -196,6 +196,13 @@ module.exports = test => {
     await until(t, a => !a.board.settings.timer);
     assert.equal(await t.page.locator('[data-id="timer"]').count(), 0);
   });
+  test('versions : un nom écrit pendant que la liste arrive ne se perd pas', async t => {
+    await menu(t, 'name', /^Versions/);
+    await t.page.evaluate(() => { const i = document.querySelector('#bp-versions input'); i.focus(); i.value = 'Tôt'; i.dispatchEvent(new Event('input')); });
+    await app(t, a => a.versionWindow.read());
+    const [value, focused] = await t.page.evaluate(() => { const i = document.querySelector('#bp-versions input'); return [i.value, i === document.activeElement]; });
+    assert.deepEqual([value, focused], ['Tôt', true]);
+  });
   test('versions : renommer, supprimer', async t => {
     await menu(t, 'name', /^Versions/); await t.page.locator('#bp-versions input').fill('Une'); await t.page.keyboard.press('Enter');
     await wait(t, 300); if (await t.page.locator('#pp-dialog-modal:visible').count()) await agree(t);

@@ -6,6 +6,7 @@ import { GfsLink } from '../../kit/js/gfs-link.js';
 import { icon } from './icons.js';
 import { bar, button, divider } from './widgets.js';
 import { openMenu } from './menu.js';
+import { RightsWindow } from './rights.js';
 
 export class TopBar {
   constructor(app) {
@@ -55,7 +56,7 @@ export class TopBar {
     const locked = app.readOnly ? t('state.readOnlyWhy') : undefined;
     const back = app.board?.settings?.background ?? 'dots';
     return [
-      { label: t('board.rename'), icon: 'edit', reason: locked, run: () => app.renameBoard() }, { label: t('board.duplicate'), icon: 'copy', reason: locked, run: () => app.duplicateBoard(app.board) }, { label: t('board.templates'), icon: 'frame', reason: locked, run: () => app.pickTemplate() }, { label: t('version.title'), icon: 'timer', run: () => app.versions() }, null,
+      { label: t('board.rename'), icon: 'edit', reason: locked, run: () => app.renameBoard() }, { label: t('board.duplicate'), icon: 'copy', reason: locked, run: () => app.duplicateBoard(app.board) }, { label: t('board.templates'), icon: 'frame', reason: locked, run: () => app.pickTemplate() }, { label: t('version.title'), icon: 'timer', run: () => app.versions() }, { label: t('rights.title'), icon: 'lock', reason: RightsWindow.reason(app), run: () => app.boardRights() }, null,
       { label: t('board.export'), icon: 'export', run: () => app.exportMenu() }, { label: t('board.import'), icon: 'import', reason: locked, run: () => app.files.pick() }, null,
       { title: t('board.background') }, { reason: locked, pick: b => app.setBackground(b.dataset.background), node: () => h('div', { class: 'bp-menu-tiles bp-menu-tiles-3', role: 'group', 'aria-label': t('board.background') }, ['dots', 'grid', 'none'].map(b => h('button', { type: 'button', class: 'bp-tile bp-tile-text', role: 'menuitemradio', 'aria-checked': String(back === b), dataset: { background: b } }, t(`background.${b}`)))) }, null,
       { label: t('board.snap'), checked: app.options.snap, run: () => app.setOptions({ snap: !app.options.snap }) }, { label: t('board.map'), checked: app.options.map, run: () => app.setOptions({ map: !app.options.map }) },
