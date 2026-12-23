@@ -1,0 +1,83 @@
+// Les essais croisés : chaque sorte d'élément passe par chaque opération et chaque format. Une fonction neuve s'ajoute à l'une des deux listes ; le reste se croise tout seul.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { TYPES, canHoldLink, cloneAll, merge, normalize } from '../js/core/model.js';
+import { pack, unpack } from '../js/core/clipboard.js';
+import { fromExcalidraw, toExcalidraw } from '../js/core/excalidraw.js';
+import { align, boxOf, resizeBox, scaleAt, tidy } from '../js/core/geometry.js';
+import { readMap } from '../js/core/mindread.js';
+import { FORMATS } from '../js/core/mindwrite.js';
+import { fromRow, toRow } from '../js/core/rows.js';
+import { Store } from '../js/core/store.js';
+import { extentOf, toSvg } from '../js/core/svg.js';
+import { estimate } from '../js/core/textfit.js';
+import { toElements, toMap } from '../js/core/tree.js';
+
+const url = { kind: 'url', url: 'https://example.org/a?b=1&c=2' };
+const KINDS = {
+  note: { text: 'Une « note » & <suite>\nsur deux lignes' }, 'note liée': { type: 'note', text: 'Avec lien', link: url }, 'note minuscule': { type: 'note', w: 11.25, h: 11.25, text: 'Vue à 1600 %' }, 'note géante': { type: 'note', w: 23040, h: 23040, text: 'Vue à 1 %' },
+  text: { text: 'Titre', style: { size: 32, bold: true } }, shape: { text: 'Forme', style: { shape: 'diamond', fill: 'soft' }, link: url }, 'forme sans texte': { type: 'shape', style: { shape: 'star' } }, frame: { text: 'Cadre', w: 900, h: 700, x: -50, y: -50 },
+  pen: { style: { pts: [[0, 0], [30, 20], [60, 5]], pw: 60, ph: 20, width: 4 }, w: 60, h: 20 }, image: { text: 'Un plan', style: { image: 'img1' }, link: url }, card: { text: 'Un lien', link: url }, 'carte de ligne': { type: 'card', link: { kind: 'row', table: 'Tasks', row: 3, as: 'task', name: 'Une tâche' } },
+  'élément à venir': { type: 'hologram', text: 'futur', style: { beam: 3 } }, 'tourné, verrouillé, groupé': { type: 'shape', text: 'x', rot: 30, group: 'g1', style: { shape: 'rect', locked: true } },
+};
+const make = name => normalize({ key: 'k1', type: name, x: 40, y: 60, by: 'Camille', ...KINDS[name] });
+const other = () => normalize({ key: 'k2', type: 'shape', x: 700, y: 60, w: 160, h: 60, text: 'Voisin' });
+const line = () => normalize({ key: 'l1', type: 'line', from: 'k2', to: 'k1', text: 'vers' });
+const scene = name => [make(name), other(), ...(name === 'frame' ? [] : [line()])];
+const getter = list => k => list.find(el => el.key === k);
+const finite = el => { for (const v of [el.x, el.y, el.w, el.h]) assert.ok(Number.isFinite(v)); };
+const sinks = { imageOf: () => 'data:image/png;base64,AAAA', cardOf: el => ({ kind: 'Carte', title: el.text || el.link?.name || '', lines: [] }) };
+
+const OPERATIONS = {
+  'la ligne de Grist'(list) { for (const el of list) assert.deepEqual(fromRow({ id: 1, ...toRow(el) }), el); },
+  'le presse-papiers et la copie'(list) {
+    const copy = cloneAll(unpack(pack(list)), { dx: 24 });
+    assert.equal(copy.length, list.length);
+    copy.forEach((el, i) => { assert.notEqual(el.key, list[i].key); assert.equal(el.type, list[i].type); assert.deepEqual(el.link, list[i].link); assert.equal(el.text, list[i].text); });
+    const l = copy.find(el => el.type === 'line'); if (l) assert.deepEqual([l.from, l.to], [copy[1].key, copy[0].key]);
+  },
+  'annuler et rétablir'(list) {
+    const s = new Store(); s.load(list);
+    s.set('k1', { x: 999, text: 'autre', link: null }); s.remove(['k1']);
+    s.undo(); s.undo(); assert.deepEqual(s.get('k1'), list[0]); assert.equal(s.size, list.length);
+    s.redo(); assert.equal(s.get('k1').x, 999);
+  },
+  'deux personnes à la fois'(list) { const [el] = list; const out = merge(el, { ...el, x: 5 }, { ...el, color: 'red', link: url }); assert.equal(out.x, 5); assert.equal(out.color, 'red'); assert.deepEqual(out.link, url); },
+  'ranger et redimensionner'(list) { const boxes = list.filter(el => el.type !== 'line'); for (const m of [...align(boxes, 'left'), ...tidy(boxes)]) assert.ok(boxes.some(b => b.key === m.key)); finite({ ...list[0], ...resizeBox(list[0], 'se', { x: 300, y: 300 }) }); },
+  'le dessin SVG'(list) {
+    const { svg, width, height } = toSvg(list, { get: getter(list), measure: estimate, ...sinks });
+    assert.ok(width > 0 && height > 0); assert.doesNotMatch(svg, /NaN|undefined|<suite>|Infinity/); assert.ok(svg.includes('Voisin'));
+  },
+  'le fichier Excalidraw'(list) {
+    const back = fromExcalidraw(JSON.parse(JSON.stringify(toExcalidraw(list, { get: getter(list), imageOf: sinks.imageOf, textOf: el => el.text }))));
+    assert.ok(back.elements.length >= list.length); back.elements.forEach(finite);
+    if (list[0].link?.kind === 'url') assert.ok(back.elements.some(el => el.link?.url === url.url), 'le lien suit');
+  },
+  async 'la carte mentale, dans chaque format'(list) {
+    const map = toMap(list, { textOf: el => el.text || el.link?.name || el.type, loose: 'Hors carte', title: 'Tableau' });
+    const drawn = ['frame', 'pen'].includes(list[0].type);
+    assert.equal(map.count, drawn ? 1 : 2);
+    for (const [name, f] of Object.entries(FORMATS)) {
+      const out = f.write(map);
+      const back = await readMap(typeof out === 'string' ? new TextEncoder().encode(out) : out, `x.${f.ext}`);
+      assert.equal(back.count, map.count, name);
+      if (!drawn && list[0].text) assert.equal(back.roots[0].children[0].text, name === 'markdown' ? list[0].text.replace(/\n/g, ' ') : list[0].text, name);
+      if (!drawn && list[0].link?.kind === 'url' && name !== 'mermaid') assert.equal(back.roots[0].children[0].link, url.url, name);
+      const again = toElements(back, { measure: estimate }); again.forEach(finite);
+      const s = new Store(); s.load(list); s.addAll(again); s.undo(); assert.equal(s.size, list.length);
+    }
+  },
+};
+test('chaque sorte d\'élément du modèle est croisée', () => { for (const type of TYPES) if (type !== 'line') assert.ok(Object.keys(KINDS).some(k => make(k).type === type), type); });
+for (const kind of Object.keys(KINDS)) for (const [name, run] of Object.entries(OPERATIONS)) test(`${kind} × ${name}`, () => run(scene(kind)));
+
+test('créer à tout zoom : la taille à l\'écran reste voisine', () => {
+  for (let z = 0.01; z <= 16; z *= 1.07) {
+    const px = 180 * scaleAt(z) * z;
+    assert.ok(px > 60 && px < 510, `${z} : ${px} px`);
+    if (z < 0.35 || z > 2.8) assert.ok(px > 120 && px < 260, `${z} : ${px} px`);
+  }
+  assert.equal(scaleAt(1), 1);
+});
+test('un lien ne se pose que là où sa pastille se voit', () => { assert.deepEqual(TYPES.filter(type => canHoldLink({ type })), ['note', 'text', 'shape', 'image']); });
+test('étendue d\'une scène mêlée : finie, quelles que soient les échelles', () => { const list = Object.keys(KINDS).map((k, i) => ({ ...make(k), key: `k${i}` })); const u = extentOf(list, getter(list)); assert.ok(u.w > 20000 && Number.isFinite(u.h)); for (const el of list) assert.ok(boxOf(el).w > 0); });

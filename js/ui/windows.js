@@ -31,7 +31,7 @@ export function help({ t }) {
 export function pickTemplate(app) {
   const win = reader('templates', 'lg', app.t);
   win.title.textContent = app.t('board.templates');
-  win.body.replaceChildren(h('div', { class: 'bp-tpls' }, templateCards(app.t, id => { win.hide(); app.commands.drop(fromTemplate(id, app.t)); app.fit(app.selected()); })));
+  win.body.replaceChildren(h('div', { class: 'bp-tpls' }, templateCards(app.t, id => { win.hide(); const list = fromTemplate(id, app.t); app.commands.drop(list, app.commands.beside(list)); app.fit(app.selected()); })));
   win.show();
 }
 export function search(app, anchor) {

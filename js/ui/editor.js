@@ -3,7 +3,7 @@ import { canHoldText, isLocked, TEXT_MAX } from '../core/model.js';
 import { measure } from './render.js';
 import { linePath } from '../core/geometry.js';
 import { h } from '../../kit/js/dom.js';
-import { LINE, sizeOf, wrap } from '../core/textfit.js';
+import { LINE, sizeOf, textPad, wrap } from '../core/textfit.js';
 
 export class Editor {
   constructor(app) { this.app = app; this.key = null; }
@@ -53,7 +53,7 @@ export class Editor {
   #height(el, text) {
     if (el.type !== 'text') return {};
     const size = sizeOf(el, null, measure);
-    return { h: Math.max(size * LINE + 8, wrap(text, el.w - 4, size, measure, el.style.bold).length * size * LINE + 8) };
+    return { h: wrap(text, el.w - 4, size, measure, el.style.bold).length * size * LINE + textPad(size) };
   }
   #paste = event => {
     event.preventDefault();

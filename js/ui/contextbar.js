@@ -1,7 +1,7 @@
 // La barre de la sélection : ce qu'on peut faire de ce qui est choisi, au-dessus de lui. Elle ne montre que ce qui a un sens pour ces éléments.
 import { h } from '../../kit/js/dom.js';
 import { extentOf } from '../core/svg.js';
-import { canHoldText, isLocked } from '../core/model.js';
+import { canHoldLink, canHoldText, isLocked } from '../core/model.js';
 import { button, divider, refill } from './widgets.js';
 import { closeFloating, openPanel, openMenu } from './menu.js';
 import { caps, dashes, fills, group, routes, shapeIcon, shapes, sizes, swatches, widths } from './styles.js';
@@ -53,6 +53,7 @@ export class ContextBar {
     const only = type => list.every(el => el.type === type);
     const parts = [];
     if (single?.type === 'card') parts.push(...this.card(single));
+    if (single?.link?.kind === 'url' && canHoldLink(single)) parts.push(button({ id: 'open', icon: 'open', label: t('do.openLink'), run: () => app.openCard(single) }));
     if (only('shape')) parts.push(this.pop('shape', shapeIcon(all(list, el => el.style.shape) ?? 'rect'), t('style.shape'), () => [shapes(t, all(list, el => el.style.shape), shape => app.commands.style({ shape })), fills(t, all(list, el => el.style.fill), fill => app.commands.style({ fill })), widths(t, all(list, el => el.style.width ?? 2), width => app.commands.style({ width })), dashes(t, all(list, el => el.style.dash), dash => app.commands.style({ dash }))]));
     if (only('line')) parts.push(this.pop('route', all(list, el => el.style.route) ?? 'elbow', t('style.line'), () => [routes(t, all(list, el => el.style.route), route => app.commands.style({ route })), caps(t, 'start', all(list, el => el.style.start), start => app.commands.style({ start })), caps(t, 'end', all(list, el => el.style.end), end => app.commands.style({ end })), widths(t, all(list, el => el.style.width ?? 2), width => app.commands.style({ width })), dashes(t, all(list, el => el.style.dash), dash => app.commands.style({ dash }))]));
     if (only('pen')) parts.push(this.pop('width', 'width', t('style.width'), () => [widths(t, all(list, el => el.style.width), width => app.commands.style({ width }))]));

@@ -21,7 +21,10 @@ Au premier tableau, Board+ demande votre accord avant de créer ses tables (`Boa
 - **Animer** : vote à nombre de voix limité et résultats, minuteur commun, commentaires avec réponses.
 - **Relier à vos données** : tâches, événements, personnes et lignes de n'importe quelle table deviennent des cartes à jour ; le statut d'une tâche se change depuis sa carte ; des notes deviennent des tâches en deux clics.
 - **Présenter** : chaque cadre est un écran.
+- **Relier au web** : une adresse sur une note, une forme, un texte ou une image ; sa pastille l'ouvre.
 - **Exporter et importer** : PNG, PDF, SVG, fichier Board+, format Excalidraw.
+- **Cartes mentales** : importer et exporter OPML, Markdown, FreeMind et Freeplane, XMind (récent, et 8 en lecture), Mermaid. Un plan collé devient une carte ; à l'export, l'arbre se retrouve dans les connecteurs.
+- **Zoomer** de 1 % à 1600 % : ce qu'on crée garde une taille lisible au zoom du moment.
 
 ## Ce qui est gardé, et où
 
@@ -33,6 +36,7 @@ Dans le navigateur (`localStorage`), seulement des choix d'affichage, jamais le 
 
 - Le direct passe par la table `Board_Live`, relue plusieurs fois par seconde quand quelqu'un d'autre est là : un geste arrive chez l'autre en une à deux secondes, pas instantanément.
 - Une image est réduite à 1 600 px de côté et gardée dans une cellule.
+- Une carte mentale importée laisse de côté les icônes, les étiquettes et les accolades de résumé ; l'aperçu les compte avant de poser quoi que ce soit.
 - Les cartes d'une autre table montrent ce que vos droits laissent lire.
 
 ## Développer

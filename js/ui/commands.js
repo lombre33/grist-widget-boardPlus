@@ -2,6 +2,7 @@
 import { align, boxOf, distribute, frameOf, lineEnds, tidy } from '../core/geometry.js';
 import { canon, cloneAll, isLocked, newKey, normalize } from '../core/model.js';
 import { extentOf } from '../core/svg.js';
+import { isMermaid, isOutline, readMap } from '../core/mindread.js';
 import { fromText, pack, unpack } from '../core/clipboard.js';
 
 export class Commands {
@@ -102,7 +103,17 @@ export class Commands {
     if (files.length) { await this.app.files.addImages(files); return; }
     const own = unpack(data.getData('application/x-boardplus')) ?? null;
     if (own) { this.drop(cloneAll(own, { endpoint: this.#endpoint })); return; }
-    this.drop(fromText(data.getData('text/plain'), { color: this.app.options.noteColor, by: this.app.me.name }));
+    const text = data.getData('text/plain');
+    if (isMermaid(text) || isOutline(text)) { const map = await readMap(new TextEncoder().encode(text), '.md'); if (map) { await this.app.files.placeMap(map, this.app.t('mind.pasted')); return; } }
+    this.drop(fromText(text, { color: this.app.options.noteColor, by: this.app.me.name }));
+  }
+  // Le milieu de la place libre à droite de ce qui est déjà là : un fichier ou un modèle ne se pose pas par-dessus le travail en cours.
+  beside(list) {
+    if (!this.store.size) return null;
+    const map = new Map(list.map(el => [el.key, el]));
+    const u = extentOf(list, k => map.get(k));
+    const all = extentOf(this.store.list(), k => this.store.get(k));
+    return { x: all.x + all.w + 120 + u.w / 2, y: all.y + u.h / 2 };
   }
   // Pose une liste d'éléments au milieu de l'écran (ou autour de `at`), et la choisit.
   drop(list, at = null) {
@@ -117,19 +128,22 @@ export class Commands {
     this.store.addAll(placed);
     this.app.select(placed.map(el => el.key));
     this.app.setTool('select');
-    if (u.w * this.app.camera.z > this.app.camera.rect.width || u.h * this.app.camera.z > this.app.camera.rect.height) this.app.fit(placed);
+    const { z, rect } = this.app.camera;
+    const [w, tall] = [u.w * z, u.h * z];
+    if (w > rect.width || tall > rect.height || Math.max(w, tall) < 12) this.app.fit(placed);
     return placed;
   }
   // Une forme reliée, posée à côté de l'élément du côté `side` (clic sur un point bleu, ou Ctrl + flèche).
   sprout(el, side) {
     if (!this.#can()) return null;
     const [dx, dy] = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] }[side];
-    const gap = 80;
+    const { scale } = this.app;
+    const gap = 80 * scale;
     const card = el.type === 'card' || el.type === 'image' || el.type === 'frame' || el.type === 'text';
-    const base = card ? { type: 'note', w: 180, h: 180, color: this.app.options.noteColor, style: {} } : { type: el.type, w: el.w, h: el.h, color: el.color, style: { ...el.style, locked: undefined } };
+    const base = card ? { type: 'note', w: 180 * scale, h: 180 * scale, color: this.app.options.noteColor, style: {} } : { type: el.type, w: el.w, h: el.h, color: el.color, style: { ...el.style, locked: undefined } };
     const box = { ...base, x: el.x + el.w / 2 - base.w / 2 + dx * (el.w / 2 + base.w / 2 + gap), y: el.y + el.h / 2 - base.h / 2 + dy * (el.h / 2 + base.h / 2 + gap) };
     const busy = b => this.store.list().some(o => o.type !== 'frame' && o.type !== 'line' && Math.abs(boxOf(o).x - b.x) < b.w * 0.6 && Math.abs(boxOf(o).y - b.y) < b.h * 0.6);
-    for (let i = 0; busy(box) && i < 20; i++) { if (dx) box.y += base.h + 24; else box.x += base.w + 24; }
+    for (let i = 0; busy(box) && i < 20; i++) { if (dx) box.y += base.h + 24 * scale; else box.x += base.w + 24 * scale; }
     const opposite = { n: 's', s: 'n', e: 'w', w: 'e' }[side];
     let made = null;
     this.store.run(s => {

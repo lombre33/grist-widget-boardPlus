@@ -3,6 +3,7 @@ import { h } from '../../kit/js/dom.js';
 import { Dialogs } from '../../kit/js/dialogs.js';
 import { GfsLink } from '../../kit/js/gfs-link.js';
 import { inFrame, readingOrder } from '../core/geometry.js';
+import { ZOOM } from './camera.js';
 import { button, refill } from './widgets.js';
 
 export class Presenter {
@@ -49,7 +50,7 @@ export class Presenter {
     const el = app.store.get(this.slides[this.index]);
     if (!el) { this.stop(); return; }
     app.camera.resize();
-    app.camera.fit(el, { max: 4, pad: [24, 24, 56, 24], smooth });
+    app.camera.fit(el, { max: ZOOM.max, pad: [24, 24, 56, 24], smooth });
     this.only(el);
     this.render();
   }

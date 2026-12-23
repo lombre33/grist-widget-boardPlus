@@ -18,6 +18,8 @@ export const isKnown = el => TYPES.includes(el?.type);
 export const isBox = el => Boolean(el) && el.type !== 'line';
 export const isLocked = el => Boolean(el?.style?.locked) || !isKnown(el);
 export const canHoldText = el => ['note', 'text', 'shape', 'frame', 'line'].includes(el?.type);
+// Une carte a déjà son lien, un connecteur et un dessin n'ont pas de place pour une pastille.
+export const canHoldLink = el => ['note', 'text', 'shape', 'image'].includes(el?.type);
 
 export function newKey() {
   const bytes = globalThis.crypto.getRandomValues(new Uint8Array(9));
@@ -34,7 +36,7 @@ export const canon = value => Object.fromEntries(Object.keys(value).filter(k => 
 export function normalize(raw) {
   const type = String(raw.type || 'note');
   const base = DEFAULTS[type] ?? { w: 160, h: 80, color: 'gray' };
-  const min = type === 'line' || type === 'pen' ? 0 : 8;
+  const min = type === 'line' || type === 'pen' ? 0 : 0.5;
   return {
     key: String(raw.key || newKey()), type, x: num(raw.x, 0), y: num(raw.y, 0), w: Math.max(min, num(raw.w, base.w)), h: Math.max(min, num(raw.h, base.h)),
     rot: num(raw.rot, 0) % 360, z: num(raw.z, 0), group: String(raw.group || ''), text: String(raw.text ?? '').slice(0, TEXT_MAX),

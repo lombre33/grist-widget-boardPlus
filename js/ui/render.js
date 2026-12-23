@@ -3,12 +3,14 @@ import { h } from '../../kit/js/dom.js';
 import { icon, hasIcon, svg } from './icons.js';
 import { boxOf, capPath, intersects, linePath, penPath, shapePath, textBox } from '../core/geometry.js';
 import { LINE, sizeOf } from '../core/textfit.js';
-import { isKnown } from '../core/model.js';
+import { canHoldLink, isKnown } from '../core/model.js';
 import { cardLines } from '../core/cards.js';
 
 const FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 const pen = document.createElement('canvas').getContext('2d');
 export function measure(text, size, bold) { pen.font = `${bold ? 700 : 400} ${size}px ${FONT}`; return pen.measureText(text).width; }
+// La largeur où un trait se laisse attraper : plus large que lui, à sa mesure quand il est très fin ou très gros.
+const halo = width => width + (width < 1 ? width * 7 : Math.max(14, width));
 const CULL = 250; // au-delà, les éléments hors de l'écran ne sont pas dessinés
 
 export class Renderer {
@@ -90,7 +92,7 @@ export class Renderer {
   pen(n, el) {
     const d = penPath(el);
     const width = el.style.width ?? 3;
-    n.replaceChildren(svg('svg', { class: 'bp-svg', width: el.w, height: el.h, 'aria-hidden': 'true' }, svg('path', { d, class: 'bp-hit', 'stroke-width': width + 12 }), svg('path', { d, class: `bp-ink${el.style.marker ? ' bp-ink-marker' : ''}`, 'stroke-width': width })));
+    n.replaceChildren(svg('svg', { class: 'bp-svg', width: el.w, height: el.h, 'aria-hidden': 'true' }, svg('path', { d, class: 'bp-hit', 'stroke-width': halo(width) }), svg('path', { d, class: `bp-ink${el.style.marker ? ' bp-ink-marker' : ''}`, 'stroke-width': width })));
     this.label(n, this.app.t('el.pen'), '');
   }
   image(n, el) {
@@ -105,7 +107,7 @@ export class Renderer {
     const width = el.style.width ?? 2;
     n.style.transform = 'none';
     const cap = (kind, at, dir) => { const c = capPath(kind, at, dir, width); return c && svg('path', { d: c.d, class: c.fill ? 'bp-cap bp-cap-fill' : 'bp-cap', 'stroke-width': width }); };
-    const drawing = svg('svg', { class: 'bp-svg', width: 1, height: 1, 'aria-hidden': 'true' }, svg('path', { d: p.d, class: 'bp-hit', 'stroke-width': width + 14 }), svg('path', { d: p.d, class: 'bp-line-path', 'stroke-width': width, 'stroke-dasharray': this.dash(el) }), cap(el.style.start ?? 'none', p.start, p.dirStart), cap(el.style.end ?? 'arrow', p.end, p.dirEnd));
+    const drawing = svg('svg', { class: 'bp-svg', width: 1, height: 1, 'aria-hidden': 'true' }, svg('path', { d: p.d, class: 'bp-hit', 'stroke-width': halo(width) }), svg('path', { d: p.d, class: 'bp-line-path', 'stroke-width': width, 'stroke-dasharray': this.dash(el) }), cap(el.style.start ?? 'none', p.start, p.dirStart), cap(el.style.end ?? 'arrow', p.end, p.dirEnd));
     if (this.editing === el.key) { n.querySelector('.bp-svg').replaceWith(drawing); return; }
     const label = el.text ? h('div', { class: 'bp-text bp-line-label' }, el.text) : null;
     if (label) label.style.transform = `translate(${p.mid.x}px, ${p.mid.y}px) translate(-50%, -50%)`;
@@ -143,6 +145,7 @@ export class Renderer {
   }
 
   badge(n, el) {
+    if (el.link?.kind === 'url' && canHoldLink(el)) n.append(h('button', { type: 'button', tabindex: -1, class: 'bp-link', dataset: { act: 'link' }, title: `${this.app.t('do.openLink')} : ${el.link.url}` }, icon('link', 12)));
     const total = this.app.workshop?.countOf(el.key) ?? 0;
     if (!total && !this.app.workshop?.voting) return;
     if (!['note', 'card', 'image', 'shape'].includes(el.type)) return;

@@ -6,9 +6,12 @@ Mis à jour le 2026-12-23, au commit `e3289a8` (0.2.0, kit 0.51.0).
 - aucune reçue : `consignes/board/` n'existe pas encore. Suivies d'elles-mêmes, comme règles de la suite : barre, `fermer`, « toujours enregistré », marque blanche, « jamais d'impasse », pages rangées par GFS, nom et adresse dits dans la raison d'identité.
 
 ## Changements qui touchent GFS
+- 2026-12-23 · `COMMIT` · 0.3.0 · `actions.importer` : cartes mentales, une entrée par format (`.opml`, `.xmind`, `.mm`, `.mmd`, `.md`) ; un aperçu demande la disposition avant de créer le tableau, y renoncer ne crée rien
 - 2026-12-23 · `e3289a8` · `gfs.json` : `texte`, `icone`, `modeles`, `ouverture.importer`, `ouverture.rechargement`, `actions.importer` (`.json`), raison d'identité avec le nom
 - 2026-12-23 · `e3289a8` · `modeles/modeles.json` et sept vignettes (`node tools/templates.cjs`)
 - 2026-12-23 · `8cbe420` · première version : app `board`, type `tableau`, six tables `Board_`, une ligne de `Board_Boards` par fichier
+
+0.3.0 rejouée au même endroit pour l'import : menu « Importer », aperçu d'un XMind, renoncer, poser. Pour le reste, 0.2.0.
 
 Rejoué dans une copie jetable de GFS (`82f6d4a`, grist-static, 700 × 400, vraie souris ; français clair, et anglais sombre avec `marque=0` pour l'annuaire, le rechargement et la corbeille) : Nouveau, Depuis un modèle, Importer, double-clic de l'explorateur, « Choisir un fichier », annuaire, Dupliquer, corbeille puis restauration, rechargement. Le courtier n'a rien refusé. **Pas rejoué** : `ranger` un PDF (il faut un vrai serveur), le partage, les liens vers un fichier d'une autre app.
 
@@ -16,7 +19,8 @@ Rejoué dans une copie jetable de GFS (`82f6d4a`, grist-static, 700 × 400, vrai
 - aucune
 
 ## Demandes à GFS
-- catalogue · 0.2.0 · `gfs.json` · inscrire Board+ : `{ id: 'board', dossier: 'apps/board/', site: 'grist-widget-boardPlus/', manifeste: 'manifestes/board.json' }`, avec `gfs.json` tel quel ; il passe `validateManifest`.
+- catalogue · 0.3.0 · `gfs.json` · inscrire Board+ : `{ id: 'board', dossier: 'apps/board/', site: 'grist-widget-boardPlus/', manifeste: 'manifestes/board.json' }`, avec `gfs.json` tel quel ; il passe `validateManifest`.
+- `actions.importer` · 0.3.0 · Board+ déclare `.md` (un plan devient une carte mentale) comme Publipostage+ (un document) : laisser choisir l'app à l'import.
 - modeles · 0.2.0 · `modeles/modeles.json` · copier les sept modèles (`node outils/modeles.mjs --app board` les accepte).
 - `actions.importer` · une extension a 8 signes au plus (`EXTENSION_RE`), `.excalidraw` en a 10 : la porter à 12, Board+ déclarera alors ce format à part.
 - corbeille · « Supprimer définitivement » laisse les lignes liées (`partage.liees`) dans le document : les retirer avec le fichier, ou prévenir l'app.

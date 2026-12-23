@@ -1,5 +1,7 @@
 // La caméra : où l'on regarde le tableau. Elle convertit écran ↔ tableau et pose la transformation du monde.
-export const ZOOM = Object.freeze({ min: 0.05, max: 4 });
+export const ZOOM = Object.freeze({ min: 0.01, max: 16 });
+// L'échelle inverse des titres de cadre : lisibles de loin, jamais énormes de près.
+const inverse = z => (z < 1 ? Math.min(12, 1 / z) : z > 2 ? 2 / z : 1);
 export class Camera {
   constructor(stage, world, onChange) { this.stage = stage; this.world = world; this.onChange = onChange; this.x = 0; this.y = 0; this.z = 1; this.anim = 0; this.resize(); }
   resize() { this.rect = this.stage.getBoundingClientRect(); }
@@ -10,7 +12,7 @@ export class Camera {
   set(x, y, z = this.z) {
     this.x = x; this.y = y; this.z = Math.min(ZOOM.max, Math.max(ZOOM.min, z));
     this.world.style.transform = `translate(${this.x}px, ${this.y}px) scale(${this.z})`;
-    this.world.style.setProperty('--inv', String(Math.min(5, Math.max(1, 1 / this.z))));
+    this.world.style.setProperty('--inv', String(inverse(this.z)));
     this.onChange();
   }
   stop() { cancelAnimationFrame(this.anim); }

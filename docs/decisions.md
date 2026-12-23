@@ -12,6 +12,10 @@ Les choix pris en autonomie le 23/12/2026, avec leur raison. Chacun peut être r
 | Images en texte dans `Board_Images`, réduites | Les pièces jointes demandent un jeton et une politique de sécurité plus ouverte | Le document grossit de 1,4 Mo au plus par image |
 | `BoardKey` en plus de la référence `Board` | Grist vide les références d'une ligne retirée : sans clé, un tableau restauré depuis la corbeille serait vide (mesuré, Grist 1.7.19) | Une colonne de texte de plus |
 | Un style par élément (gras, taille…), pas par mot | Tient dans une note, s'exporte pareil partout | Pas de mot en gras au milieu d'un texte |
+| Cartes mentales lues et écrites sans bibliothèque (XML, zip et Markdown maison, dans `js/core/`) | Le besoin est étroit ; le navigateur sait déjà décompresser ; la règle « aucune bibliothèque » tient | Ce que nos lecteurs ne connaissent pas est compté et laissé de côté |
+| Une carte mentale est faite de formes et de connecteurs ordinaires, pas d'un type à part | Tout le reste (style, vote, tâches, export) marche dessus sans rien de plus ; elle s'exporte depuis n'importe quel dessin relié | L'arbre ne se remet pas en ordre tout seul quand on ajoute une branche |
+| Zoom de 1 % à 1600 %, et la taille de ce qu'on crée suit le zoom hors de 35 à 280 % | Sinon une note posée de loin fait deux points, et de près elle couvre l'écran | Les épaisseurs et tailles ainsi créées ne sont pas dans la liste des choix de la barre |
+| Essais croisés (`test/croise.test.mjs`) : chaque sorte d'élément × chaque opération et chaque format | Demandé par Antoine : une fonction neuve se vérifie avec toutes les précédentes | Une fonction neuve s'ajoute à la liste, sinon elle n'est pas croisée |
 | Hors de Grist, la page montre une démonstration | Essayer avant d'installer | Aucun |
 
 Le format Excalidraw est lu et écrit ; son moteur n'est pas utilisé. tldraw est écarté (licence).
