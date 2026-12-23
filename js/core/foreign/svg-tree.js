@@ -39,7 +39,10 @@ export function flatten(source) {
   const look = (st, own, m) => {
     const alpha = Math.max(0, Math.min(1, st.alpha));
     const weight = (st['stroke-width'] === undefined ? 1 : len(st['stroke-width'])) * scaleOf(m);
-    return { fill: st['fill-opacity'] === '0' ? '' : color(st.fill ?? '#000000', st), stroke: weight && st['stroke-opacity'] !== '0' ? color(st.stroke, st) : '', width: weight, dash: numbers(st['stroke-dasharray']).some(v => v > 0) && st['stroke-dasharray'] !== 'none', opacity: alpha, start: Boolean(target(st['marker-start'])), end: Boolean(target(st['marker-end'])) };
+    // Un fond transparent prend la couleur qu'il a sur du blanc.
+    const see = st['fill-opacity'] === undefined ? 1 : Math.max(0, Math.min(1, len(st['fill-opacity'], 1)));
+    const plain = see < 0.03 ? '' : color(st.fill ?? '#000000', st);
+    return { clear: see < 0.6, fill: plain && see < 1 ? `#${[1, 3, 5].map(i => Math.round(255 - (255 - parseInt(plain.slice(i, i + 2), 16)) * see).toString(16).padStart(2, '0')).join('')}` : plain, stroke: weight && st['stroke-opacity'] !== '0' ? color(st.stroke, st) : '', width: weight, dash: numbers(st['stroke-dasharray']).some(v => v > 0) && st['stroke-dasharray'] !== 'none', opacity: alpha, start: Boolean(target(st['marker-start'])), end: Boolean(target(st['marker-end'])) };
   };
   const words = n => n.children.map(c => (typeof c === 'string' ? c : c.name === 'br' ? '\n' : ['style', 'script', 'title', 'desc'].includes(c.name) ? '' : /^(div|p|li|h\d|tr)$/.test(c.name) ? `\n${words(c)}\n` : words(c))).join('');
   // Un <text> : ses morceaux, chacun à sa ligne de base. Une ligne nouvelle quand la hauteur change.

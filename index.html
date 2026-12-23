@@ -11,7 +11,7 @@
      connect-src : docs.getgrist.com et grist.numerique.gouv.fr, pour lire la photo d'une personne et déposer un PDF dans une cellule « Pièces jointes », avec le jeton que Grist donne ; les polices libres de l'extension « Polices libres » (extensions/polices/), la même adresse que Publipostage+, chaque fichier vérifié par son empreinte.
      frame-src https: : un cadre peut montrer n'importe quel site, pour l'aperçu d'un lien (js/ui/pages.js, accord du porteur, exception à S3) : au clic, sans script, sans
      cookie quand le navigateur le permet. Le même droit sert aux lecteurs de YouTube et de Vimeo hors de la suite (js/ui/video.js). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js 'sha256-boTyGtyw5agh0jfiJ41wY+isDBld+4rB5XsueamtfK8='; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://docs.getgrist.com https://grist.numerique.gouv.fr https://cdn.jsdelivr.net/npm/@fontsource/; object-src 'none'; base-uri 'none'; frame-src https:; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' https://docs.getgrist.com/grist-plugin-api.js https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js 'sha256-zUxW0XPLUTI3Du/KLiVCoSayGAdfDwriKNgX65ZabKE='; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://docs.getgrist.com https://grist.numerique.gouv.fr https://cdn.jsdelivr.net/npm/@fontsource/; object-src 'none'; base-uri 'none'; frame-src https:; form-action 'none'">
 <link rel="icon" href="img/grist-factory-logo.jpg?v=0.25.0" data-sans-marque>
 <link rel="stylesheet" href="kit/css/tokens.css?v=0.25.0">
 <link rel="stylesheet" href="kit/css/windows.css?v=0.25.0">
@@ -52,6 +52,21 @@
     "./js/core/event-ask.js": "./js/core/event-ask.js?v=0.25.0",
     "./js/core/excalidraw.js": "./js/core/excalidraw.js?v=0.25.0",
     "./js/core/fonts.js": "./js/core/fonts.js?v=0.25.0",
+    "./js/core/foreign/bpmn.js": "./js/core/foreign/bpmn.js?v=0.25.0",
+    "./js/core/foreign/canvas.js": "./js/core/foreign/canvas.js?v=0.25.0",
+    "./js/core/foreign/common.js": "./js/core/foreign/common.js?v=0.25.0",
+    "./js/core/foreign/drawio.js": "./js/core/foreign/drawio.js?v=0.25.0",
+    "./js/core/foreign/flow.js": "./js/core/foreign/flow.js?v=0.25.0",
+    "./js/core/foreign/index.js": "./js/core/foreign/index.js?v=0.25.0",
+    "./js/core/foreign/lucid.js": "./js/core/foreign/lucid.js?v=0.25.0",
+    "./js/core/foreign/mermaid.js": "./js/core/foreign/mermaid.js?v=0.25.0",
+    "./js/core/foreign/svg-letters.js": "./js/core/foreign/svg-letters.js?v=0.25.0",
+    "./js/core/foreign/svg-shapes.js": "./js/core/foreign/svg-shapes.js?v=0.25.0",
+    "./js/core/foreign/svg-tree.js": "./js/core/foreign/svg-tree.js?v=0.25.0",
+    "./js/core/foreign/svg.js": "./js/core/foreign/svg.js?v=0.25.0",
+    "./js/core/foreign/table.js": "./js/core/foreign/table.js?v=0.25.0",
+    "./js/core/foreign/visio-write.js": "./js/core/foreign/visio-write.js?v=0.25.0",
+    "./js/core/foreign/visio.js": "./js/core/foreign/visio.js?v=0.25.0",
     "./js/core/geometry.js": "./js/core/geometry.js?v=0.25.0",
     "./js/core/glyphs.js": "./js/core/glyphs.js?v=0.25.0",
     "./js/core/hide.js": "./js/core/hide.js?v=0.25.0",
@@ -103,6 +118,7 @@
     "./js/grist/sync.js": "./js/grist/sync.js?v=0.25.0",
     "./js/main.js": "./js/main.js?v=0.25.0",
     "./js/texts-design.js": "./js/texts-design.js?v=0.25.0",
+    "./js/texts-foreign.js": "./js/texts-foreign.js?v=0.25.0",
     "./js/texts-ideas.js": "./js/texts-ideas.js?v=0.25.0",
     "./js/texts-report.js": "./js/texts-report.js?v=0.25.0",
     "./js/texts.js": "./js/texts.js?v=0.25.0",
@@ -121,6 +137,7 @@
     "./js/ui/design-entry.js": "./js/ui/design-entry.js?v=0.25.0",
     "./js/ui/editor.js": "./js/ui/editor.js?v=0.25.0",
     "./js/ui/events.js": "./js/ui/events.js?v=0.25.0",
+    "./js/ui/exchange.js": "./js/ui/exchange.js?v=0.25.0",
     "./js/ui/extensions.js": "./js/ui/extensions.js?v=0.25.0",
     "./js/ui/faces.js": "./js/ui/faces.js?v=0.25.0",
     "./js/ui/files.js": "./js/ui/files.js?v=0.25.0",

@@ -8,11 +8,12 @@ import { readLucidJson } from './lucid.js';
 import { isFlowchart, readFlowchart } from './mermaid.js';
 import { fromSheets, parseCsv, readCsv, readSheets, readXlsx, toCsv } from './table.js';
 import { readVdx, readVsdx } from './visio.js';
+import { isSvg, readSvg } from './svg.js';
 import { toVsdx } from './visio-write.js';
 
 // Un JSON déjà lu : le canevas d'Obsidian, ou l'export de Lucid. Rend null pour un autre.
 export const fromJson = doc => fromCanvas(doc) ?? readLucidJson(doc);
-export { hiddenIn };
+export { hiddenIn, isSvg, readSvg };
 // Les formats fermés, reconnus pour dire comment sortir le dessin autrement : extension → clé du texte qui l'explique.
 export const CLOSED = Object.freeze({ rtb: 'miro', vsd: 'visio', klx: 'klaxoon', mural: 'mural', fig: 'figjam', jam: 'figjam', whiteboard: 'other', gliffy: 'other', graffle: 'other', lucid: 'lucid' });
 export const closedOf = name => CLOSED[/\.(\w+)$/.exec(name)?.[1].toLowerCase()] ?? null;
@@ -40,10 +41,10 @@ export async function readForeign(bytes, name = '') {
   if (isFlowchart(text) && !/\.(md|markdown|txt)$/i.test(name)) return readFlowchart(text);
   return null;
 }
-// Ce qu'on sait écrire. `pictures` : les images et les icônes doivent être prêtes en PNG avant d'écrire.
+// Ce qu'on sait écrire. `skips` : les sortes que le format ne connaît pas ; la personne en est prévenue. `pictures` : les images et les icônes doivent être prêtes en PNG avant d'écrire.
 export const WRITERS = Object.freeze({
   drawio: { ext: 'drawio', mime: 'application/xml', write: toDrawio, pictures: true },
   vsdx: { ext: 'vsdx', mime: 'application/vnd.ms-visio.drawing', write: toVsdx, pictures: true },
   csv: { ext: 'csv', mime: 'text/csv', write: toCsv },
-  canvas: { ext: 'canvas', mime: 'application/json', write: toCanvas },
+  canvas: { ext: 'canvas', mime: 'application/json', write: toCanvas, skips: ['image', 'icon', 'pen', 'stack'] },
 });

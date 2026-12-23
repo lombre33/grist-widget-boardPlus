@@ -102,13 +102,13 @@ function fromCells(rows) {
 }
 function fromRows({ name, rows }, tally) {
   const head = rows[0].map(fold);
-  if (isLucidCsv(head)) return lucidRows(rows.slice(1), head, tally);
+  if (isLucidCsv(head)) { tally.placeless = true; return lucidRows(rows.slice(1), head, tally); }
   const roles = rolesOf(head);
   return [{ name, elements: roles ? fromIdeas(rows, roles, tally) : fromCells(rows) }];
 }
 export function fromSheets(sheets) {
   const tally = new Tally();
-  return { elements: paged(sheets.filter(s => s.rows.length).flatMap(s => fromRows(s, tally))), images: [], ignored: tally.ignored };
+  return { elements: paged(sheets.filter(s => s.rows.length).flatMap(s => fromRows(s, tally))), images: [], ignored: tally.ignored, placeless: Boolean(tally.placeless) };
 }
 export const readCsv = (bytes, name = '') => fromSheets([{ name, rows: parseCsv(decode(bytes)) }]);
 export const readXlsx = async bytes => fromSheets(await readSheets(bytes));

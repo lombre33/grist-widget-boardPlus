@@ -46,9 +46,9 @@ export function richText(html) {
 }
 export const widest = (text, size, bold) => Math.max(0, ...text.split('\n').map(l => estimate(l, size, bold)));
 // Un texte libre, à la largeur de sa plus longue ligne ; (x, y) : le haut, au bord que dit `align`.
-export function label(text, { x, y, size = 14, align = 'left', ...more }) {
-  const w = Math.min(600, Math.max(30, widest(text, size, more.style?.bold) + 12));
-  const lines = text.split('\n').reduce((n, l) => n + Math.max(1, Math.ceil((estimate(l, size) + 1) / w)), 0);
+export function label(text, { x, y, size = 14, align = 'left', max = 600, ...more }) {
+  const w = Math.min(max, Math.max(30, widest(text, size, more.style?.bold) + 12));
+  const lines = text.split('\n').reduce((n, l) => n + Math.max(1, Math.ceil((estimate(l, size, more.style?.bold) + 1) / w)), 0);
   return normalize({ ...more, key: newKey(), type: 'text', x: x - (align === 'center' ? w / 2 : align === 'right' ? w : 0), y, w, h: lines * size * LINE + 4, text, style: { ...more.style, size, align } });
 }
 // Plusieurs pages : un cadre par page, côte à côte, au nom de la page. Une seule : ses éléments, tels quels.
