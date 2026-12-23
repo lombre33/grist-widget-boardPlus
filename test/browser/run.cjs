@@ -491,6 +491,7 @@ require('./design.cjs')(test);
 require('./cartes.cjs')(test);
 require('./videos.cjs')(test);
 require('./fiches.cjs')(test);
+require('./apps.cjs')(test);
 require('./plier.cjs')(test);
 
 (async () => {

@@ -17,6 +17,9 @@ import { Store } from './core/store.js';
 import { Boards } from './grist/boards.js';
 import { BoardSync } from './grist/sync.js';
 import { CardData } from './grist/cards.js';
+import { AppData } from './grist/apps.js';
+import { ownerOf } from './core/apps.js';
+import { Charts } from './ui/charts.js';
 import { Live } from './grist/live.js';
 import { buildLayout } from './ui/layout.js';
 import { ZOOM } from './ui/camera.js';
@@ -49,7 +52,10 @@ export class App {
     this.sync.onImages = keys => keys.forEach(k => this.renderer.draw(k));
     this.listing = new Boards(port, () => this.me.name);
     this.cards = new CardData(port, this.store);
-    this.cards.onChange = () => { for (const el of this.store.list()) if (el.type === 'card' || el.link?.kind === 'data') this.renderer.draw(el.key); };
+    this.cards.onChange = () => this.redrawCards();
+    this.apps = new AppData(port, this.cards, this.store);
+    this.apps.onChange = () => this.charts.again();
+    this.charts = new Charts(this);
     this.live = new Live({ port, sync: this.sync, me: this.me, state: () => this.presence(), onPeers: peers => this.peers(peers), onIdentity: me => { Object.assign(this.me, me); this.emit('extras'); }, onDenied: error => { if (isDenied(error)) this.setReadOnly(true); } });
     this.autosave = new Autosave({ exists: () => Boolean(this.board?.id), write: () => this.write(), delay: 400, maxWait: 1200 });
     this.autosave.onState(() => this.emit('save'));
@@ -59,6 +65,9 @@ export class App {
   }
   on(type, fn) { if (!this.listeners.has(type)) this.listeners.set(type, new Set()); this.listeners.get(type).add(fn); return () => this.listeners.get(type).delete(fn); }
   emit(type) { for (const fn of this.listeners.get(type) ?? []) fn(); }
+  redrawCards() { for (const el of this.store.list()) if (el.type === 'card' || el.link?.kind === 'data') this.renderer.draw(el.key); }
+  // Dans la suite, une app n'écrit que dans ses tables et celles de la personne : pour la table d'une autre app, la raison d'être grisé ; sinon null.
+  lockOf(table) { const owner = this.port.hosted ? ownerOf(table) : null; return owner ? this.t('apps.locked', { app: owner.name }) : null; }
   get lang() { return I18n.language; }
   get editing() { return Boolean(this.editor?.key); }
 
@@ -76,8 +85,8 @@ export class App {
     this.on('votes', () => this.banner.replaceChildren(...this.workshop.banner()));
     new ResizeObserver(() => { this.camera.resize(); this.camera.onChange(); }).observe(this.stage);
     I18n.onChange(() => { this.renderer.update(null); this.emit('language'); this.emit('selection'); this.emit('votes'); this.texts(); });
-    setInterval(() => { if (this.mode !== 'home' && !document.hidden) this.cards.refresh(); }, 20000);
-    window.addEventListener('focus', () => { if (this.mode !== 'home') this.cards.refresh(); });
+    setInterval(() => { if (this.mode !== 'home' && !document.hidden) { this.cards.refresh(); this.apps.refresh(); } }, 20000);
+    window.addEventListener('focus', () => { if (this.mode !== 'home') { this.cards.refresh(); this.apps.refresh(); } });
   }
 
   // ---------- démarrer ----------
@@ -99,7 +108,7 @@ export class App {
     try { await this.readModel(); this.boards = this.hasTables ? await this.listing.list() : []; } catch (error) { this.failure = { denied: isDenied(error) }; }
     this.emit('state');
   }
-  async readModel() { this.model = await this.port.model(); await this.cards.setModel(this.model); await this.design.code?.readBrand(); }
+  async readModel() { this.model = await this.port.model(); this.apps.setModel(this.model); await this.cards.setModel(this.model); await this.design.code?.readBrand(); }
   get hasTables() { return missingTables(this.model ?? [], { needed: true }).length === 0; }
   // Les tables de l'app : créées une fois, avec l'accord de la personne.
   async ensureTables() {
@@ -141,6 +150,7 @@ export class App {
       this.board = board;
       this.show(null);
       this.cards.refresh(true);
+      this.apps.refresh(true);
       this.live.start(board.id);
       GfsLink.storageSet('boardplus_last', String(board.id));
       return true;

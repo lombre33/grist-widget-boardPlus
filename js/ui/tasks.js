@@ -27,7 +27,7 @@ export class TaskWindow {
   }
   tables() {
     const { cards } = this.app;
-    const list = [...cards.tables.values()].filter(x => !isOwnTable(x.id) && columnsFor(x, 'title').some(c => !c.isFormula));
+    const list = [...cards.tables.values()].filter(x => !isOwnTable(x.id) && !this.app.lockOf(x.id) && columnsFor(x, 'title').some(c => !c.isFormula));
     const rank = x => (cards.tuesday.has(x.id) ? 0 : kindOf(x, cards.tuesday) === 'task' ? 1 : 2);
     return list.sort((a, b) => rank(a) - rank(b));
   }

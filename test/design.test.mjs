@@ -336,3 +336,15 @@ test('pile × cadre replié : la pile garde ses enfants, avant, pendant et aprè
   s.update(foldFrame(s.get('f'), s.list(), false));
   assert.deepEqual([s.get('a').style.pile, s.get('a').style.in, s.hidden.size], ['p', undefined, 0]);
 });
+test('pile et composant × cartes des autres apps : un graphique et un projet se rangent, se copient et gardent leur lien', () => {
+  const chart = { kind: 'chart', app: 'bi', id: '1', tile: 'c1', name: 'Par statut' };
+  const file = { kind: 'file', app: 'tuesday', id: '4', type: 'projet', name: 'Accueil' };
+  const s = store([el('p', 'stack', 0, 0, 10, 10), el('c', 'card', 0, 0, 420, 320, { z: 1, link: chart, style: { pile: 'p' } }), el('f', 'card', 0, 400, 280, 140, { z: 2, link: file, style: { pile: 'p' } })]);
+  s.update([{ ...s.get('c'), w: 500 }]);
+  const [p, c, f] = ['p', 'c', 'f'].map(k => s.get(k));
+  assert.ok(p.w >= 500 && p.h >= c.h + f.h, 'la pile les entoure');
+  assert.deepEqual([c.link, f.link], [chart, file]);
+  const copies = cloneAll(s.list());
+  const box = copies.find(o => o.type === 'stack');
+  assert.deepEqual(copies.filter(o => o.type === 'card').map(o => [o.link.kind, o.style.pile]), [['chart', box.key], ['file', box.key]]);
+});

@@ -49,7 +49,7 @@ function connect(app) {
 async function start() {
   await GfsLink.ready;
   if (inGrist) window.grist.ready({ requiredAccess: 'full' });
-  const port = inGrist ? createGristPort(window.grist, { hosted: GfsLink.hosted }) : demoPort();
+  const port = inGrist ? createGristPort(window.grist, { hosted: GfsLink.hosted }) : demoPort({ hosted: GfsLink.hosted });
   const app = new App(document.getElementById('board'), port);
   connect(app);
   if (!inGrist) { await demoStart(app); return; }

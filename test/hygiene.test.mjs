@@ -72,6 +72,7 @@ test('textes : français et anglais ensemble, toutes les clés demandées existe
   assert.deepEqual([...keys].filter(k => !TEXTS[k] && !k.endsWith('.')), []);
 });
 
+const ECHARTS = 'https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js'; // la version de Publipostage+ et de Grist BI
 const policy = new Map(read('index.html').match(/Content-Security-Policy" content="([^"]*)"/)[1].split(';').map(d => { const [k, ...v] = d.trim().split(/\s+/); return [k, v]; }));
 test('politique de sécurité : tout fermé par défaut, aucune adresse ouverte sauf l\'API de Grist', () => {
   for (const d of ['default-src', 'object-src', 'base-uri', 'form-action']) assert.deepEqual(policy.get(d), ["'none'"], d);
@@ -80,7 +81,16 @@ test('politique de sécurité : tout fermé par défaut, aucune adresse ouverte 
   assert.deepEqual(policy.get('connect-src'), ["'self'"]);
   assert.deepEqual(policy.get('style-src'), ["'self'"]);
   assert.deepEqual(policy.get('img-src'), ["'self'", 'data:', 'blob:']);
-  for (const v of policy.get('script-src')) assert.ok(["'self'", "'unsafe-eval'", 'https://docs.getgrist.com/grist-plugin-api.js'].includes(v) || /^'sha256-/.test(v), v);
+  for (const v of policy.get('script-src')) assert.ok(["'self'", "'unsafe-eval'", 'https://docs.getgrist.com/grist-plugin-api.js', ECHARTS].includes(v) || /^'sha256-/.test(v), v);
+});
+// La seule bibliothèque est celle d'une extension que la suite porte : même version dans le manifeste, dans le code et dans la politique ; l'adresse ne s'écrit nulle part dans le code.
+test('extensions : une bibliothèque ne vient que de la suite, à la version des autres apps', () => {
+  const wanted = JSON.parse(read('gfs.json')).extensions.flatMap(e => (e.bibliotheques ?? []).map(b => [e.id, b.id, b.version]));
+  assert.deepEqual(wanted, [['graphique', 'echarts', '6.1.0']]);
+  const text = read('js/ui/extensions.js');
+  for (const [extension, id, version] of wanted) assert.ok(text.includes(`${extension}: { id: '${id}', version: '${version}'`));
+  assert.ok(policy.get('script-src').includes(ECHARTS));
+  for (const { file, text: body } of sources) assert.doesNotMatch(code(body), /cdn\.|jsdelivr|unpkg|esm\.sh/, file);
 });
 test('le relais des violations est le premier import ; SECURITY.md, Dependabot et .nojekyll existent', () => {
   assert.equal(read('js/main.js').match(/^import .*$/m)[0], "import '../kit/js/violations-start.js';");

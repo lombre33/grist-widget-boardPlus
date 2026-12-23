@@ -17,7 +17,8 @@ export class RecordWindow {
     this.cancel.textContent = t('common.cancel');
     this.ok.textContent = t('record.save');
     this.ok.disabled = true;
-    this.ok.hidden = app.readOnly;
+    this.lock = app.lockOf(el.link.table);
+    this.ok.hidden = app.readOnly || Boolean(this.lock);
     this.win.body.replaceChildren(h('div', { class: 'bp-wait' }, t('home.loading')));
     this.win.show();
     try { await cards.read(this.link.table); } catch (error) { app.failed(error, false); }
@@ -32,7 +33,7 @@ export class RecordWindow {
     this.before = row;
     this.fields = fieldsOf(link, table);
     this.inputs = {};
-    this.win.body.replaceChildren(h('div', { class: 'bp-form' }, this.fields.map(f => this.field(f, row)), h('p', { class: 'bp-muted' }, t('record.source', { table: table.id }))));
+    this.win.body.replaceChildren(h('div', { class: 'bp-form' }, this.fields.map(f => this.field(f, row)), h('p', { class: 'bp-muted' }, this.lock ?? t('record.source', { table: table.id }))));
     this.win.body.querySelector('input:not([disabled]), select:not([disabled]), textarea:not([disabled])')?.focus();
   }
   field(f, row) {
@@ -41,10 +42,10 @@ export class RecordWindow {
     const { column: c, kind, locked } = f;
     const id = c.id;
     const set = value => { this.inputs[id] = value; this.ok.disabled = !Object.keys(changes(this.fields, this.before, this.inputs).values).length; };
-    if (locked || app.readOnly) {
+    if (locked || app.readOnly || this.lock) {
       const text = c.base === 'Date' || c.base === 'DateTime' ? dateText(row[id], c, lang) : cellText(row[id], c, cards.refs);
       const url = safeUrl(text);
-      return field(c.label, h('div', { class: 'bp-fixed' }, url ? h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, text) : text || '—'), locked === 'formula' ? t('card.formula') : app.readOnly ? null : t('record.type'));
+      return field(c.label, h('div', { class: 'bp-fixed' }, url ? h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, text) : text || '—'), locked === 'formula' ? t('card.formula') : app.readOnly || this.lock ? null : t('record.type'));
     }
     const now = toField(row[id], f);
     if (kind === 'bool') { const box = h('input', { type: 'checkbox', checked: now, on: { change: () => set(box.checked) } }); return h('label', { class: 'bp-check' }, box, h('span', null, c.label)); }
@@ -68,4 +69,4 @@ export class RecordWindow {
     try { await app.cards.write(link.table, link.row, values); this.win.hide(); say(app.t('record.done', { table: link.table })); } catch (error) { app.failed(error, false); } finally { this.busy = false; }
   }
 }
-export const recordButton = (app, el) => button({ id: 'record', icon: 'edit', text: app.t(app.readOnly ? 'do.open' : 'record.edit'), run: () => app.openCard(el) });
+export const recordButton = (app, el) => button({ id: 'record', icon: 'edit', text: app.t(app.readOnly || app.lockOf(el.link.table) ? 'do.open' : 'record.edit'), run: () => app.openCard(el) });

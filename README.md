@@ -28,6 +28,8 @@ Au premier tableau, Board+ demande votre accord avant de créer ses tables (`Boa
 - **Voir une vidéo** : collez un lien YouTube ou Vimeo (ou son code « intégrer ») ; elle se lit sur le tableau, et rien n'est demandé à ces sites avant votre clic.
 - **Voir un site** : sur la carte d'un lien, « Aperçu de la page » montre le site figé, sans ses scripts. Certains sites le refusent : collez alors une capture sur la carte.
 - **Travailler avec les autres apps** : poser des tâches ou des événements rangés par statut, par personne ou par mois ; corriger une ligne depuis sa carte ; changer des notes en tâches ou en événements d'un agenda.
+- **Voir les autres apps de la suite** : un projet de Tuesday montre son avancement, un agenda de Calendar+ ses prochains événements, un formulaire de Form+ ses réponses, un rapport de Grist BI et un document de Publipostage+ leur carte. « Poser le contenu » pose les tâches, les événements, les réponses en notes ou les graphiques. Les cartes se mettent à jour seules.
+- **Dans Grist Factory Suite** : les graphiques de Grist BI (extension « Graphique ») et l'image d'une page remplie par Publipostage+.
 - **Relier au web** : une adresse sur une note, une forme, un texte ou une image ; sa pastille l'ouvre.
 - **Exporter et importer** : PNG, PDF, SVG, fichier Board+, format Excalidraw.
 - **Cartes mentales** : importer et exporter OPML, Markdown, FreeMind et Freeplane, XMind (récent, et 8 en lecture), Mermaid. Un plan collé devient une carte ; à l'export, l'arbre se retrouve dans les connecteurs. Au clavier : D pour une carte, Tab pour un enfant, Entrée pour un frère, F2 pour écrire, − et + pour replier et déplier ; l'arbre reste rangé tant que vous ne déplacez rien à la main.
@@ -57,7 +59,7 @@ Elle s'active dans Grist Factory Suite et n'est **pas disponible quand Board+ es
 
 ## Ce qui est gardé, et où
 
-Tout est dans votre document Grist, dans sept tables : `Board_Boards`, `Board_Elements` (une ligne par élément), `Board_Images`, `Board_Comments`, `Board_Votes`, `Board_Live` (les présences, effacées au départ), `Board_Answers` (les réponses aux sondages et aux quiz, une ligne par personne et par manche). Une huitième, `Board_Brand` (vos couleurs et vos polices), n'est créée, avec votre accord, que si vous enregistrez une marque. Board+ n'envoie rien ailleurs.
+Tout est dans votre document Grist, dans sept tables : `Board_Boards`, `Board_Elements` (une ligne par élément), `Board_Images`, `Board_Comments`, `Board_Votes`, `Board_Live` (les présences, effacées au départ), `Board_Answers` (les réponses aux sondages et aux quiz, une ligne par personne et par manche). Une huitième, `Board_Brand` (vos couleurs et vos polices), n'est créée, avec votre accord, que si vous enregistrez une marque. Board+ n'envoie rien ailleurs. Les tables des autres apps sont lues, pas copiées, sauf ce que vous posez vous-même sur le tableau.
 
 Dans le navigateur (`localStorage`), seulement des choix d'affichage, jamais le contenu d'un document : `boardplus_theme`, `boardplus_lang`, `boardplus_options` (couleurs et outils choisis en dernier, aimant, carte).
 
@@ -74,7 +76,7 @@ Dans le navigateur (`localStorage`), seulement des choix d'affichage, jamais le 
 
 ## Développer
 
-Modules ES, aucune bibliothèque, aucune étape de construction. `git clone --recurse-submodules`, puis :
+Modules ES, aucune bibliothèque (sauf ECharts, par l'extension « Graphique » de la suite), aucune étape de construction. `git clone --recurse-submodules`, puis :
 
 ```
 npm test                    # règles, cœur, textes, sécurité

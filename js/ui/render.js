@@ -10,6 +10,7 @@ import { canHoldLink, isKnown } from '../core/model.js';
 import { below, boxLines, hasBoxes } from '../core/branch.js';
 import { canPicture, pageOf, SITES, videoOf } from '../core/video.js';
 import { cardLines } from '../core/cards.js';
+import { chartContent, fileContent } from './apps.js';
 
 const pen = document.createElement('canvas').getContext('2d');
 export function measure(text, size, bold, font) { pen.font = `${bold ? 700 : 400} ${size}px ${fontStack(font)}`; return pen.measureText(text).width; }
@@ -252,6 +253,7 @@ export class Renderer {
     const at = parts.indexOf(page);
     if (at < 0) n.replaceChildren(...parts); else { page.before(...parts.slice(0, at)); page.after(...parts.slice(at + 1)); }
     n.classList.toggle('bp-video', Boolean(c.poster || c.page || c.picture));
+    n.classList.toggle('bp-chart', el.link?.kind === 'chart');
     n.classList.toggle('bp-missing', Boolean(c.missing));
     this.label(n, c.kind, [c.title, ...c.lines].join(', '));
   }
@@ -262,11 +264,8 @@ export class Renderer {
     const video = videoOf(el);
     if (video) return { picture, icon: 'play', kind: t('video.kind', { site: SITES[video.site] }), title: el.text || t('video.untitled'), lines: [link.url], poster: el.h >= 140, body: el.h >= 140 ? null : h('div', { class: 'bp-card-sub' }, link.url) };
     if (link.kind === 'url') { let host = ''; try { host = new URL(link.url).hostname || link.url; } catch (error) { host = String(link.url ?? ''); } return { icon: 'link', kind: t('card.url'), title: el.text || host, lines: [link.url], page: Boolean(pageOf(el)), picture, body: h('div', { class: 'bp-card-sub' }, link.url) }; }
-    if (link.kind === 'file') {
-      const known = ['document', 'grille', 'presentation', 'projet', 'formulaire', 'agenda', 'rapport', 'tableau'].includes(link.type);
-      const gone = this.app.goneFiles.has(`${link.app}/${link.id}`);
-      return { icon: hasIcon(link.type) ? link.type : 'document', kind: known ? t(`file.${link.type}`) : t('file.other'), title: link.name || t('file.other'), lines: [], missing: gone, body: h('div', { class: 'bp-card-sub' }, t(gone ? 'card.gone' : 'card.open')) };
-    }
+    if (link.kind === 'file') return fileContent(this.app, el);
+    if (link.kind === 'chart') return chartContent(this.app, el);
     if (link.kind === 'person') return { icon: 'person', kind: t('kind.person'), title: link.name ?? '', lines: [link.role, link.email, link.phone].filter(Boolean), body: h('div', { class: 'bp-card-sub' }, [link.role, link.email, link.phone].filter(Boolean).join(' · ')) };
     const v = cards.view(link, lang);
     const kind = `${t(`kind.${v.as}`)} · ${link.table}`;

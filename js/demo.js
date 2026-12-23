@@ -7,14 +7,34 @@ import { DEMO } from './texts.js';
 
 const say = key => DEMO[key][I18n.language];
 const day = n => Math.floor(Date.now() / 86400000 + n) * 86400;
-export function demoPort() {
+export function demoPort(options) {
   const [todo, doing, done] = say('status');
   const choice = { choices: [todo, doing, done], choiceOptions: { [todo]: { fillColor: '#FECBCC', textColor: '#000000' }, [doing]: { fillColor: '#FDFFC8', textColor: '#000000' }, [done]: { fillColor: '#C4FFCC', textColor: '#000000' } } };
   const own = Object.entries(SCHEMA).map(([id, cols]) => ({ id, columns: cols.map(c => [c.id, c.type]), rows: [] }));
-  return createMemoryPort([...own,
+  const tables = [...own,
     { id: 'Tasks', columns: [['Title', 'Text'], ['Status', 'Choice', choice], ['Assignee', 'Ref:People', { visible: 'Name' }], ['Due', 'Date']], rows: say('tasks').map((Title, i) => ({ Title, Status: choice.choices[i], Assignee: 1 + (i % 2), Due: day(3 + i * 4) })) },
     { id: 'People', columns: [['Name', 'Text'], ['Role', 'Text'], ['Email', 'Text']], rows: say('people').map((Name, i) => ({ Name, Role: say('role'), Email: `person${i + 1}@example.org` })) },
-    { id: 'Events', columns: [['Title', 'Text'], ['Start', 'DateTime:Europe/Paris'], ['End', 'DateTime:Europe/Paris'], ['Place', 'Text']], rows: [{ Title: say('event'), Start: day(8) + 28800, End: day(8) + 39600, Place: say('place') }] }]);
+    { id: 'Events', columns: [['Title', 'Text'], ['Start', 'DateTime:Europe/Paris'], ['End', 'DateTime:Europe/Paris'], ['Place', 'Text']], rows: [{ Title: say('event'), Start: day(8) + 28800, End: day(8) + 39600, Place: say('place') }] }, ...suite()];
+  const section = tables.find(t => t.id === '_grist_Views_section');
+  section.rows[0].tableRef = tables.findIndex(t => t.id === 'Feedback') + 1;
+  return createMemoryPort(tables, options);
+}
+// Les autres apps de la suite, telles que chacune garde ses fichiers dans un document : un projet, un agenda, un formulaire et ses réponses, un rapport et ses graphiques, des documents.
+function suite() {
+  const now = Math.floor(Date.now() / 1000);
+  const [form, ask] = [say('form'), say('formAsk')];
+  const seen = { ModifiedAt: now - 7200, ModifiedBy: say('people')[1] };
+  const files = (id, more, rows) => ({ id, columns: [['Name', 'Text'], ['ModifiedAt', 'DateTime:UTC'], ['ModifiedBy', 'Text'], ...more], rows: rows.map(r => ({ ...seen, ...r })) });
+  const chart = (id, title, type, dimension, measure, aggFn) => ({ id, title, type, dimension, measure, aggFn });
+  return [
+    files('Tuesday_Projects', ['ProjectType', 'Source', 'ColTitle', 'ColStatus', 'ColAssignee', 'ColDue'].map(c => [c, 'Text']), [{ Name: say('project'), ProjectType: 'projet', Source: 'Tasks', ColTitle: 'Title', ColStatus: 'Status', ColAssignee: 'Assignee', ColDue: 'Due' }]),
+    files('Calendrier_Agendas', [['Kind', 'Text']], [{ Name: say('agenda'), Kind: 'agenda' }]),
+    { id: 'Calendrier_Events', columns: [['Agenda', 'Ref:Calendrier_Agendas', { visible: 'Name' }], ['Title', 'Text'], ['Start', 'DateTime:Europe/Paris'], ['End', 'DateTime:Europe/Paris'], ['Place', 'Text'], ['Repeat', 'Text']], rows: say('meetings').map((Title, i) => ({ Agenda: 1, Title, Start: day(i * 9 - 5) + 32400, End: day(i * 9 - 5) + 36000, Place: say('place'), Repeat: '' })) },
+    files('FormPlus_Forms', [['FormType', 'Text'], ['Definition', 'Text']], [{ Name: form, FormType: 'formulaire', Definition: JSON.stringify({ vsId: 1, publicUrl: 'https://example.org/form', questions: ask.map((label, i) => ({ id: `q${i}`, kind: 'text', label, writeTable: 'Feedback', writeCol: ['Liked', 'Improve'][i] })) }) }]),
+    { id: 'Feedback', columns: [['Liked', 'Text'], ['Improve', 'Text']], rows: say('formSaid').map(([Liked, Improve]) => ({ Liked, Improve })) }, { id: '_grist_Views_section', columns: [['tableRef', 'Int']], rows: [{}] },
+    files('BI_Dashboard_Config', [['ReportType', 'Text'], ['TableId', 'Text'], ['ConfigJSON', 'Text']], [{ Name: say('report'), ReportType: 'rapport', TableId: 'Tasks', ConfigJSON: JSON.stringify([chart('c1', say('chart')[0], 'bar', 'Status', 'Title', 'count'), chart('c2', say('chart')[1], 'pie', 'Assignee', 'Title', 'count'), chart('c3', say('chart')[2], 'kpi', 'Status', 'Title', 'count')]) }]),
+    files('Publipostage_Templates', [['TemplateType', 'Text']], [{ Name: say('letter'), TemplateType: 'document' }, { Name: say('slides'), TemplateType: 'presentation', ModifiedAt: now - 90000 }]),
+  ];
 }
 
 function scene() {
