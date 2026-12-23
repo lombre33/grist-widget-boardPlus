@@ -14,7 +14,8 @@ const STYLES = ['kit/css/color-picker.css', 'extensions/design/design.css'];
 const version = () => new URL(document.querySelector('link[href^="css/app.css"]').href).search;
 const loadStyle = path => new Promise((resolve, reject) => {
   const link = h('link', { rel: 'stylesheet', href: `${path}${version()}`, on: { load: () => resolve(), error: () => { link.remove(); reject(new Error(path)); } } });
-  document.head.append(link);
+  const last = document.querySelector('link[href^="kit/css/composants.css"]');
+  last.before(link); // les composants du kit restent la dernière feuille : leur grisé l'emporte
 });
 
 export class DesignEntry {
@@ -57,11 +58,7 @@ export class DesignEntry {
   }
   // Un bouton de l'extension : grisé avec sa raison sans elle, mais son clic mène quelque part.
   button(options) {
-    if (!this.reason) return button(options);
-    const b = button({ ...options, active: undefined, run: () => this.explain() });
-    b.title = this.reason;
-    b.setAttribute('aria-disabled', 'true');
-    return b;
+    return button(this.reason ? { ...options, active: undefined, reason: this.reason, explain: () => this.explain() } : options);
   }
 
   // ---------- ce que le socle demande à tout moment ----------

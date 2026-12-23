@@ -5,7 +5,7 @@ import { ModalBase } from '../../kit/js/modal-base.js';
 import { guessAll, isOwnTable, kindOf, noteToCard } from '../core/cards.js';
 import { dateInput, eventRows, parseDate } from '../core/record.js';
 import { readingOrder } from '../core/geometry.js';
-import { button, empty, field, say, select } from './widgets.js';
+import { button, empty, field, grey, say, select } from './widgets.js';
 
 const AGENDAS = 'Calendrier_Agendas';
 const LENGTHS = [5, 10, 15, 30, 45, 60, 90, 120, 240, 480];
@@ -47,7 +47,7 @@ export class EventWindow {
     const { t, cards, lang } = this.app;
     const { table } = this;
     const lock = table && this.app.lockOf(table.id);
-    if (!table) { this.ok.disabled = true; this.win.body.replaceChildren(empty('event', t('events.none'), t('events.noneWhy'))); return; }
+    if (!table) { grey(this.ok, t('events.none')); this.win.body.replaceChildren(empty('event', t('events.none'), t('events.noneWhy'))); return; }
     const column = table.columns.find(c => c.id === this.cols.start);
     const timed = column.base === 'DateTime';
     if (this.start === undefined) this.start = this.nextHour(column);
@@ -55,7 +55,7 @@ export class EventWindow {
     input.value = dateInput(this.start, column);
     const parts = [field(t('tasks.table'), select(datedTables(this.app).map(x => ({ value: x.id, label: x.id })), table.id, async id => { this.pick(cards.tables.get(id)); await this.agendas(); this.draw(); }), lock)];
     if (lock) {
-      this.ok.disabled = true;
+      grey(this.ok, lock);
       this.win.body.replaceChildren(h('div', { class: 'bp-form' }, parts, button({ text: t('apps.openCalendar'), icon: 'open', run: () => GfsLink.openApp('calendrier').catch(error => { if (error.code !== 'GFS_ANNULE') say(error.message, { bad: true }); }) })));
       return;
     }
@@ -72,7 +72,7 @@ export class EventWindow {
   preview() {
     const column = this.table.columns.find(c => c.id === this.cols.start);
     const timed = column.base === 'DateTime';
-    this.ok.disabled = !Number.isFinite(this.start) || Boolean(this.agendaCol && !this.agenda);
+    grey(this.ok, !Number.isFinite(this.start) ? this.app.t('events.needStart') : this.agendaCol && !this.agenda ? this.app.t('events.noAgenda') : null);
     const when = i => (Number.isFinite(this.start) ? dateInput(this.start + i * (timed ? this.minutes * 60 : 86400), column) : '');
     this.lines.replaceChildren(...this.notes.slice(0, 12).map((n, i) => h('li', null, h('b', null, timed ? when(i).slice(11) : when(i).split('-').reverse().join('/')), ` ${n.text.replace(/\s+/g, ' ').slice(0, 80)}`)), ...(this.notes.length > 12 ? [h('li', null, '…')] : []));
   }

@@ -4,7 +4,7 @@ import { I18n } from '../../kit/js/i18n.js';
 import { Theme } from '../../kit/js/theme.js';
 import { GfsLink } from '../../kit/js/gfs-link.js';
 import { icon } from './icons.js';
-import { button, divider, refill } from './widgets.js';
+import { bar, button, divider } from './widgets.js';
 import { openMenu } from './menu.js';
 
 export class TopBar {
@@ -12,7 +12,7 @@ export class TopBar {
     this.app = app;
     this.left = h('div', { class: 'bp-top-left' });
     this.right = h('div', { class: 'bp-top-right' });
-    this.save = h('button', { type: 'button', class: 'bp-save', on: { click: () => app.saveNow() } });
+    this.save = h('button', { type: 'button', class: 'gf-btn gf-btn-quiet bp-save', on: { click: () => app.saveNow() } });
     this.node = h('header', { class: 'bp-top' }, this.left, this.right);
     for (const type of ['state', 'language', 'board', 'peers', 'extras']) app.on(type, () => this.render());
     app.on('save', () => this.saveState());
@@ -31,11 +31,11 @@ export class TopBar {
     this.node.hidden = app.mode !== 'edit';
     if (this.node.hidden) return;
     this.saveState();
-    refill(this.left, button({ id: 'home', icon: 'grid', label: t('top.home'), run: () => app.goHome() }), divider(),
+    bar(this.left, button({ id: 'home', icon: 'grid', label: t('top.home'), run: () => app.goHome() }), divider(),
       button({ id: 'name', text: app.board?.name || t('board.untitled'), label: t('top.boardMenu'), menu: true, kind: 'name', run: n => openMenu(n, this.boardMenu(), { label: t('top.boardMenu') }) }), this.save,
-      app.readOnly && button({ id: 'retry', icon: 'lock', text: t('state.readOnly'), label: t('state.readOnlyWhy'), kind: 'soft', run: n => openMenu(n, [{ title: t('state.readOnlyWhy') }, { label: t('state.retry'), icon: 'refresh', run: () => app.retryWrite() }]) }),
+      app.readOnly && button({ id: 'retry', icon: 'lock', text: t('state.readOnly'), label: t('state.readOnlyWhy'), run: n => openMenu(n, [{ title: t('state.readOnlyWhy') }, { label: t('state.retry'), icon: 'refresh', run: () => app.retryWrite() }]) }),
       app.port.demo && h('span', { class: 'bp-demo', title: t('demo.why') }, t('demo.label')));
-    refill(this.right, this.people(), app.workshop.timerView(),
+    bar(this.right, this.people(), app.workshop.timerView(),
       button({ id: 'workshop', icon: 'vote', text: t('top.workshop'), menu: true, active: app.workshop.voting, run: n => openMenu(n, app.workshop.menu(), { label: t('top.workshop') }) }),
       button({ id: 'react', icon: 'smile', label: t('top.react'), menu: true, run: n => app.workshop.reactions(n) }),
       button({ id: 'comments', icon: 'comment', label: t('top.comments'), menu: true, run: n => openMenu(n, app.comments.menu(), { label: t('top.comments') }) }),

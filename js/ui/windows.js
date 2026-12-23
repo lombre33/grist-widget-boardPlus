@@ -6,7 +6,7 @@ import { safeUrl } from '../core/clipboard.js';
 import { isCalendar } from '../core/calendar.js';
 import { videoOf } from '../core/video.js';
 import { RecordWindow } from './record.js';
-import { button, say } from './widgets.js';
+import { heading, say } from './widgets.js';
 import { closeFloating, openMenu, openPanel } from './menu.js';
 import { templateGroups } from './home.js';
 
@@ -22,7 +22,7 @@ function reader(id, size, t) {
 export function help({ t }) {
   const win = reader('help', 'lg', t);
   win.title.textContent = t('top.help');
-  const rows = (title, list) => h('section', null, h('h3', null, t(title)), h('dl', { class: 'bp-keys' }, list.map(([keys, label]) => h('div', null, h('dt', null, h('kbd', null, keys)), h('dd', null, t(label))))));
+  const rows = (title, list) => h('section', null, heading(t(title)), h('dl', { class: 'bp-keys' }, list.map(([keys, label]) => h('div', null, h('dt', null, h('kbd', null, keys)), h('dd', null, t(label))))));
   win.body.replaceChildren(h('div', { class: 'bp-help' },
     rows('bar.tools', [['V', 'tool.select'], ['H', 'tool.hand'], ['N', 'tool.note'], ['T', 'tool.text'], ['R', 'tool.shape'], ['L', 'tool.line'], ['F', 'tool.frame'], ['P', 'tool.pen'], ['M', 'tool.marker'], ['E', 'tool.eraser'], ['C', 'tool.comment'], ['Q', 'activity.add'], ['A', 'add.title'], ['D', 'map.new'], ['K', 'add.link'], ['U', 'insert.image'], ['W', 'board.templates'], ['J', 'insert.task'], ['I', 'tool.insert'], ['S', 'tool.studio']]),
     rows('help.edit', [[t('key.dbl'), 'help.dbl'], ['Tab', 'help.tab'], [t('key.arrows'), 'help.sprout'], ['Alt + ↔', 'help.alt'], [t('key.duplicate'), 'do.duplicate'], [t('key.undo'), 'tool.undo'], [t('key.redo'), 'tool.redo'], [t('key.group'), 'do.group'], [t('key.stack'), 'help.stack2'], [t('key.lock'), 'do.lock'], ['[  ]', 'help.stack'], [t('key.paste'), 'help.paste']]),

@@ -129,7 +129,7 @@ function checklist(win, items, none) {
   const { t } = win.app;
   return items.length ? items.slice(0, MOST).map(item => {
     const box = h('input', { type: 'checkbox', checked: win.chosen.has(item.id), disabled: Boolean(item.reason), on: { change: () => { if (box.checked) win.chosen.set(item.id, item.value); else win.chosen.delete(item.id); win.count(); } } });
-    return h('label', { class: `bp-row-line${item.reason ? ' bp-row-off' : ''}`, title: item.reason ?? null }, box, h('span', { class: 'bp-row-title bp-inline' }, icon(item.icon, 15), item.title || t('card.untitled')), h('small', null, item.why ?? item.sub));
+    return h('label', { class: `bp-row-line${item.reason ? ' gf-greyed' : ''}`, title: item.reason ?? null }, box, h('span', { class: 'bp-row-title bp-inline' }, icon(item.icon, 15), item.title || t('card.untitled')), h('small', null, item.why ?? item.sub));
   }) : [h('p', { class: 'bp-muted' }, none)];
 }
 const explorer = win => button({ text: win.app.t('insert.pickFile'), icon: 'open', reason: GfsLink.hosted ? null : win.app.t('insert.fileAlone'), run: async () => {

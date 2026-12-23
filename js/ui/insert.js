@@ -11,7 +11,7 @@ import { layOrg, leaderColumn, parentsOf } from '../core/orgchart.js';
 import { linkCard, parseVideo, watchUrl } from '../core/video.js';
 import { normalize } from '../core/model.js';
 import { icon } from './icons.js';
-import { button, empty, field, say, select } from './widgets.js';
+import { button, empty, field, grey, say, select } from './widgets.js';
 
 const SOURCES = [['file', 'document'], ['chart', 'rapport'], ['task', 'task'], ['event', 'event'], ['calendar', 'agenda'], ['person', 'person'], ['row', 'row'], ['image', 'image'], ['link', 'link'], ['activity', 'words']];
 const LIMIT = 200;
@@ -51,8 +51,7 @@ export class InsertWindow {
     const n = this.chosen.size;
     const listed = ['file', 'chart', 'task', 'event', 'person', 'row'].includes(this.source);
     this.ok.hidden = !listed;
-    this.ok.disabled = !n;
-    this.ok.title = n ? '' : t('insert.choose');
+    grey(this.ok, n ? null : t('insert.choose'));
     this.ok.textContent = n ? t('insert.placeN', { n }) : t('insert.place');
   }
   drop(cards) {

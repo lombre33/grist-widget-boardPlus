@@ -25,7 +25,7 @@ import { buildLayout } from './ui/layout.js';
 import { ZOOM } from './ui/camera.js';
 import { closeFloating, openMenu } from './ui/menu.js';
 import { measure } from './ui/render.js';
-import { button, say } from './ui/widgets.js';
+import { say } from './ui/widgets.js';
 import * as windows from './ui/windows.js';
 import { EventWindow } from './ui/events.js';
 import { TaskWindow } from './ui/tasks.js';

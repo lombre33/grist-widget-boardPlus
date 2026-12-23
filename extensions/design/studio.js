@@ -17,7 +17,7 @@ import { icon, svg } from '../../js/ui/icons.js';
 import { measure } from '../../js/ui/render.js';
 import { colorRow, section } from './controls.js';
 import { GROUNDS, PAIRS, PALETTES } from './looks.js';
-import { button, divider, empty, field, refill, say, select } from '../../js/ui/widgets.js';
+import { bar, button, divider, empty, field, grey, heading, refill, say, select } from '../../js/ui/widgets.js';
 
 const TABS = [['models', 'presentation'], ['frames', 'frame'], ['items', 'shape'], ['text', 'text'], ['ui', 'widget'], ['components', 'component'], ['layers', 'layers'], ['brand', 'fill']];
 const LIVE = ['components', 'layers', 'brand', 'items']; // les onglets qui montrent le tableau : redessinés quand il change
@@ -36,7 +36,7 @@ export class Studio {
     this.query = '';
     this.scope = null;
     this.folded = false;
-    this.head = h('h2');
+    this.head = heading('', 2);
     this.close = h('span');
     this.rail = h('div', { class: 'bp-rail', role: 'toolbar', 'aria-orientation': 'vertical' });
     this.body = h('div', { class: 'bp-side-body' });
@@ -70,7 +70,7 @@ export class Studio {
     const { t } = app;
     const reason = app.readOnly ? t('state.readOnlyWhy') : null;
     const tab = ([id, name]) => button({ id: `tab-${id}`, icon: name, text: t(`studio.${id}`), label: t(`studio.${id}`), active: id === this.tab && !this.folded, size: 20, run: () => this.choose(id) });
-    refill(this.rail, button({ id: 'studio-close', icon: 'close', text: t('studio.quit'), label: t('studio.close'), size: 20, run: () => app.openStudio(false) }), divider(), TABS.map(tab), h('span', { class: 'bp-space' }),
+    bar(this.rail, button({ id: 'studio-close', icon: 'close', text: t('studio.quit'), label: t('studio.close'), size: 20, run: () => app.openStudio(false) }), divider(), TABS.map(tab), h('span', { class: 'bp-space' }),
       h('div', { class: 'bp-rail-pair' }, button({ id: 'rail-undo', icon: 'undo', label: t('tool.undo'), key: t('key.undo'), reason: reason ?? (app.store.canUndo ? null : t('why.undo')), run: () => app.commands.undo() }),
         button({ id: 'rail-redo', icon: 'redo', label: t('tool.redo'), key: t('key.redo'), reason: reason ?? (app.store.canRedo ? null : t('why.redo')), run: () => app.commands.redo() })));
   }
@@ -83,7 +83,7 @@ export class Studio {
   get reason() { return this.app.readOnly ? this.app.t('state.readOnlyWhy') : null; }
   // Une tuile à cliquer, grisée avec sa raison en lecture seule.
   tile(cls, label, run, children, { named = false, reason = this.reason } = {}) {
-    return h('button', { type: 'button', class: cls, title: reason ?? label, 'aria-label': named ? null : label, 'aria-disabled': reason ? 'true' : null, on: { click: () => (reason ? say(reason) : run()) } }, children);
+    return grey(h('button', { type: 'button', class: cls, title: label, 'aria-label': named ? null : label, on: { click: () => run() } }, children), reason);
   }
   item(label, view, run, small = null) { return this.tile('bp-item', label, run, [h('span', { class: 'bp-item-view' }, view), h('span', { class: 'bp-item-name' }, label), small && h('small', null, small)], { named: true }); }
 
@@ -205,7 +205,7 @@ export class Studio {
         button({ id: 'brand-add', icon: 'plus', text: t('brand.add'), kind: 'wide', reason: reason ?? (draft.colors.length >= 12 ? t('brand.full') : null), run: add })),
       section(t('look.palettes'), h('div', { class: 'bp-tiles2' }, PALETTES.map(p => this.tile('bp-palette', t(`look.${p.id}`), () => change({ colors: [...p.colors] }), [h('span', { class: 'bp-palette-colors' }, p.colors.map(c => { const n = h('i'); n.style.background = c; return n; })), h('span', { class: 'bp-item-name' }, t(`look.${p.id}`))], { named: true })))),
       section(t('brand.fonts'), fonts('heading', t('brand.heading')), fonts('body', t('brand.body')), app.fonts.offer(),
-        button({ id: 'brand-save', icon: 'check', text: t('brand.save'), kind: 'primary', reason: reason ?? (changed ? null : t('brand.same')), run: () => this.saveBrand() }),
+        button({ id: 'brand-save', icon: 'check', text: t('brand.save'), reason: reason ?? (changed ? null : t('brand.same')), run: () => this.saveBrand() }),
         button({ id: 'brand-apply', icon: 'text', text: t('brand.apply'), kind: 'wide', reason: reason ?? (sheet ? null : t('brand.pickFrame')), run: () => this.design.applyBrand(isSheet(sheet) ? sheet : null) }))];
   }
   async saveBrand() {

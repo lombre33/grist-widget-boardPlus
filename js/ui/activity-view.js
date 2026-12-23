@@ -4,7 +4,7 @@ import { h } from '../../kit/js/dom.js';
 import { AREA, cloud, FORM, isChoice, isWritten, layoutOf, LIMITS, PAD, WIDTH } from '../core/activity.js';
 import { icon } from './icons.js';
 import { measure } from './render.js';
-import { button, refill, say } from './widgets.js';
+import { button, grey, isGrey, refill, say } from './widgets.js';
 
 export const ICONS = Object.freeze({ poll: 'rapport', quiz: 'help', words: 'words', scale: 'scale', open: 'comment', ranking: 'trophy' });
 const clock = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -71,8 +71,6 @@ export class ActivityView {
     const open = view.phase === 'open';
     const pick = id => {
       const now = this.activities.view(this.app.store.get(view.key));
-      const why = this.barred(now);
-      if (why) { say(why); return; }
       this.activities.answer(view.key, now.multi ? now.mine.includes(id) ? now.mine.filter(x => x !== id) : [...now.mine, id] : now.mine[0] === id ? [] : [id]);
     };
     const n = this.part(root, 'choices', [open, view.rows.map(r => [r.id, r.text])], () => place.rows.map((r, i) => {
@@ -89,24 +87,24 @@ export class ActivityView {
       row.classList.toggle('bp-act-mine', r.mine);
       row.classList.toggle('bp-act-right', solved && r.right);
       row.classList.toggle('bp-act-miss', solved && r.mine && !r.right);
-      if (open) { row.setAttribute('aria-pressed', String(r.mine)); row.toggleAttribute('aria-disabled', false); if (this.barred(view)) row.setAttribute('aria-disabled', 'true'); }
+      if (open) { row.setAttribute('aria-pressed', String(r.mine)); grey(row, this.barred(view)); }
     });
     return n;
   }
   scale(root, view) {
     const open = view.phase === 'open';
-    const pick = id => { const why = this.barred(view); if (why) say(why); else this.activities.answer(view.key, this.activities.view(this.app.store.get(view.key)).mine[0] === id ? [] : [id]); };
+    const pick = id => this.activities.answer(view.key, this.activities.view(this.app.store.get(view.key)).mine[0] === id ? [] : [id]);
     const n = this.part(root, 'scale', [open, view.max, view.low, view.high, this.app.readOnly], () => [h('div', { class: 'bp-act-steps' }, view.rows.map(r => {
       const inside = [h('span', { class: 'bp-act-column' }), h('b', null, r.text)];
-      return open ? h('button', { type: 'button', class: 'bp-act-step bp-ui', dataset: { id: `step-${r.id}` }, 'aria-disabled': this.app.readOnly ? 'true' : null, on: { click: () => pick(r.id) } }, inside) : h('div', { class: 'bp-act-step' }, inside);
+      return open ? h('button', { type: 'button', class: 'bp-act-step bp-ui', dataset: { id: `step-${r.id}` }, on: { click: () => pick(r.id) } }, inside) : h('div', { class: 'bp-act-step' }, inside);
     })), h('div', { class: 'bp-act-ends' }, h('span', null, view.low), h('span', null, view.high))]);
     const most = Math.max(1, ...view.rows.map(r => r.n));
     view.rows.forEach((r, i) => {
       const step = n.firstChild.children[i];
       step.style.setProperty('--part', view.shown ? String(r.n / most) : '0');
-      step.title = view.shown ? this.app.t('activity.count', { n: r.n }) : '';
+      if (!isGrey(step)) step.title = view.shown ? this.app.t('activity.count', { n: r.n }) : '';
       step.classList.toggle('bp-act-mine', r.mine);
-      if (open) step.setAttribute('aria-pressed', String(r.mine));
+      if (open) { step.setAttribute('aria-pressed', String(r.mine)); grey(step, this.barred(view)); }
     });
     return n;
   }
@@ -146,14 +144,14 @@ export class ActivityView {
     const mine = () => this.activities.view(this.app.store.get(view.key)).mine;
     const send = () => { if (why) { say(why); return; } const text = input.value.trim(); if (!text) { input.focus(); return; } input.value = ''; this.activities.answer(view.key, [...mine(), text]); };
     const input = h('input', { class: 'bp-input', type: 'text', maxlength: limit.length, disabled: Boolean(why) || !left, dataset: { id: 'write' }, placeholder: why ? t('state.readOnly') : left ? t(view.kind === 'words' ? 'activity.word' : 'activity.write', { n: left }) : t('activity.full'), 'aria-label': view.question, on: { keydown: e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); send(); } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.app.stage.focus({ preventScroll: true }); } } } });
-    refill(field, input, button({ id: 'send', icon: 'check', label: t('comment.send'), kind: 'primary', reason: why ?? (left ? null : t('activity.full')), run: send }),
+    refill(field, input, button({ id: 'send', icon: 'check', label: t('comment.send'), kind: 'go', reason: why ?? (left ? null : t('activity.full')), run: send }),
       view.mine.length > 0 && button({ id: 'takeback', icon: 'undo', label: t('activity.takeBack'), run: () => this.activities.answer(view.key, mine().slice(0, -1)) }));
   }
   foot(root, view) {
     const { t } = this.app;
     const why = this.app.readOnly ? t('state.readOnlyWhy') : null;
     const acts = this.activities;
-    const act = { draft: { id: 'launch', icon: 'play', text: t('activity.launch'), kind: 'primary', run: () => acts.launch(view.key) }, open: { id: 'finish', icon: 'check', text: t('activity.end'), kind: 'soft', run: () => acts.end(view.key) }, closed: { id: 'launch', icon: 'refresh', text: t('activity.again'), kind: 'soft', run: () => acts.launch(view.key) } }[view.phase];
+    const act = { draft: { id: 'launch', icon: 'play', text: t('activity.launch'), kind: 'go', run: () => acts.launch(view.key) }, open: { id: 'finish', icon: 'check', text: t('activity.end'), run: () => acts.end(view.key) }, closed: { id: 'launch', icon: 'refresh', text: t('activity.again'), run: () => acts.launch(view.key) } }[view.phase];
     this.part(root, 'foot', [view.kind === 'ranking', view.phase, why], () => [h('span', { class: 'bp-act-status' }), view.kind !== 'ranking' && h('span', { class: 'bp-ui' }, button({ ...act, reason: why }))]).firstChild.textContent = this.status(view);
   }
 }

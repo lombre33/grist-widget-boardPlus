@@ -3,7 +3,7 @@ import { h } from '../../kit/js/dom.js';
 import { boxOf, union } from '../core/geometry.js';
 import { extentOf } from '../core/svg.js';
 import { PALETTE } from '../core/palette.js';
-import { button, divider, refill } from './widgets.js';
+import { bar, button, divider } from './widgets.js';
 import { openMenu } from './menu.js';
 
 const [W, H] = [168, 104];
@@ -26,7 +26,7 @@ export class ZoomBar {
     this.node.hidden = app.mode !== 'edit';
     this.canvas.hidden = !app.options.map || !app.store.size;
     this.bar.setAttribute('aria-label', t('zoom.label'));
-    refill(this.bar, button({ id: 'zoom-out', icon: 'minus', label: t('zoom.out'), key: t('key.zoomOut'), run: () => camera.zoomAt(camera.z / 1.25) }),
+    bar(this.bar, button({ id: 'zoom-out', icon: 'minus', label: t('zoom.out'), key: t('key.zoomOut'), run: () => camera.zoomAt(camera.z / 1.25) }),
       button({ id: 'zoom', text: `${Math.round(camera.z * 100)} %`, label: t('zoom.label'), run: n => openMenu(n, [{ label: t('zoom.fit'), key: t('key.fit'), icon: 'fit', run: () => app.fit() }, { label: t('zoom.selection'), key: t('key.fitSelection'), icon: 'select', reason: app.sel.size ? undefined : t('why.selection'), run: () => app.fit(app.selected()) }, null, ...[10, 50, 100, 200, 400].map(p => ({ label: `${p} %`, run: () => camera.zoomAt(p / 100) }))]) }),
       button({ id: 'zoom-in', icon: 'plus', label: t('zoom.in'), key: t('key.zoomIn'), run: () => camera.zoomAt(camera.z * 1.25) }), divider(), button({ id: 'fit', icon: 'fit', label: t('zoom.fit'), key: t('key.fit'), run: () => app.fit() }));
     this.draw();

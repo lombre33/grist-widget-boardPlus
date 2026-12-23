@@ -21,7 +21,7 @@ export class Adding {
     const reason = app.readOnly ? t('state.readOnlyWhy') : undefined;
     const one = (label, name, key, run) => ({ label, icon: name, key, reason, run });
     const insert = (source, name, key) => one(t(`insert.${source}`), name, key, () => app.insert(source, p));
-    const tiles = () => h('div', { class: 'bp-menu-tiles', role: 'group', 'aria-label': t('tool.shape') }, SHAPES.map(s => h('button', { type: 'button', class: 'bp-tile', role: 'menuitem', title: t(`shape.${s}`), 'aria-label': t(`shape.${s}`), 'aria-disabled': reason ? 'true' : null, dataset: { shape: s } }, shapeIcon(s))));
+    const tiles = () => h('div', { class: 'bp-menu-tiles', role: 'group', 'aria-label': t('tool.shape') }, SHAPES.map(s => h('button', { type: 'button', class: 'bp-tile', role: 'menuitem', title: t(`shape.${s}`), 'aria-label': t(`shape.${s}`), dataset: { shape: s } }, shapeIcon(s))));
     return [
       ...(el ? [one(t('map.child'), 'child', 'Tab', () => app.map.child(el)), ...(app.store.kin.parents.has(el.key) ? [one(t('map.sibling'), 'sibling', app.map.isTopic(el) ? t('key.enter') : '', () => app.map.sibling(el))] : []), null] : []),
       one(t('tool.note'), 'note', 'N', () => app.addNote(p)), one(t('tool.text'), 'text', 'T', () => app.addText(p)), { node: tiles, pick: b => this.shape(p, b.dataset.shape), reason },

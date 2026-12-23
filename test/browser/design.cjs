@@ -11,7 +11,7 @@ module.exports = bare => {
     if ((await b.getAttribute('aria-pressed')) !== 'true') await b.click();
   };
   const template = async (t, name) => { await t.clear(); await studio(t, 'models'); await t.page.locator('.bp-studio').getByRole('button', { name }).click(); await t.page.waitForTimeout(450); };
-  const props = async (t, tab = 'style') => { if (!(await t.page.locator('.bp-props:visible').count())) { await t.page.click('[data-id="props"]'); await t.page.waitForSelector('.bp-props'); } await t.page.waitForTimeout(80); await t.page.click(`[data-id="props-${tab}"]`); };
+  const props = async (t, tab = 'style') => { if (!(await t.page.locator('.bp-props:visible').count())) { await t.page.click('[data-id="props"]'); await t.page.waitForSelector('.bp-props'); } await t.page.waitForTimeout(80); await t.page.click(`#bp-props-${tab}`); };
   const ui = (t, text) => t.page.locator('.bp-node[data-type="ui"]').filter({ hasText: text });
   const download = async (t, run) => { const [d] = await Promise.all([t.page.waitForEvent('download'), run()]); return { name: d.suggestedFilename(), data: fs.readFileSync(await d.path()) }; };
 

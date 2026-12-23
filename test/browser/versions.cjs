@@ -6,7 +6,7 @@ async function put(t, x, y, text) { await t.page.mouse.move(x, y); await t.page.
 module.exports = test => {
   for (const [name, options] of [['clair', {}], ['700 x 400 sombre anglais', { width: 700, height: 400, theme: 'dark', lang: 'en-US' }]]) test(`versions ${name} : garder, voir, restaurer, annuler`, options, async t => {
     const total = await t.page.locator('.bp-node').count();
-    const open = async () => { await t.page.click('[data-id="name"]'); await t.page.getByRole('menuitem', { name: 'Versions' }).click(); await t.page.locator('#bp-versions .bp-empty-state, #bp-versions .bp-version').first().waitFor(); };
+    const open = async () => { await t.page.click('[data-id="name"]'); await t.page.getByRole('menuitem', { name: 'Versions' }).click(); await t.page.locator('#bp-versions .gf-empty, #bp-versions .bp-version').first().waitFor(); };
     await open();
     await t.shot(`versions-vide-${name}`);
     await t.page.locator('#bp-versions input').fill('Avant l\'atelier'); await t.page.keyboard.press('Enter');

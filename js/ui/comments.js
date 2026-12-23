@@ -64,7 +64,7 @@ export class Comments {
     const area = h('textarea', { class: 'bp-input', rows: 2, placeholder, 'aria-label': placeholder, maxlength: 4000 });
     const go = () => { const text = area.value.trim(); if (!text) { area.focus(); return; } area.value = ''; send(text); };
     area.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); go(); } });
-    return h('div', { class: 'bp-compose' }, area, button({ text: t('comment.send'), kind: 'primary', run: go }));
+    return h('div', { class: 'bp-compose' }, area, button({ text: t('comment.send'), run: go }));
   }
   async write(actions) { const { app } = this; try { await app.ensureBoard(); await app.sync.write(typeof actions === 'function' ? actions() : actions); app.live.announce(); } catch (error) { app.failed(error); } }
   send(row, text) { const { app } = this; return this.write(() => [['AddRecord', TABLES.comments, null, { ...row, ...ownedBy(app.board), Text: text, Author: app.me.name, CreatedAt: Math.floor(Date.now() / 1000), Resolved: false }]]); }

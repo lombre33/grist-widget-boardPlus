@@ -7,7 +7,7 @@ import { canSuggest, IDEAS, readIdea, stamp } from '../core/ideas.js';
 import { ICONS } from './activity-view.js';
 import { icon } from './icons.js';
 import { measure } from './render.js';
-import { button, refill } from './widgets.js';
+import { button, grey, refill } from './widgets.js';
 
 const COLORS = { poll: 'blue', quiz: 'purple', words: 'green', scale: 'orange', open: 'pink', ranking: 'yellow' };
 const LETTERS = 'ABCDEFGH';
@@ -54,8 +54,8 @@ export class ActivityForm {
   }
   check() {
     const missing = missingIn(this.def);
-    this.ok.disabled = Boolean(missing);
-    this.ok.title = this.why.textContent = missing ? this.app.t(`activity.need.${missing}`) : '';
+    this.why.textContent = missing ? this.app.t(`activity.need.${missing}`) : '';
+    grey(this.ok, this.why.textContent);
     refill(this.idea, this.ideaButton());
   }
   ideaButton() {

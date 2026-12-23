@@ -1,12 +1,20 @@
 # GFS-ETAT : Board+
 
-Mis à jour le 2026-12-23, pour la 0.15.0 (kit 0.51.0).
+Mis à jour le 2026-12-23, pour la 0.16.0 (kit 0.52.0).
 
 ## Consignes
 - 001 · faite · 0.15.0 · « Télécharger » joué dans une copie jetable de GFS (`8c5ca67`, vrai Grist, 700 × 400) : le ZIP porte le `.json` et le PDF, rien n'est écrit dans le document pendant la fabrication (ni élément, ni date, ni présence)
-- 002 · lue · en cours, à la version suivante
+- 002 · faite · 0.16.0 · mesuré par `test/browser/composants.cjs` à 700 × 400, clair français et sombre anglais : au plus un bleu plein par écran, un seul grisé (tirets, aucune transparence, 4,5:1 au moins, la raison en infobulle et au clic), plus aucun bouton `disabled`. Pas rejoué dans GFS même
+
+### Ce que Board+ garde de différent (002) : au porteur de décider
+- **La fenêtre « Faire participer » et ses cartes** : une couleur par sorte (sondage, quiz…), sur la liste de gauche, les pastilles et le bouton « Lancer » de la carte, qui n'est donc pas le bleu plein. Demande du porteur : l'ancienne fenêtre était terne.
+- **Les listes verticales** de « Insérer », « Faire participer » et « Versions » : dix sources ne tiennent pas dans une rangée d'onglets à 700 px. Les réglages d'un élément, eux, ont les onglets du kit.
+- **Le studio de l'extension « Design et maquettes »** : la palette de gauche (une icône et son nom dessous), les tuiles à poser, les pastilles de couleur, les rangées de choix exclusifs, les champs de mesure sans bord. C'est l'outil de dessin lui-même.
+- **La palette d'outils du tableau** : icônes de 18 px (16 px pour une icône seule ailleurs, au lieu de 14), parce que rien d'autre ne dit l'outil ; 38 px de haut au doigt.
+- **Un bouton enfoncé** (`aria-pressed`) : fond `--accent-soft`, le kit n'ayant pas cet état.
 
 ## Changements qui touchent GFS
+- 2026-12-23 · 0.16.0 · kit 0.52.0, `kit/css/composants.css` chargée en dernier (son grisé l'emporte) ; `gfs.json` : `design` pèse 96. Ni table, ni droit, ni adresse de plus
 - 2026-12-23 · 0.15.0 · `gfs.json` : `suppression.liees` (les six tables de la 001, et `Board_Versions`, arrivée en 0.11.0) ; un essai refuse une table de contenu oubliée
 - 2026-12-23 · 0.15.0 · `gfs.json` : `actions.exporter` `{ "tableau": ["json", "pdf"] }` ; `GfsLink.onFabriquer` répond aux deux, en lecture seule. Un tableau vide rend son `.json`, et dit pour le PDF qu'il n'y a rien à exporter
 - 2026-12-23 · 0.15.0 · `gfs.json` : poids des extensions justes (`design` 97, `polices` 9, `graphique` 1, en milliers d'octets) ; `graphique` a son dossier, `extensions/graphique/`
@@ -50,6 +58,7 @@ Rejoué dans une copie jetable de GFS (`82f6d4a`, grist-static, 700 × 400, vrai
 ## Demandes à GFS
 - `actions` · 0.9.0 · Calendar+ : une action « créer des événements » (titre, début, fin, agenda) qu'une autre app puisse demander. D'ici là, dans GFS, des notes ne deviennent pas des événements de Calendar+. Accordée par le porteur le 23/12 : la 003 est attendue.
 - kit · 0.51.0 · `js/gfs-link.js` · `context()` laisse de côté `lecteurs` (absent de `FIXED`) : l'app ne peut pas savoir quels sites GFS joue. L'ajouter, avec l'événement `lecteurs`. D'ici là, Board+ se fie à sa propre déclaration.
+- kit · 0.52.0 · `css/composants.css` · un état enfoncé (`aria-pressed="true"`) pour `.gf-btn`, et une rangée de choix exclusifs : chaque app qui a une barre d'outils l'écrira sinon de son côté.
 - `actions.importer` · une extension a 8 signes au plus (`EXTENSION_RE`), `.excalidraw` en a 10 : la porter à 12, Board+ déclarera alors ce format à part.
 - autres apps · déclarer `tableau` parmi les types qu'elles acceptent dans `choose`, pour citer un tableau depuis un document ou un projet.
 

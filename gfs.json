@@ -5,7 +5,7 @@
     "fr": "Board+",
     "en": "Board+"
   },
-  "version": "0.15.0",
+  "version": "0.16.0",
   "entree": "index.html",
   "tables": {
     "prefixe": "Board_"
@@ -195,7 +195,7 @@
         "en": "Sized pages (poster, badge, social post), templates, components, and linked screens to click through. No library."
       },
       "icone": "palette",
-      "poids": 97,
+      "poids": 96,
       "dossier": "extensions/design/",
       "pointsEntree": [
         {
