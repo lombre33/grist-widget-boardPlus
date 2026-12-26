@@ -289,7 +289,7 @@ export class Renderer {
     const c = this.cardContent(el);
     const page = this.app.pages.poster(n, el); // déjà chargé, il ne bouge pas : un cadre déplacé dans la page se recharge
     for (const x of [...n.childNodes]) if (x !== page) x.remove();
-    const parts = [h('div', { class: 'bp-card-head' }, icon(c.icon, 14), h('span', { class: 'bp-card-kind' }, c.kind), c.live && h('span', { class: 'bp-card-live', title: this.app.t('card.live') })), ...(c.page ? [page ?? this.app.pages.make(el)] : c.poster || c.picture ? [h('div', { class: 'bp-poster' }, c.picture && h('img', { src: c.picture, alt: '', draggable: 'false' }), c.poster && h('button', { type: 'button', tabindex: -1, class: 'bp-play', dataset: { act: 'play' }, title: this.app.t('video.play') }, icon('play', 22)))] : []), h('div', { class: 'bp-card-title' }, c.title), ...(c.body ? [c.body] : [])];
+    const parts = [h('div', { class: 'bp-card-head' }, icon(c.icon, 14), h('span', { class: 'bp-card-kind' }, c.kind), c.live && h('span', { class: 'bp-card-live', title: this.app.t('card.live') })), ...(c.page ? [page ?? this.app.pages.make(el)] : c.poster || c.picture ? [h('div', { class: 'bp-poster' }, c.picture ? h('img', { src: c.picture, alt: '', draggable: 'false' }) : c.video && this.app.thumbs.image(c.video), c.poster && h('button', { type: 'button', tabindex: -1, class: 'bp-play', dataset: { act: 'play' }, title: this.app.t('video.play') }, icon('play', 22)))] : []), h('div', { class: 'bp-card-title' }, c.title), ...(c.body ? [c.body] : [])];
     n.classList.toggle('bp-with-face', Boolean(c.face));
     if (c.face) parts.unshift(h('span', { class: 'bp-avatar bp-face', dataset: { color: colorFor(c.title) } }, c.face.photo ? h('img', { src: c.face.photo, alt: '', draggable: 'false' }) : initials(c.title)));
     const at = parts.indexOf(page);
@@ -304,7 +304,7 @@ export class Renderer {
     const link = el.link ?? {};
     const picture = canPicture(el) && el.h >= 140 ? this.app.sync?.images.get(el.style.image) : null;
     const video = videoOf(el);
-    if (video) return { picture, icon: 'play', kind: t('video.kind', { site: SITES[video.site] }), title: el.text || t('video.untitled'), lines: [link.url], poster: el.h >= 140, body: el.h >= 140 ? null : h('div', { class: 'bp-card-sub' }, link.url) };
+    if (video) return { picture, video, icon: 'play', kind: t(video.list ? 'video.list' : 'video.kind', { site: SITES[video.site] }), title: el.text || (video.list ? this.app.thumbs.list(video)?.title || t('video.listUntitled') : t('video.untitled')), lines: [link.url], poster: el.h >= 140, body: el.h >= 140 ? null : h('div', { class: 'bp-card-sub' }, link.url) };
     if (link.kind === 'url') { let host = ''; try { host = new URL(link.url).hostname || link.url; } catch (error) { host = String(link.url ?? ''); } return { icon: 'link', kind: t('card.url'), title: el.text || host, lines: [link.url], page: Boolean(pageOf(el)), picture, body: h('div', { class: 'bp-card-sub' }, link.url) }; }
     if (isCalendar(el)) return this.app.calendars.content(el);
     if (isTable(el)) return this.app.tables.content(el);

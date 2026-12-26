@@ -1,7 +1,7 @@
 // Les vidéos et les liens : reconnaître une adresse, ne monter que celles des deux lecteurs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canPicture, canPreview, isImageUrl, linkCard, pageOf, parseVideo, pictured, playerUrl, videoOf, watchUrl, withPage } from '../js/core/video.js';
+import { canPicture, canPreview, isImageUrl, linkCard, listInfoUrl, pageOf, parseVideo, pictured, playerUrl, readListInfo, thumbUrl, videoOf, watchUrl, withPage } from '../js/core/video.js';
 import { fromText } from '../js/core/clipboard.js';
 import { normalize } from '../js/core/model.js';
 import { toSvg } from '../js/core/svg.js';
@@ -22,6 +22,24 @@ test('l\'adresse du lecteur commence toujours par l\'un des deux hôtes ouverts,
     assert.deepEqual(parseVideo(watchUrl(v)), v); assert.deepEqual(parseVideo(playerUrl(v)), v);
   }
   assert.equal(playerUrl({ site: 'youtube', id: '../../x', start: 0 }), ''); assert.equal(playerUrl({ site: 'autre', id: ID }), '');
+});
+test('une playlist de YouTube se lit comme une vidéo, son adresse remontée d\'après son numéro', () => {
+  const list = 'PLTv0NK8etT_DzKLPKddIcFxpWC-_KfpDI';
+  for (const url of [`https://www.youtube.com/playlist?list=${list}`, `https://m.youtube.com/playlist?list=${list}&si=x`, `<iframe src="https://www.youtube.com/embed/videoseries?si=a&amp;list=${list}"></iframe>`]) assert.deepEqual(parseVideo(url), { site: 'youtube', id: '', list, start: 0 }, url);
+  const v = parseVideo(`https://www.youtube.com/playlist?list=${list}`);
+  assert.equal(playerUrl(v), `https://www.youtube-nocookie.com/embed/videoseries?list=${list}&autoplay=1&rel=0&playsinline=1`);
+  assert.deepEqual(parseVideo(watchUrl(v)), v); assert.deepEqual(parseVideo(playerUrl(v)), v);
+  assert.equal(parseVideo(`https://www.youtube.com/watch?v=${ID}&list=${list}`).id, ID, 'une vidéo ouverte depuis une playlist reste cette vidéo');
+  assert.equal(parseVideo('https://www.youtube.com/playlist?list=PL1"><script>aaaaaaaa'), null); assert.equal(playerUrl({ site: 'youtube', list: '../../../../../x', id: '' }), '');
+  const old = normalize({ type: 'card', w: 480, h: 400, link: { kind: 'url', url: watchUrl(v), page: true } });
+  assert.equal(pageOf(old), null, 'une carte posée avant, aperçu ouvert, devient une vidéo'); assert.equal(videoOf(old).list, list);
+});
+test('la miniature : à une adresse connue pour une vidéo, relue dans la réponse du site pour une playlist', () => {
+  assert.equal(thumbUrl(parseVideo(`https://youtu.be/${ID}`)), `https://i.ytimg.com/vi/${ID}/hqdefault.jpg`);
+  assert.equal(thumbUrl(parseVideo('https://vimeo.com/76979871')), ''); assert.equal(thumbUrl({ site: 'youtube', id: '../x' }), ''); assert.equal(thumbUrl(null), '');
+  assert.ok(listInfoUrl({ list: 'PLabcdefghijkl' }).startsWith('https://www.youtube.com/oembed?'));
+  assert.deepEqual(readListInfo({ title: 'Cours', thumbnail_url: `https://i.ytimg.com/vi/${ID}/hqdefault.jpg` }), { title: 'Cours', first: ID });
+  for (const bad of [null, {}, { title: 3, thumbnail_url: `https://example.org/vi/${ID}/x.jpg` }]) assert.deepEqual(readListInfo(bad), { title: '', first: '' });
 });
 test('coller un lien : une carte vidéo, une carte de lien, le code « intégrer » compris', () => {
   const [v] = fromText(`<iframe src="https://www.youtube.com/embed/${ID}"></iframe>`); assert.equal(v.type, 'card'); assert.equal(videoOf(v).id, ID); assert.ok(v.h > 200);

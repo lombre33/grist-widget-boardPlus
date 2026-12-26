@@ -6,6 +6,7 @@ import { Adding } from './adding.js';
 import { Mapping } from './mapping.js';
 import { Pages } from './pages.js';
 import { VideoPlayer } from './video.js';
+import { Thumbs } from './thumbs.js';
 import { Calendars } from './calendar.js';
 import { Tagging } from './tags.js';
 import { Tables } from './tables.js';
@@ -62,6 +63,7 @@ export function buildLayout(app, root) {
   const layer = h('div', { class: 'bp-overlay' });
   app.overlay = new Overlay(app, layer);
   app.video = new VideoPlayer(app, layer);
+  app.thumbs = new Thumbs(app);
   app.pages = new Pages(app);
   app.stage.append(layer, app.hint);
   app.commands = new Commands(app);

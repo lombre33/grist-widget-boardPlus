@@ -19,6 +19,9 @@ const test = (name, options, fn) => tests.push({ name, options: fn ? options : {
 async function open(browser, base, { width = 1280, height = 760, theme = 'light', lang = 'fr-FR', hash = '', gfs = null, reader = false, touch = false } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: Number(process.env.SCALE) || 1, locale: lang, colorScheme: theme, acceptDownloads: true, hasTouch: touch });
   await context.route('https://docs.getgrist.com/**', r => r.fulfill({ contentType: 'text/javascript', body: '' }));
+  // YouTube ne se joint pas pendant les essais : une fausse miniature, et une playlist dont on sait le nom et la première vidéo.
+  await context.route('https://i.ytimg.com/**', r => r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360"><path d="M0 0h480v360H0z"/><path d="M0 45h480v270H0z" fill="teal"/><circle cx="240" cy="180" r="90" fill="gold"/></svg>' }));
+  await context.route('https://www.youtube.com/oembed?**', r => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ title: 'Les visites', thumbnail_url: 'https://i.ytimg.com/vi/aB3-_xyz012/hqdefault.jpg' }) }));
   await screen.lend(context);
   const page = await context.newPage();
   await cover.start(page);

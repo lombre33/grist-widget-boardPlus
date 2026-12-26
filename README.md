@@ -43,7 +43,7 @@ Au premier tableau, Board+ demande votre accord avant de créer ses tables (`Boa
 - **Au doigt et au clavier** : un appui long ouvre le menu du clic droit, deux doigts zooment ; Tab passe d'un élément à l'autre, les flèches le déplacent, Entrée l'ouvre.
 - **Présenter** : chaque cadre est un écran. « Préparer la présentation » choisit leur ordre, en saute et garde des notes que votre écran seul montre ; un pointeur laser (L) se voit chez les autres.
 - **Citer une personne** : « @ » dans un commentaire ; les commentaires qui l'attendent se comptent en haut de son écran.
-- **Voir une vidéo** : collez un lien YouTube ou Vimeo (ou son code « intégrer ») ; elle se lit sur le tableau, et rien n'est demandé à ces sites avant votre clic.
+- **Voir une vidéo** : collez un lien YouTube ou Vimeo (ou son code « intégrer »), ou une playlist YouTube ; elle se lit sur le tableau. La miniature vient de YouTube dès que la carte s'affiche ; le lecteur, lui, ne se charge qu'à votre clic.
 - **Voir un site** : sur la carte d'un lien, « Aperçu de la page » montre le site figé, sans ses scripts. Certains sites le refusent : collez alors une capture sur la carte.
 - **Travailler avec les autres apps** : poser des tâches ou des événements rangés par statut, par personne ou par mois ; corriger une ligne depuis sa carte ; changer des notes en tâches ou en événements d'un agenda.
 - **Voir les autres apps de la suite** : un projet de Tuesday montre son avancement, un agenda de Calendar+ ses prochains événements, un formulaire de Form+ ses réponses, un rapport de Grist BI et un document de Publipostage+ leur carte. « Poser le contenu » pose les tâches, les événements, les réponses en notes ou les graphiques. Les cartes se mettent à jour seules.
