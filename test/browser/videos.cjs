@@ -9,11 +9,13 @@ async function fake(t) {
 }
 const near = (a, b, e, m) => assert.ok(Math.abs(a - b) <= e, `${m} : ${a} / ${b}`);
 module.exports = test => {
-  test('vidéo : collée, rien n\'est chargé avant le clic, lue sur place, suit la vue, Échap la ferme', async t => {
+  test('vidéo : collée, sa miniature, aucun lecteur avant le clic, lue sur place, suit la vue, Échap la ferme', async t => {
     const asked = await fake(t);
     await t.clear();
     await paste(t, 'https://youtu.be/aB3-_xyz012?t=90');
     await t.page.waitForSelector('.bp-poster');
+    await t.page.waitForFunction(() => document.querySelector('.bp-thumb')?.naturalWidth > 0);
+    assert.equal(await t.page.locator('.bp-thumb').getAttribute('src'), 'https://i.ytimg.com/vi/aB3-_xyz012/hqdefault.jpg');
     await t.shot('video-vignette');
     assert.deepEqual(asked, []);
     const play = await t.box('.bp-play');
@@ -37,6 +39,43 @@ module.exports = test => {
     await t.page.waitForSelector('.bp-player');
     await t.page.getByRole('button', { name: 'Fermer la vidéo' }).click();
     assert.equal(await t.page.locator('.bp-player').count(), 0);
+  });
+  const LIST = 'PLTv0NK8etT_DzKLPKddIcFxpWC-_KfpDI';
+  test('playlist : son nom, sa miniature, lue sur place', async t => {
+    const asked = await fake(t);
+    await t.clear();
+    await paste(t, `https://www.youtube.com/playlist?list=${LIST}`);
+    await t.page.waitForFunction(() => document.querySelector('.bp-thumb')?.naturalWidth > 0);
+    assert.equal(await t.page.locator('.bp-card-title').innerText(), 'Les visites');
+    await t.shot('playlist-vignette');
+    const p = await t.box('.bp-play');
+    await t.page.mouse.click(p.cx, p.cy);
+    await t.page.waitForSelector('.bp-player iframe');
+    await t.page.waitForTimeout(150);
+    assert.deepEqual(asked, [`https://www.youtube-nocookie.com/embed/videoseries?list=${LIST}&autoplay=1&rel=0&playsinline=1`]);
+    await t.page.keyboard.press('Escape');
+    assert.equal(await t.page.locator('.bp-player').count(), 0);
+  });
+  test('playlist × suite : GFS lit sa première vidéo', { gfs: [] }, async t => {
+    await t.clear();
+    await paste(t, `https://www.youtube.com/playlist?list=${LIST}`);
+    await t.page.locator('.bp-thumb').waitFor();
+    const p = await t.box('.bp-play');
+    await t.page.mouse.click(p.cx, p.cy);
+    await t.page.waitForSelector('.bp-player-close');
+    assert.equal(await t.page.evaluate(() => window.gfsPlay.told['lecteur.afficher'].video), 'aB3-_xyz012');
+    await t.page.keyboard.press('Escape');
+  });
+  test('vidéo sans miniature : la vignette neutre reste, et la vidéo se lit', async t => {
+    await fake(t);
+    await t.context.route('https://i.ytimg.com/**', r => r.fulfill({ contentType: 'image/jpeg', body: '' }));
+    await t.clear();
+    await paste(t, 'https://youtu.be/aB3-_xyz012');
+    await t.page.waitForSelector('.bp-poster');
+    await t.only('.bp-thumb', 0);
+    const p = await t.box('.bp-play');
+    await t.page.mouse.click(p.cx, p.cy);
+    await t.page.waitForSelector('.bp-player iframe');
   });
   test('vidéo : annuler, supprimer ou quitter le tableau ferme le lecteur', async t => {
     await fake(t);

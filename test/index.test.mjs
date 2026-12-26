@@ -33,7 +33,7 @@ test('politique de sécurité stricte : pas de style en ligne, pas de script en 
   assert.deepEqual(scripts, ['<script type="importmap">']);
 });
 
-test('le fichier .nojekyll existe et le site ne dépend d\'aucune adresse externe sauf l\'API des widgets et les lecteurs de vidéo', () => {
+test('le fichier .nojekyll existe et le site ne dépend d\'aucune adresse externe sauf l\'API des widgets, les lecteurs de vidéo et les miniatures', () => {
   const externes = [...html.matchAll(/https?:\/\/[^\s"')]+/g)].map(x => x[0]).filter(u => !u.includes('docs.getgrist.com')).map(u => u.replace(/;$/, ''));
-  assert.deepEqual(externes, ['https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js', 'https://grist.numerique.gouv.fr', 'https://cdn.jsdelivr.net/npm/@fontsource/'], 'un serveur Grist, pour les pièces jointes, et les extensions « graphique » et « Polices libres », que la suite porte');
+  assert.deepEqual(externes, ['https://i.ytimg.com/vi/', 'https://www.youtube.com/oembed', 'https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js', 'https://i.ytimg.com/vi/', 'https://grist.numerique.gouv.fr', 'https://cdn.jsdelivr.net/npm/@fontsource/', 'https://www.youtube.com/oembed'], 'les miniatures de YouTube (dites en commentaire, puis dans la politique), un serveur Grist, pour les pièces jointes, et les extensions « graphique » et « Polices libres », que la suite porte');
 });

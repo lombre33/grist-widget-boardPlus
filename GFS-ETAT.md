@@ -1,6 +1,6 @@
 # GFS-ETAT : Board+
 
-Mis à jour le 2026-12-23, pour la 0.29.2 (kit 0.53.0).
+Mis à jour le 2026-12-26, pour la 0.30.0 (kit 0.53.0).
 
 ## Consignes
 - 001 · faite · 0.15.0 · « Télécharger » joué dans une copie jetable de GFS (`8c5ca67`, vrai Grist, 700 × 400) : le ZIP porte le `.json` et le PDF, rien n'est écrit dans le document pendant la fabrication (ni élément, ni date, ni présence)
@@ -18,6 +18,7 @@ Mis à jour le 2026-12-23, pour la 0.29.2 (kit 0.53.0).
 - **Un bouton enfoncé** (`aria-pressed`) : fond `--accent-soft`, le kit n'ayant pas cet état.
 
 ## Changements qui touchent GFS
+- 2026-12-26 · 0.30.0 · miniatures des vidéos YouTube et lecture des playlists : `img-src` s'ouvre à `https://i.ytimg.com/vi/`, `connect-src` à `https://www.youtube.com/oembed` (S3 : adresses exactes), demande du porteur. Si GFS sert l'app avec sa propre politique, y ajouter ces deux adresses ; sans elles, la vignette reste neutre. Dans GFS, une playlist se lit par `lecteur.afficher` avec sa première vidéo. Ni table, ni droit de plus. Pas joué dans une copie de GFS
 - 2026-12-23 · 0.29.1 · cartes mentales : cases à cocher et branches repliées gardées à l'import et à l'export. Ni table, ni droit, ni adresse de plus
 - 2026-12-23 · 0.29.0 · mise en forme de quelques mots, étiquettes et icônes, liens entre éléments, connecteurs coudés, citations, préparation d'une présentation, calendrier en semaines et en chronologie : interface et `Style` seulement (une citation est dans le texte du commentaire). Ni table, ni droit, ni adresse de plus. Pas joué dans une copie de GFS
 - 2026-12-23 · 0.29.0 · une table de Grist et un kanban vivants sur un tableau : lisent et écrivent les tables de la personne, avec les droits déjà déclarés, au geste seulement (case corrigée, ligne ajoutée, carte glissée). La table d'une autre app se montre sans s'écrire (cadenas et raison). Ni table, ni droit, ni adresse de plus. Joué dans un vrai Grist 1.7.19 (`test/grist/tables.cjs`), pas dans une copie de GFS
@@ -91,6 +92,7 @@ Aucune.
 - `fabriquer` · 0.22.0 · sans urgence · un champ `page` (un entier) pour demander l'image d'une page précise. Aujourd'hui Publipostage+ refuse un `png` dès que le document a plusieurs pages (`manyPages`, lu dans son code) : Board+ ne peut donc poser que les documents d'une page.
 - labo · `run-board-app.mjs` pose sa première note au milieu du tableau vide, où se trouvent depuis la 0.19.0 des boutons de départ : viser plus haut (`box.y + 80`).
 - `demander` · 0.21.0 · deux actions de plus chez Calendar+, sans urgence : changer la date d'un événement (le glisser d'un jour à l'autre dans le cadre « calendrier ») et corriger ses champs depuis sa carte. D'ici là, les deux restent grisés dans GFS avec la raison.
+- `lecteur.afficher` · 0.30.0 · sans urgence · un champ `liste` (le numéro d'une playlist YouTube), pour lire toute la playlist (`embed/videoseries?list=…`) et non sa première vidéo seulement.
 - kit · 0.51.0 · `js/gfs-link.js` · `context()` laisse de côté `lecteurs` (absent de `FIXED`) : l'app ne peut pas savoir quels sites GFS joue. L'ajouter, avec l'événement `lecteurs`. D'ici là, Board+ se fie à sa propre déclaration.
 - kit · 0.52.0 · `css/composants.css` · un état enfoncé (`aria-pressed="true"`) pour `.gf-btn`, et une rangée de choix exclusifs : chaque app qui a une barre d'outils l'écrira sinon de son côté.
 - kit · 0.52.0 · `js/dialogs.js` · une confirmation `danger` a le même bouton bleu plein qu'une autre : un rouge dirait que « Supprimer » ne revient pas. Vu sur « Supprimer le tableau ».
@@ -98,7 +100,7 @@ Aucune.
 - autres apps · déclarer `tableau` parmi les types qu'elles acceptent dans `choose`, pour citer un tableau depuis un document ou un projet.
 
 ## Adresses que l'app appelle
-Avec l'extension « Graphique » en mode CDN : ECharts 6.1.0 sur `https://cdn.jsdelivr.net`, une seule adresse exacte dans `script-src`, vérifiée par son empreinte ; en « Copie figée », celle de GFS. Aucun appel de données (le script d'API de Grist, `https://docs.getgrist.com/grist-plugin-api.js`, est nommé dans la politique). `https://docs.getgrist.com` et `https://grist.numerique.gouv.fr` : la photo d'une personne (lecture d'une pièce jointe), et app seule le dépôt d'un PDF dans une cellule, avec le jeton que Grist donne. Au clic sur « Aperçu de la page » : le site du lien, dans un cadre `sandbox` vide (ni script, ni formulaire, ni fenêtre), sans référent, sans cookie là où le navigateur connaît `credentialless`. Au clic sur une vidéo, et seulement quand l'app est seule : `https://www.youtube-nocookie.com` et `https://player.vimeo.com`. Dans GFS, c'est GFS qui pose le lecteur.
+Avec l'extension « Graphique » en mode CDN : ECharts 6.1.0 sur `https://cdn.jsdelivr.net`, une seule adresse exacte dans `script-src`, vérifiée par son empreinte ; en « Copie figée », celle de GFS. Aucun appel de données (le script d'API de Grist, `https://docs.getgrist.com/grist-plugin-api.js`, est nommé dans la politique). `https://docs.getgrist.com` et `https://grist.numerique.gouv.fr` : la photo d'une personne (lecture d'une pièce jointe), et app seule le dépôt d'un PDF dans une cellule, avec le jeton que Grist donne. Au clic sur « Aperçu de la page » : le site du lien, dans un cadre `sandbox` vide (ni script, ni formulaire, ni fenêtre), sans référent, sans cookie là où le navigateur connaît `credentialless`. Au clic sur une vidéo, et seulement quand l'app est seule : `https://www.youtube-nocookie.com` et `https://player.vimeo.com`. Dans GFS, c'est GFS qui pose le lecteur. À l'affichage d'une carte de vidéo YouTube : sa miniature, `https://i.ytimg.com/vi/`, et pour une playlist son nom et sa première vidéo, `https://www.youtube.com/oembed`, sans référent.
 
 ## Bibliothèques que l'app charge elle-même
 ECharts 6.1.0, par l'extension `graphique` seulement, au premier graphique affiché. Des fichiers de police `@fontsource` 5.3.0, par l'extension `polices` seulement. `pdfjs` 1.0.0 (la copie de GFS), par l'extension `pdf` seulement, quand on pose un PDF. Aucune sans ces extensions.

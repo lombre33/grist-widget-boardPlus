@@ -1,4 +1,4 @@
-// Lire une vidéo sur le tableau, à la place de sa vignette. Rien n'est chargé chez YouTube ou Vimeo avant le clic. Dans la suite, c'est GFS qui pose le lecteur par-dessus l'app (contrats 5.2, point 11 : le
+// Lire une vidéo ou une playlist sur le tableau, à la place de sa vignette. Le lecteur de YouTube ou de Vimeo ne se charge qu'au clic (la miniature, elle : js/ui/thumbs.js). Dans la suite, c'est GFS qui pose le lecteur par-dessus l'app (contrats 5.2, point 11 : le
 // cadre isolé d'une app ne peut pas le faire) ; seule, l'app pose elle-même le cadre du site. Une seule vidéo à la fois : fermée par Échap, par un clic ailleurs, ou quand sa carte disparaît.
 import { h } from '../../kit/js/dom.js';
 import { GfsLink } from '../../kit/js/gfs-link.js';
@@ -22,14 +22,15 @@ export class VideoPlayer {
     const video = videoOf(el);
     if (!video) return;
     this.stop();
+    const told = GfsLink.hosted ? app.thumbs.single(video) : video; // GFS ne lit qu'une vidéo : d'une playlist, la première
     // Un lecteur ne tourne pas, et une petite carte n'a pas de vignette où le poser : la vidéo s'ouvre alors sur son site.
-    if (!this.can(video) || el.rot || !app.renderer.node(el.key)?.querySelector('.bp-poster')) { window.open(watchUrl(video), '_blank', 'noopener,noreferrer'); return; }
+    if (!this.can(video) || !(told.id || told.list) || el.rot || !app.renderer.node(el.key)?.querySelector('.bp-poster')) { window.open(watchUrl(video), '_blank', 'noopener,noreferrer'); return; }
     app.select([]); // la barre de l'élément passerait sous le lecteur de GFS
     if (el.w * app.camera.z < SMALL && !['present', 'play'].includes(app.mode)) app.fit([el], false);
     this.key = el.key;
     this.mode = app.mode;
     const { rect, zone } = this.place();
-    if (GfsLink.hosted) GfsLink.tell('lecteur.afficher', { id: ID, fournisseur: video.site, video: video.id, ...(video.start ? { debut: video.start } : {}), rect, zone });
+    if (GfsLink.hosted) GfsLink.tell('lecteur.afficher', { id: ID, fournisseur: video.site, video: told.id, ...(told.start ? { debut: told.start } : {}), rect, zone });
     else {
       const frame = h('iframe', { title: app.t('video.title', { site: SITES[video.site] }), allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', referrerpolicy: 'strict-origin-when-cross-origin', sandbox: 'allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox' });
       frame.src = playerUrl(video);

@@ -31,6 +31,7 @@ const BORN = {
   'plan collé': async t => { await paste(t, '- Centre\n  - Gauche\n    - Feuille\n  - Droite'); await clip(t, 300); const ok = t.page.locator('#bp-mind .pp-modal-primary'); if (await ok.isVisible()) await ok.click(); await clip(t, 300); },
   'lien collé': async t => { await paste(t, 'https://example.org/page'); await clip(t); },
   'vidéo collée': async t => { await paste(t, 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'); await clip(t); },
+  'playlist collée': async t => { await paste(t, 'https://www.youtube.com/playlist?list=PLTv0NK8etT_DzKLPKddIcFxpWC-_KfpDI'); await clip(t); },
   'forme reliée par le bord': async t => { await t.page.keyboard.press('r'); await t.drag([400, 300], [560, 400]); await t.page.keyboard.type('Mère'); await esc(t); const a = await t.box('.bp-anchor-e'); await t.page.mouse.click(a.cx, a.cy); await t.page.keyboard.type('Fille'); },
   'note au bout d\'un trait': async t => { await t.page.keyboard.press('r'); await t.drag([300, 300], [460, 400]); await esc(t); const a = await t.box('.bp-anchor-e'); await t.drag([a.cx, a.cy], [760, 360]); await t.page.keyboard.type('Suite'); },
   'copie d\'un sujet de modèle': async t => { await template('mindmap')(t); await t.page.keyboard.press('Control+d'); await clip(t); },
